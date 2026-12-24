@@ -2,9 +2,14 @@
 
 > Cập nhật 2026-12-22. Viết để người phản biện đọc trên GitHub mà không cần file của BTC. Kit và PDF không có trong repo vì chưa có quyền phân phối.
 > Nhãn: CONFIRMED (tài liệu BTC) · OBSERVED (thấy trong kit hoặc mã Harbor) · HYPOTHESIS (cần đo) · UNKNOWN.
-> **Trạng thái mới nhất (2026-12-23): xem §0. Các mục từ §1 trở đi là bản chụp của giai đoạn nghiên cứu, giữ lại để tham khảo.**
+> **Trạng thái mới nhất (2026-12-24): xem §0. Các mục từ §1 trở đi là bản chụp của giai đoạn nghiên cứu, giữ lại để tham khảo.**
 
-## 0. Trạng thái V1 (2026-12-23)
+## 0. Trạng thái V2 (2026-12-24)
+
+- Harness 2.0.0, commit `47b0362`, batch `v2-20261224` đủ 100 đề, đã nộp. **Điểm portal (public): 94,1.** Chi tiết: `results/v2-20261224.md`.
+- Image vòng 2 ở `docker/`. Mẫu nộp vòng 2 của BTC chưa đối chiếu.
+
+### Trạng thái V1 (2026-12-23)
 
 - Harness 1.1.0 ở `harness/`, luồng và cách chạy lại: `harness/README.md`. Bản nộp đóng băng ở tag `track2-v1`.
 - Docker chạy được với WSL 2.7.13; `track2 doctor` đạt mọi mục. Chưa nâng WSL. OBSERVED.
