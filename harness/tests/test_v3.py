@@ -255,10 +255,11 @@ class ErrorV3Test(Base):
         self.assertEqual((r.err, r.ctx.metadata["outcome"]), (None, "finished"))
 
     def test_server_error_surfaces_only_when_nothing_ever_worked(self):
-        r = self.run_one([error(500, "hỏng")])
-        self.assertEqual((type(r.err).__name__, r.ctx.metadata["outcome"]), ("InternalServerError", "gateway:InternalServerError"))
-        r = self.run_one([reply("", [bash("python3 ghi.py")]), error(500, "hỏng")], name="t2")
-        self.assertEqual((r.err, r.ctx.metadata["outcome"]), (None, "gateway:InternalServerError"))
+        with mock.patch.object(llm.LLM, "_backoff", mock.AsyncMock()), mock.patch.object(llm.Gate, "failed", lambda s: None):
+            r = self.run_one([error(500, "hỏng")])
+            self.assertEqual((type(r.err).__name__, r.ctx.metadata["outcome"]), ("InternalServerError", "gateway:InternalServerError"))
+            r = self.run_one([reply("", [bash("python3 ghi.py")]), error(500, "hỏng")], name="t2")
+            self.assertEqual((r.err, r.ctx.metadata["outcome"]), (None, "gateway:InternalServerError"))
 
     BODIES = (raw("<html>502</html>", "text/html"), raw(""), raw('{"id": "x", "choi'), raw("null"), raw("[]"), raw("{}"), raw('{"choices": null}'), raw('{"choices": [{"index": 0}]}'))
 
