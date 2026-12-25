@@ -1,8 +1,11 @@
 """V4: chia việc cho ba model, màn hình không có lối tắt, chứng cứ cho người soát, đọc lại trang còn nghi ngờ."""
+import asyncio
 import json
 import os
+import tempfile
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from bengbeng import agent, guard, llm
@@ -195,6 +198,22 @@ class ScreenTest(Base):
     def test_what_was_enforced_is_written_in_the_metadata(self):
         r = self.run_one([reply("", [FINISH])], Box(card=SCREEN, check={"bad": [], "changed": [], "files": ["/app/output/a.json"], "show": ["x"], "writes": [], "digest": "d", "cage": ['{"hide": null, "net": true}']}))
         self.assertEqual((r.ctx.metadata["cage"], r.ctx.metadata["gui"]), (['{"hide": null, "net": true}'], "http"))
+
+
+class SetupTest(unittest.TestCase):
+    def test_a_home_line_is_given_more_time_before_the_clock_starts(self):
+        """Khối này nuốt mọi lỗi, nên phải thấy tận mắt là nó có chạy."""
+        for profile, want in (("public", (200.0, 6, 0.8)), ("private", ())):
+            asked = []
+
+            async def reach(url, *a):
+                asked.append((url, a))
+                return 1.5
+            with tempfile.TemporaryDirectory() as t, mock.patch.object(agent, "reach", reach), mock.patch.object(agent, "gate", lambda: mock.Mock(profile=profile)), \
+                    mock.patch.object(agent.HarnessAgent, "model_connection", mock.Mock(resolved_base_url="https://gw.vn/v1"), create=True):
+                a = agent.HarnessAgent(Path(t))
+                asyncio.run(a.setup(Box()))
+            self.assertEqual((asked, a.waited), ([("https://gw.vn/v1", want)], 1.5))
 
 
 class ReaderTest(Base):

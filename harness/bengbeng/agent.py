@@ -21,7 +21,7 @@ from harbor.agents.base import AgentCapabilities, BaseAgent
 from harbor.agents.terminus_2.terminus_2 import Terminus2
 
 from . import __version__, guard, prompts, verdict
-from .llm import LLM, BudgetStop, ContextOverflow, EmptyReply, ModelConfigError, OutOfTime, budget, estimate_tokens, kind_of, patience, reach
+from .llm import LLM, BudgetStop, ContextOverflow, EmptyReply, ModelConfigError, OutOfTime, budget, estimate_tokens, gate, kind_of, patience, reach
 from .trajectory import Trajectory
 
 LIMIT = 600.0            # giới hạn của BTC cho mỗi lượt
@@ -124,7 +124,8 @@ class HarnessAgent(BaseAgent):
         finally:
             tmp.unlink(missing_ok=True)
         with contextlib.suppress(Exception):                                 # chỉ là đề phòng: không kiểm tra được thì cứ bắt đầu
-            self.waited = await reach(str(self.model_connection.resolved_base_url))
+            home = gate().profile == "public"                                # máy của đội, mạng có lúc mất vài phút: chờ lâu hơn và đòi đường thật thông (Harbor cho setup 360 giây)
+            self.waited = await reach(str(self.model_connection.resolved_base_url), *((200.0, 6, 0.8) if home else ()))
 
     async def run(self, instruction: str, environment, context) -> None:
         run = Run(self, instruction, environment, context)
