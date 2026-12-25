@@ -74,3 +74,11 @@ def reads_only(script: str) -> bool:
 def direct_http(script: str) -> bool:
     """Lệnh gửi được dữ liệu tới trang web mà không qua `web`, nên không có trong sổ lệnh ghi."""
     return bool(_HTTP.search(re.sub(r"\\\n", " ", script)))
+
+
+_NET = re.compile(r"(?<![\w./-])(?:curl|wget|nc|ncat|telnet)\s+(?!--version|-V\b)|\b(?:requests|httpx|aiohttp|urllib\.request|urllib3|http\.client|websocket|playwright|selenium)\b|\bsocket\.(?:socket|create_connection)|/dev/(?:tcp|udp)/")
+
+
+def any_network(script: str) -> bool:
+    """Lệnh có vẻ gọi mạng, kể cả chỉ đọc. Chỉ dùng để nhắc và đếm; việc chặn nằm ở box/cage.py."""
+    return bool(_NET.search(re.sub(r"\\\n", " ", script)))

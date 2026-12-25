@@ -1,27 +1,25 @@
-"""Lời gọi model qua gateway của BTC: một bộ giữ nhịp và một ngân sách token chung cho cả tiến trình, retry có giới hạn, sổ usage.
+"""Lời gọi model qua gateway của BTC: một bộ điều tiết theo đúng hạn mức công bố, nhận câu trả lời theo luồng, một tầng gửi lại, trần token, sổ usage.
 
 SDK openai được đặt max_retries=0, nên đây là nơi duy nhất quyết định gửi lại.
 
-Phân loại lỗi (README của kit: Harbor chỉ chạy lại lượt khi lỗi nổi lên đúng một trong bốn tên ServiceUnavailableError,
-InternalServerError, APIConnectionError, RateLimitError):
-- 429, 5xx, mất kết nối, quá thời gian chờ là lỗi của gateway. Khi chưa có lời gọi nào thành công sau đó, lỗi được giữ ở
-  `LLM.pending`; vòng lặp dùng nó để biết lượt dừng vì gateway hay vì harness tự hết giờ.
-- APITimeoutError của SDK là lớp con của APIConnectionError nhưng Harbor so đúng tên lớp, nên được chuyển về APIConnectionError.
-- Hết giờ do chính harness (xếp hàng, làm chậm) là OutOfTime, không bao giờ được đổi thành lỗi gateway.
+Hạn mức (FAQ Q13-Q19, Submission Guide mục 6.3): token mỗi phút tính riêng từng model, số request mỗi phút và số request đồng thời tính chung cả ba.
+Private cấp hạn mức cho từng nhiệm vụ, Public cấp cho cả khóa của đội. Mặc định là Private; khi chạy Public đội tự đặt HARNESS_PROFILE=public. Không đoán từ đề.
 """
 from __future__ import annotations
 
 import asyncio
-import heapq
+import base64
 import itertools
 import json
 import os
 import random
 import re
+import struct
 import time
-from collections import deque
+from collections import Counter, defaultdict, deque
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
+from types import SimpleNamespace as NS
 
 import httpx
 import openai
@@ -47,101 +45,103 @@ class ModelConfigError(Exception):
     """VNPTAI_MODELS không cho biết chắc tên của model cần gọi. Ném trước khi gửi request nào."""
 
 
-class Limiter:
-    """Không quá `rpm` request trong mọi cửa sổ `window` giây, tính chung mọi nhiệm vụ của tiến trình.
+PROFILES = {"private": {"rpm": 30, "slots": 5, "tpm": {"flash": 120_000, "swift": 100_000, "pro": 80_000}},
+            "public": {"rpm": 20, "slots": 5, "tpm": {"flash": 80_000, "swift": 66_700, "pro": 53_300}}}
+CONTEXT = {"flash": 128_000, "swift": 64_000, "pro": 64_000}
 
-    Gateway đếm theo phút đồng hồ (đo 1.505 request của V1: 78 lần 429 đều đơn lẻ, đều rơi vào giây 22-58 và gửi lại đầu
-    phút sau là được). Vì vậy một lần 429 chỉ làm cả tiến trình dừng tới đầu phút sau; bị chặn hai lần liền mới hạ nhịp.
-    Nhịp chỉ được nới từng bậc khi chính nó đang bắt các nhiệm vụ phải chờ và cả một quãng dài không có 429; bị chặn lúc
-    đang nới thì lùi về và đợi lâu gấp đôi trước khi thử lại. Nhiệm vụ gửi ít trong phút vừa rồi được đi trước.
-    """
 
-    FLOOR = 6                 # đo 326 request: tỉ lệ 429 không tăng theo số request của chính harness trong khoảng 0–8/phút, nên hạ sâu hơn chỉ mất thời gian
-    GAP = 0.8                 # giây tối thiểu giữa hai lần gửi, để không dồn nhiều request vào cùng một lúc
-    RECOVER = 12              # số lời gọi thành công liên tiếp trước khi tăng lại một bậc
-    CLEAN = 150.0             # giây không có 429 trước khi được nới trên mức gốc
+def kind_of(model: str) -> str:
+    return next((k for k in ("flash", "swift") if k in model.lower()), "pro")
 
-    def __init__(self, rpm: int = 8, window: float = 62.0, clock=time.monotonic, wall=time.time, sleep=asyncio.sleep, ceiling: int | None = None):
-        self.top, self.rpm, self.window = rpm, rpm, window
-        self.ceiling = max(rpm, ceiling or rpm)
-        self.hold, self.quiet_from, self.bound = self.CLEAN, None, 0       # quãng phải sạch trước lần nới kế tiếp; mốc bắt đầu tính; số request phải chờ vì nhịp
+
+class Gate:
+    """Cho request đi khi còn chỗ theo cả ba hạn mức; mọi lần gửi, kể cả gửi lại, đều đi qua đây.
+
+    Gateway đặt lại sổ theo phút đồng hồ (Q16; đo trên 1.500 request: dịch đồng hồ 0,5 đến 1 giây thì khớp nhất). Sổ ở đây chỉ thấy phần của tiến trình này. Vì vậy chỉ chờ khi chính
+    mình đã dùng hết phần của phút; còn chỗ thì cứ gửi, và một lần 429 bất ngờ (đồng đội dùng chung khóa) thì chờ sang phút sau. Gateway chỉ trả "Rate limit exceeded", không nói hết loại nào,
+    nên loại được suy từ sổ: hết token của model nào thì chỉ model đó chờ, hết request thì cả ba chờ, hết chỗ đồng thời thì chờ chỗ."""
+
+    EDGE = 1.0                # giây sau đầu phút mới coi là sang phút, vì hai đồng hồ lệch nhau
+    GAP = 0.15                # giây tối thiểu giữa hai lần gửi
+    SIDE = 4                  # việc phụ (đọc trang, khảo sát) không được chiếm hết chỗ đồng thời
+
+    def __init__(self, profile: str = "private", clock=time.monotonic, wall=time.time, sleep=asyncio.sleep):
+        p = PROFILES[profile]
+        self.profile, self.rpm, self.slots, self.tpm = profile, p["rpm"], p["slots"], p["tpm"]
         self.clock, self.wall, self.sleep = clock, wall, sleep
-        self.sent: deque[tuple[float, str]] = deque()
-        self.queue: list[list] = []
+        self.minute, self.sent, self.used = None, 0, Counter()             # sổ của phút hiện tại
+        self.active, self.side, self.last = 0, 0, -1e9
+        self.pause, self.rejects, self.failures = defaultdict(float), Counter(), 0
+        self.queue: list[tuple[int, str]] = []
         self.seq = itertools.count()
-        self.pause_until = 0.0
-        self.rejects = 0          # số 429 liên tiếp
-        self.failures = 0         # số lỗi liên tiếp mọi loại
-        self.streak = 0           # số lời gọi thành công liên tiếp
 
-    def _trim(self, now: float) -> None:
-        while self.sent and self.sent[0][0] <= now - self.window:
-            self.sent.popleft()
+    def _roll(self) -> None:
+        m = int((self.wall() - self.EDGE) // 60)
+        if m != self.minute:
+            self.minute, self.sent, self.used = m, 0, Counter()
 
-    async def acquire(self, task: str, deadline: float) -> None:
-        now = self.clock()
-        self._trim(now)
-        waiting = sum(1 for e in self.queue if e[3] == task)
-        me = [sum(1 for _, t in self.sent if t == task) + waiting, deadline, next(self.seq), task]
-        heapq.heappush(self.queue, me)
+    def to_next_minute(self) -> float:
+        return 60 - (self.wall() - self.EDGE) % 60
+
+    def wait_for(self, kind: str) -> float:
+        """Số giây phải chờ trước khi gửi được cho model này, theo những gì đang biết."""
+        self._roll()
+        w = max(0.0, self.pause[kind] - self.clock(), self.pause["all"] - self.clock())
+        return max(w, self.to_next_minute()) if self.sent >= self.rpm or self.used[kind] >= 0.97 * self.tpm[kind] else w
+
+    async def acquire(self, kind: str, est: int, deadline: float, side: bool = False) -> dict:
+        me = (next(self.seq), kind)
+        self.queue.append(me)
         try:
-            waited = False
             while True:
-                now = self.clock()
-                self._trim(now)
-                if self.quiet_from is None:
-                    self.quiet_from = now
-                ready = max(self.pause_until, self.sent[-1][0] + self.GAP if self.sent else 0.0)
-                if len(self.sent) >= self.rpm:
-                    ready = max(ready, self.sent[len(self.sent) - self.rpm][0] + self.window)
-                    if not waited and now >= self.pause_until:
-                        waited, self.bound = True, self.bound + 1
-                if now >= deadline or ready >= deadline:
+                now, w = self.clock(), self.wait_for(kind)
+                if now >= deadline or now + w >= deadline:
                     raise OutOfTime()
-                if ready <= now and self.queue[0] is me:
-                    self.sent.append((now, task))
-                    return
-                await self.sleep(min(max(ready - now, 0.03), 0.4))
+                if (w <= 0 and self.active < self.slots and not (side and self.side >= self.SIDE) and now - self.last >= self.GAP
+                        and not any(k == kind and n < me[0] for n, k in self.queue)):
+                    self.active, self.side, self.last, self.sent = self.active + 1, self.side + side, now, self.sent + 1
+                    self.used[kind] += est
+                    return {"kind": kind, "est": est, "minute": self.minute, "side": side, "at": self.active}
+                await self.sleep(min(max(w, 0.03), 0.25))
         finally:
             self.queue.remove(me)
-            heapq.heapify(self.queue)
 
-    def ok(self) -> None:
-        self.rejects = self.failures = 0
-        self.streak += 1
+    def release(self, t: dict, prompt: int = 0, completion: int = 0, refused: bool = False) -> None:
+        """Trả chỗ và thay số ước lượng bằng số thật. Câu trả lời xong ở phút sau thì phần sinh ra được tính vào phút sau."""
+        self.active, self.side = self.active - 1, self.side - t["side"]
+        self._roll()
+        if t["minute"] == self.minute:
+            self.used[t["kind"]] += (0 if refused else (prompt or t["est"]) + completion) - t["est"]
+        else:
+            self.used[t["kind"]] += completion
+
+    def ok(self, kind: str) -> None:
+        self.rejects[kind] = self.failures = 0
+
+    def rejected(self, kind: str, after: float | None, at: int = 0) -> str:
+        """Ghi nhận một lần 429, trả loại suy được."""
+        self._roll()
         now = self.clock()
-        if self.streak >= self.RECOVER and self.rpm < self.top:
-            self.rpm, self.streak = self.rpm + 1, 0
-        elif self.top <= self.rpm < self.ceiling and self.bound >= 3 and self.quiet_from is not None and now - self.quiet_from >= self.hold:
-            self.rpm, self.quiet_from, self.bound = self.rpm + 1, now, 0
-
-    def rejected(self, retry_after: float | None) -> None:
-        now, wall = self.clock(), self.wall()
-        if now < self.pause_until:                                           # nhiều 429 của cùng một đợt chỉ tính một lần
-            return
-        self.rejects += 1
-        self.failures += 1
-        self.streak = 0
-        if self.rpm > self.top:                                              # bị chặn lúc đang nới: lùi một bậc, lần sau đợi lâu gấp đôi
-            self.rpm, self.hold = self.rpm - 1, min(self.hold * 2, 1200.0)
-        elif self.rejects > 1:
-            self.rpm = max(self.FLOOR, self.rpm - 1)
-        self.quiet_from, self.bound = now, 0
-        wait = 60 - wall % 60 + 60 * min(max(0, self.rejects - 2), 3)        # đầu phút sau; từ lần thứ ba liên tiếp thì bỏ thêm trọn phút
-        if retry_after is not None:
-            wait = retry_after + 30 * min(self.rejects - 1, 4)
-        self.pause_until = now + wait + random.uniform(1.0, 3.0)
+        why = "tpm" if self.used[kind] >= 0.6 * self.tpm[kind] else "rpm" if self.sent >= 0.8 * self.rpm else "slots" if at >= self.slots else "unknown"
+        if now < self.pause[kind]:                                           # nhiều 429 của cùng một đợt chỉ tính một lần
+            return why
+        self.rejects[kind] += 1
+        n = self.rejects[kind]
+        wait = after if after is not None else random.uniform(2, 4) if why == "slots" and n < 3 else min(10.0, self.to_next_minute()) if why == "unknown" and n < 2 else max(3.0, self.to_next_minute())
+        wait += random.uniform(0.3, 1.5) + 15 * min(max(0, n - 2), 3)
+        self.pause[kind] = now + wait
+        if why == "rpm" or why == "unknown" and n > 1:                       # có thể là hạn mức chung: cả ba cùng chờ
+            self.pause["all"] = max(self.pause["all"], now + wait)
+        return why
 
     def failed(self) -> None:
         self.failures += 1
-        self.streak = 0
         if self.failures >= 6:                                               # ngắt mạch: gateway đang hỏng
-            self.pause_until = max(self.pause_until, self.clock() + 45)
-            self.failures = 3
+            self.pause["all"], self.failures = max(self.pause["all"], self.clock() + 20), 3
 
 
 class Budget:
-    """Trần token (0 = không đặt). Giữ chỗ trước khi gửi, quyết toán khi có kết quả. Bản này nằm trong bộ nhớ của tiến trình."""
+    """Trần token (0 = không đặt). Giữ chỗ trước khi gửi, quyết toán khi có kết quả. Nằm trong bộ nhớ của tiến trình."""
 
     def __init__(self, cap: int = 0):
         self.cap, self.used, self.held = cap, 0, 0
@@ -158,22 +158,22 @@ class Budget:
         self.used += confirmed + unsure
 
 
-_limiter: Limiter | None = None
+_gate: Gate | None = None
 _budget: Budget | None = None
-_speeds: deque[float] = deque(maxlen=12)                                     # token ra mỗi giây của các câu trả lời gần nhất trong tiến trình
+_speeds: dict[str, deque] = defaultdict(lambda: deque(maxlen=12))            # token ra mỗi giây của các câu trả lời gần nhất, theo model
 
 
-def patience(tokens: int, low: float, high: float) -> float:
+def patience(tokens: int, low: float, high: float, kind: str = "pro") -> float:
     """Số giây đáng chờ một câu trả lời dài cỡ `tokens` trước khi coi là treo, theo tốc độ sinh chữ đo được gần đây (có đêm gateway chậm gấp đôi)."""
-    speed = sorted(_speeds)[len(_speeds) // 2] if len(_speeds) >= 4 else 100.0
-    return max(low, min(high, 8 + tokens / speed))
+    v = sorted(_speeds[kind])
+    return max(low, min(high, 8 + tokens / (v[len(v) // 2] if len(v) >= 4 else 100.0)))
 
 
-def limiter() -> Limiter:
-    global _limiter
-    if _limiter is None:
-        _limiter = Limiter(rpm=int(os.environ.get("HARNESS_RPM", "8")), ceiling=int(os.environ.get("HARNESS_RPM_MAX", "14")))
-    return _limiter
+def gate() -> Gate:
+    global _gate
+    if _gate is None:
+        _gate = Gate(os.environ.get("HARNESS_PROFILE", "private").strip().lower() or "private")
+    return _gate
 
 
 def budget() -> Budget:
@@ -203,6 +203,15 @@ def pick_model(short: str, names: list[str], given: str = "") -> str:
     raise ModelConfigError(f"no model {short!r} in VNPTAI_MODELS: {', '.join(names) or '(empty)'}")
 
 
+def picture_tokens(url: str) -> int:
+    """Khoảng 1 token cho mỗi 1.024 điểm ảnh (API v1.2 mục 3.4); kích thước đọc từ đầu tệp PNG."""
+    try:
+        w, h = struct.unpack(">II", base64.b64decode(url.partition(",")[2][:32])[16:24])
+        return max(64, min(4000, w * h // 1024))
+    except (ValueError, struct.error):
+        return 1000
+
+
 def estimate_tokens(messages: list, tools: list | None = None) -> int:
     chars = img = 0
     for m in messages:
@@ -211,12 +220,12 @@ def estimate_tokens(messages: list, tools: list | None = None) -> int:
             if p["type"] == "text":
                 chars += len(p["text"])
             else:
-                img += 1000
+                img += picture_tokens(p["image_url"]["url"])
         chars += len(m.get("reasoning_content") or "")
         if m.get("tool_calls"):
             chars += len(json.dumps(m["tool_calls"], ensure_ascii=False))
     chars += len(json.dumps(tools or "", ensure_ascii=False))
-    return int(chars / 2.8) + img + 120
+    return int(chars / 2.9) + img + 120
 
 
 def retry_after(headers) -> float | None:
@@ -232,26 +241,26 @@ def retry_after(headers) -> float | None:
         return None
 
 
+_live: dict[str, bool] = {}                                                  # model nào đã thấy trả lời theo luồng thật (chữ đến dần), theo từng model
+FOREIGN = ("httpx", "httpx2", "httpcore", "httpcore2", "h11", "h2", "anyio", "ssl")
+
+
 class LLM:
     """Client của một nhiệm vụ. `on_call` nhận một dict cho mỗi lần gửi, kể cả lần lỗi."""
 
-    MAX_429 = 6               # số lần bị 429 tối đa của một lời gọi
-    MAX_OTHER = 4             # số lần thử tối đa khi request treo hoặc câu trả lời rỗng
-    MAX_DOWN = 14             # mất kết nối, 502-504: chờ gateway sống lại gần tới hết giờ của lượt, thay vì bỏ lượt sau vài giây
-    NO_QUOTA = re.compile(r"quota|credit|budget|billing|insufficient|hết hạn mức", re.I)     # 429 vì hết token: gửi lại vô ích
+    TRIES = 4                 # số lần thử tối đa khi request treo hoặc câu trả lời rỗng, nếu nơi gọi không đặt
+    DOWN = 14                 # mất kết nối, 5xx: chờ gateway sống lại gần tới hết giờ của lượt
+    FIRST = (20.0, 30.0, 45.0)       # giây chờ mẩu đầu ở lần gửi thứ nhất, thứ hai... khi đã biết luồng là thật
+    QUIET = 25.0              # giây im lặng tối đa giữa hai mẩu
+    NO_QUOTA = re.compile(r"quota|credit|budget|billing|insufficient|hết hạn mức", re.I)     # 429 vì hết token của ngày: gửi lại vô ích
 
     def __init__(self, base_url: str, api_key: str, task: str, on_call=None, model_id: str = ""):
         self.client = openai.AsyncOpenAI(base_url=base_url, api_key=api_key, max_retries=0, timeout=120)
         self.task, self.on_call = task, on_call or (lambda row: None)
         self.names, self.given = model_names(model_id), model_id.strip()
         self.good = 0                                    # số lời gọi đã thành công: khóa và tên model chắc chắn từng dùng được
-        self.pending: openai.APIError | None = None      # lỗi gateway gần nhất chưa được một lời gọi thành công nào xóa
-        self.pending_since = 0.0                         # lúc chuỗi lỗi đó bắt đầu
-
-    def _fail(self, e: openai.APIError) -> None:
-        if self.pending is None:
-            self.pending_since = time.monotonic()
-        self.pending = e
+        self.last: Exception | None = None               # lỗi gần nhất của gateway, None sau một lời gọi thành công
+        self.stream = os.environ.get("HARNESS_STREAM", "1") != "0"
 
     async def close(self) -> None:
         await self.client.close()
@@ -275,107 +284,160 @@ class LLM:
         m.tool_calls = [t for t in m.tool_calls or [] if isinstance(getattr(getattr(t, "function", None), "name", None), str)] or None
         return r
 
-    async def chat(self, model: str, messages: list, *, deadline: float, tools: list | None = None, think: str = "off",
-                   max_tokens: int = 4096, temperature: float | None = None, tool_choice: str | None = None,
-                   role: str = "main", attempts: int | None = None,
-                   hang_cuts: tuple = (70.0, 110.0), timeout_tries: int | None = None):
-        """`hang_cuts`: số giây chờ ở lần gửi thứ nhất, thứ hai... tính theo số lần đã treo, không tính các lần 429; hết danh sách thì dùng số cuối.
-        Đo V1: câu trả lời tốt chậm nhất mất 42 giây, request quá mốc là treo và gửi lại thường được ngay; nhiệt độ được nâng để tránh lặp suy luận
-        lòng vòng. `attempts`, `timeout_tries` chỉ giới hạn lỗi và treo, không giới hạn số lần bị 429."""
-        name = self.resolve(model)
-        body: dict = {"model": name, "messages": messages, "max_tokens": max_tokens, "stream": False}
-        body["temperature"] = temperature if temperature is not None else (0.6 if think != "off" else 0.2)
-        if "pro" in model:                                                   # cách bật suy luận theo loại model đã yêu cầu, không theo cách đội cấp key đặt tên
+    async def _once(self, body: dict, kind: str, cut: float, hangs: int, end: float, row: dict):
+        """Gửi một lần. `cut`: giây chờ trọn câu trả lời khi chưa biết luồng có thật hay không. Quá mốc thì ném TimeoutError."""
+        t0 = time.monotonic()
+        wait = httpx.Timeout(max(5.0, end - t0), connect=10.0)
+        if not self.stream:
+            return self._checked(await asyncio.wait_for(self.client.chat.completions.create(**body, stream=False, timeout=wait), cut))
+        live = _live.get(kind)                                               # cổng trung gian có thể gom cả câu trả lời rồi mới chuyển: khi đó mẩu đầu đến cùng lúc với mẩu cuối
+        first, quiet = (self.FIRST[min(hangs, len(self.FIRST) - 1)], self.QUIET) if live else (cut, cut)
+        end = min(end, t0 + (1.7 * cut if live else cut + 15))                # chữ có đến đều mà quá chậm thì cũng coi là treo: chừa giờ cho lần gửi lại
+        within = lambda aw, s: asyncio.wait_for(aw, max(0.1, min(s, end - time.monotonic())))
+        s = await within(self.client.chat.completions.create(**body, stream=True, stream_options={"include_usage": True}, timeout=wait), first)
+        try:
+            if "json" in s.response.headers.get("content-type", ""):         # cổng bỏ qua yêu cầu nhận theo luồng: thân là một câu trả lời trọn
+                _live[kind] = False
+                return self._checked(json.loads(await within(s.response.aread(), cut) or b"null", object_hook=lambda d: NS(**d)))
+            it, text, thought, calls, last = s.__aiter__(), [], [], [], None
+            r, seen, gap, n = NS(id=None, model=None, usage=None), None, 0.0, 0
+            why = None
+            while True:
+                now = time.monotonic()
+                try:
+                    c = await within(it.__anext__(), first - (now - t0) if not seen else self.QUIET if n >= 8 and last - seen > 2 else quiet)
+                except StopAsyncIteration:
+                    break
+                now, n = time.monotonic(), n + 1
+                row["chunks"] = n
+                r.id, r.model, r.usage = getattr(c, "id", None) or r.id, getattr(c, "model", None) or r.model, getattr(c, "usage", None) or r.usage
+                for ch in (getattr(c, "choices", None) or [])[:1]:
+                    d, why = ch.delta, ch.finish_reason or why
+                    new = getattr(d, "tool_calls", None) or []
+                    if d is None or not (d.content or getattr(d, "reasoning_content", None) or new):
+                        continue
+                    gap, seen, last = max(gap, now - last) if last else gap, seen or now, now
+                    row["ttft"], row["gap"] = round(seen - t0, 2), round(gap, 2)
+                    text.append(d.content or "")
+                    thought.append(getattr(d, "reasoning_content", None) or "")
+                    for t in new:
+                        f, at = t.function, t.index if isinstance(t.index, int) else len(calls) - 1
+                        old = next((x for x in reversed(calls) if x.index == at), None)
+                        if old is None or t.id and old.id and t.id != old.id:            # có cổng đánh số 0 cho mọi lệnh: mã lệnh mới là lệnh mới
+                            old = NS(index=at, id=t.id, function=NS(name="", arguments=""))
+                            calls.append(old)
+                        old.id = old.id or t.id
+                        if f is not None:
+                            old.function.name += f.name or ""
+                            old.function.arguments += f.arguments or ""
+            end_ = time.monotonic()
+            if why is None:                                                  # luồng đứt giữa chừng: phần đã nhận không được dùng
+                raise EmptyReply("the stream ended before the reply was finished")
+            if n >= 5 and end_ - t0 > 2:
+                _live[kind] = seen is not None and last - seen >= 0.2 * (last - t0)
+            r.choices = [NS(finish_reason=why, message=NS(content="".join(text), reasoning_content="".join(thought) or None, tool_calls=calls or None))]
+            return self._checked(r)
+        finally:
+            try:
+                await asyncio.wait_for(s.close(), 3)
+            except Exception:                                                # đóng một kết nối đã hỏng: không còn gì để làm
+                pass
+
+    @classmethod
+    def _what(cls, e: Exception) -> tuple[str, int | None]:
+        """Loại lỗi: "429", "context", "refused" (4xx, sửa hay bỏ chứ không gửi lại), "500" (có thể do tham số), "down", "hang", "empty"."""
+        if isinstance(e, openai.APIStatusError):
+            c, s = e.status_code, str(e).lower()
+            if c == 400 and any(k in s for k in ("context", "too long", "maximum", "length", "ngữ cảnh")):
+                return "context", c
+            return "429" if c == 429 else "500" if c == 500 else "down" if c > 500 or c in (408, 409, 425) else "refused", c
+        if isinstance(e, asyncio.TimeoutError) or isinstance(e, openai.APITimeoutError) and type(e.__cause__).__name__ != "ConnectTimeout":      # không nối được máy chủ là mất mạng, không phải treo
+            return "hang", None
+        if isinstance(e, (EmptyReply, openai.APIResponseValidationError, ValueError, TypeError, AttributeError, LookupError)):      # thân 200 mang hình dạng lạ
+            return "empty", None
+        if isinstance(e, openai.APIConnectionError) or isinstance(e, OSError) or type(e).__module__.split(".")[0] in FOREIGN:
+            return "down", None
+        if isinstance(e, openai.APIError):                                   # lỗi báo ngay trong luồng
+            return "429" if re.search(r"\b429\b|rate.?limit", f"{e} {e.body}", re.I) else "down", None
+        raise e
+
+    async def chat(self, model: str, messages: list, *, deadline: float, tools: list | None = None, think: str = "off", max_tokens: int = 4096, temperature: float | None = None,
+                   tool_choice: str | None = None, role: str = "main", attempts: int | None = None, hang_cuts: tuple = (70.0, 110.0), timeout_tries: int | None = None):
+        """`hang_cuts`: số giây chờ trọn câu trả lời ở lần gửi thứ nhất, thứ hai... tính theo số lần đã treo, dùng khi chưa biết luồng có thật; hết danh sách thì dùng số cuối.
+        `attempts`, `timeout_tries` giới hạn lỗi và treo, không giới hạn số lần bị 429: hạn mức đặt lại mỗi phút nên cứ chờ tới khi hết giờ của lượt."""
+        name, kind = self.resolve(model), kind_of(model)
+        body: dict = {"model": name, "messages": messages, "max_tokens": max_tokens, "temperature": temperature if temperature is not None else (0.6 if think != "off" else 0.2)}
+        if kind == "pro":                                                    # cách bật suy luận theo loại model đã yêu cầu, không theo cách đội cấp key đặt tên
             if think != "off":
                 body["reasoning_effort"] = think if think in ("low", "medium", "xhigh") else "medium"
         else:
             body["extra_body"] = {"chat_template_kwargs": {"enable_thinking": think != "off"}}
         if tools:
-            body["tools"] = tools
-            body["tool_choice"] = tool_choice or "auto"
-        lim, bud = limiter(), budget()
-        guess = estimate_tokens(messages, tools)
-        rejected = other = attempt = hangs = 0
+            body["tools"], body["tool_choice"] = tools, tool_choice or "auto"
+        g, bud, guess = gate(), budget(), estimate_tokens(messages, tools)
+        refused = other = attempt = hangs = 0
         while True:
             attempt += 1
             asked = time.monotonic()
-            await lim.acquire(self.task, deadline - 5)
-            ticket, sure, unsure = bud.hold(guess + max_tokens, f"{self.task}:{role}"), 0, 0
-            t0 = time.monotonic()
-            row = {"ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), "role": role, "model": name, "think": think,
-                   "attempt": attempt, "rpm": lim.rpm, "est": guess, "wait": round(t0 - asked, 2)}
+            seat = await g.acquire(kind, guess, deadline - 5, side=role in ("reader", "scout"))
+            t0, u, sure, unsure, wrong = time.monotonic(), None, 0, guess, None
+            row = {"ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), "role": role, "model": name, "think": think, "attempt": attempt, "profile": g.profile,
+                   "minute": g.used[kind], "est": guess, "wait": round(t0 - asked, 2)}
+            try:
+                ticket = bud.hold(guess + max_tokens, f"{self.task}:{role}")
+            except BudgetStop:
+                g.release(seat, refused=True)
+                raise
             try:
                 cut = max(5.0, min(hang_cuts[min(hangs, len(hang_cuts) - 1)], deadline - t0))
-                r = await asyncio.wait_for(self.client.chat.completions.create(**body, timeout=httpx.Timeout(cut, connect=min(cut, 10.0))), cut + 3)      # timeout của SDK tính từng lần đọc; đây là trần của cả lời gọi
-                unsure = guess
-                u = getattr(self._checked(r), "usage", None)
+                r = await self._once(body, kind, cut, hangs, deadline, row)
+                u = r.usage
                 sure, unsure = (u.prompt_tokens + u.completion_tokens, 0) if u else (0, guess)
-            except openai.APIStatusError as e:
-                code = e.status_code
-                unsure = 0 if code in (400, 401, 403, 404) else guess       # 429, 5xx: gateway không nói có trừ quota không
-                head = {k: v for k, v in e.response.headers.items() if "retry" in k.lower() or "ratelimit" in k.lower()}
-                self.on_call(row | {"status": code, "error": str(e)[:300], "sec": round(time.monotonic() - t0, 2),
-                                    "unverified_tokens": unsure, **({"headers": head} if head else {})})
-                if code == 429:
-                    self._fail(e)
-                    rejected += 1
-                    lim.rejected(retry_after(e.response.headers))
-                    if rejected >= (2 if self.NO_QUOTA.search(str(e)) else self.MAX_429):
-                        raise
-                elif code == 400 and any(k in str(e).lower() for k in ("context", "too long", "maximum", "length", "ngữ cảnh")):
-                    raise ContextOverflow(str(e)[:300]) from e
-                elif code >= 500:
-                    self._fail(e)
-                    other += 1
-                    lim.failed()
-                    if other >= (attempts or (2 if code == 500 else self.MAX_DOWN)):       # 500 có thể do tham số: để nơi gọi sửa request
-                        raise
-                    await self._backoff(other, deadline)
-                else:
-                    raise
-            except (EmptyReply, json.JSONDecodeError, openai.APIResponseValidationError) as e:
-                unsure = guess
-                e = e if isinstance(e, EmptyReply) else EmptyReply(f"HTTP 200 with an unreadable body: {type(e).__name__}")
-                self.on_call(row | {"status": None, "error": f"EmptyReply: {e}", "sec": round(time.monotonic() - t0, 2), "unverified_tokens": unsure})
-                other += 1
-                lim.failed()
-                if other >= (attempts or self.MAX_OTHER):
-                    raise e
-                await self._backoff(other, deadline)
-            except (openai.APIConnectionError, asyncio.TimeoutError) as e:   # gồm cả APITimeoutError
-                if not isinstance(e, openai.APIConnectionError):
-                    e = openai.APITimeoutError(request=httpx.Request("POST", str(self.client.base_url)))
-                unsure = guess
-                self.on_call(row | {"status": None, "error": f"{type(e).__name__}: {e}"[:300], "sec": round(time.monotonic() - t0, 2),
-                                    "unverified_tokens": unsure})
-                err = e if type(e) is openai.APIConnectionError else openai.APIConnectionError(message=f"{type(e).__name__}: {e}", request=e.request)
-                self._fail(err)
-                other += 1
-                lim.failed()
-                slow = isinstance(e, openai.APITimeoutError) and type(e.__cause__).__name__ != "ConnectTimeout"      # không nối được máy chủ là mất mạng, không phải treo; so bằng tên vì SDK mới dùng httpx2 thay cho httpx
-                hangs += slow
-                if other >= (timeout_tries if slow and timeout_tries else attempts or (self.MAX_OTHER if slow else self.MAX_DOWN)):
-                    raise err from e
-                if slow:                                                     # đã chờ đủ lâu: gửi lại ngay
-                    body["temperature"] = min(1.0, body["temperature"] + 0.3)
-                else:
-                    await self._backoff(other, deadline)
             except asyncio.CancelledError:                                   # Harbor ngắt lượt khi đang chờ: request đã gửi, coi như đã tốn
-                unsure = guess
                 self.on_call(row | {"status": None, "error": "Cancelled", "sec": round(time.monotonic() - t0, 2), "unverified_tokens": unsure})
                 raise
-            else:
-                self.pending, self.good = None, self.good + 1
-                lim.ok()
-                if u and u.completion_tokens >= 150:
-                    _speeds.append(u.completion_tokens / max(0.5, time.monotonic() - t0 - 1.5))
-                self.on_call(row | {"status": 200, "id": r.id, "sec": round(time.monotonic() - t0, 2), "finish": r.choices[0].finish_reason,
-                                    "prompt": u.prompt_tokens if u else None, "completion": u.completion_tokens if u else None,
-                                    "unverified_tokens": 0 if u else guess})
-                return r
+            except Exception as e:
+                what, code = self._what(e)
+                wrong = e
+                unsure = 0 if what in ("refused", "context") else guess      # 429, 5xx, treo: gateway không nói có trừ quota không
+                row |= {"status": code, "error": f"{type(e).__name__}: {e}"[:300], "sec": round(time.monotonic() - t0, 2), "unverified_tokens": unsure}
             finally:
                 bud.settle(ticket, sure, unsure)
+                g.release(seat, u.prompt_tokens if u else 0, u.completion_tokens if u else 0, refused=wrong is not None and what in ("429", "refused", "context"))
+            if wrong is None:
+                self.good, self.last = self.good + 1, None
+                g.ok(kind)
+                sec = time.monotonic() - t0
+                if u and u.completion_tokens >= 150:
+                    _speeds[kind].append(u.completion_tokens / max(0.5, sec - (row.get("ttft") or 1.5)))
+                self.on_call(row | {"status": 200, "id": r.id, "sec": round(sec, 2), "finish": r.choices[0].finish_reason, "prompt": u.prompt_tokens if u else None,
+                                    "completion": u.completion_tokens if u else None, "unverified_tokens": unsure})
+                return r
+            self.last = wrong
+            if what == "429":
+                refused += 1
+                row["why"] = g.rejected(kind, retry_after(wrong.response.headers) if isinstance(wrong, openai.APIStatusError) else None, seat["at"])
+                self.on_call(row)
+                if refused >= 2 and self.NO_QUOTA.search(str(wrong)):
+                    raise wrong
+                continue
+            self.on_call(row)
+            if what == "context":
+                raise ContextOverflow(str(wrong)[:300]) from wrong
+            if what == "refused":
+                raise wrong
+            other, hangs = other + 1, hangs + (what == "hang")
+            g.failed()
+            most = timeout_tries if what == "hang" and timeout_tries else attempts or {"500": 2, "down": self.DOWN}.get(what, self.TRIES)      # 500 có thể do tham số: để nơi gọi sửa request
+            if other >= most:
+                if what == "hang":
+                    raise openai.APIConnectionError(message=f"Timeout: no reply after {hangs} tries", request=httpx.Request("POST", str(self.client.base_url))) from wrong
+                raise wrong if isinstance(wrong, (openai.APIError, EmptyReply)) else EmptyReply(f"{type(wrong).__name__}: {wrong}"[:200])
+            if what == "hang":                                               # đã chờ đủ lâu: gửi lại ngay, nâng nhiệt độ để tránh lặp suy luận lòng vòng
+                body["temperature"] = min(1.0, body["temperature"] + 0.3)
+            else:
+                await self._backoff(other, deadline)
 
     @staticmethod
     async def _backoff(n: int, deadline: float) -> None:
-        await asyncio.sleep(max(0.0, min(random.uniform(1, 3) * 2 ** (n - 1), random.uniform(20, 30), deadline - time.monotonic() - 6)))
+        await asyncio.sleep(max(0.0, min(random.uniform(1, 2) * 2 ** (n - 1), random.uniform(15, 25), deadline - time.monotonic() - 6)))

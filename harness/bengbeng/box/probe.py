@@ -11,14 +11,65 @@ SKIP = {".session", ".gui_token"}
 IMG = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".bmp", ".tif", ".tiff")
 
 
+def hidden():
+    """Tệp riêng của phần mềm trên màn hình (xem `private`): không khảo sát, không báo thay đổi, lệnh của model không mở được."""
+    try:
+        return json.load(open("/tmp/.hx/cage.json")).get("hide") or []
+    except (OSError, ValueError):
+        return []
+
+
 def walk(root="/app"):
-    out = []
+    out, hide = [], hidden()
+    under = lambda p: any(p == h or p.startswith(h + "/") for h in hide)
     for d, ds, fs in os.walk(root):
-        ds.sort()
+        ds[:] = sorted(x for x in ds if not under(os.path.join(d, x)))
         if (d + "/").startswith("/app/output/"):
             continue
-        out += [p for p in (os.path.join(d, f) for f in sorted(fs)) if os.path.isfile(p)]      # bỏ liên kết hỏng, ống, socket
+        out += [p for p in (os.path.join(d, f) for f in sorted(fs)) if os.path.isfile(p) and not under(p)]      # bỏ liên kết hỏng, ống, socket
     return out
+
+
+SYSTEM = ("/usr", "/lib", "/lib64", "/bin", "/sbin", "/etc", "/proc", "/sys", "/dev", "/run", "/var", "/tmp/.hx", "/tmp/w")
+COMMON = {"/", "/root", "/home", "/app", "/app/files", "/app/output", "/app/data", "/tmp", "/opt", "/srv", "/mnt", "/data", "/work"}
+
+
+def private(display, instr):
+    """Thư mục mã và dữ liệu của các chương trình đang vẽ lên màn hình X11 này, tìm qua /proc. Thứ mà đề nêu tên thì không bao giờ giấu; thư mục dùng chung thì chỉ giấu đúng tệp."""
+    named = {x.rstrip(".,;:/") for x in re.findall(r"/[\w.-]+(?:/[\w.-]+)*", instr)}
+    system = lambda p: any(p == s or p.startswith(s + "/") for s in SYSTEM)
+    told = lambda p: any(n == p or n.startswith(p + "/") or n not in COMMON and p.startswith(n + "/") for n in named)
+    hide, mine = set(), os.getpid()
+
+    def add(d, f=""):
+        """Giấu cả thư mục `d` nếu được, không thì chỉ tệp `f`."""
+        d = os.path.realpath(d)
+        if not system(d) and d not in COMMON and not told(d):
+            hide.add(d)
+        elif f and os.path.isfile(f := os.path.realpath(f)) and not system(f) and not told(f):
+            hide.add(f)
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        q = f"/proc/{pid}/"
+        try:
+            env = dict(x.split("=", 1) for x in open(q + "environ", encoding="utf8", errors="replace").read().split("\0") if "=" in x)
+            args = [x for x in open(q + "cmdline", encoding="utf8", errors="replace").read().split("\0") if x]
+            if int(pid) == mine or not args or env.get("DISPLAY", "").split(".")[0] != display or args[0].rsplit("/", 1)[-1] in ("bash", "sh", "dash", "Xvfb", "Xorg", "sleep", "tini", "xdotool") and len(args) < 2:
+                continue
+            cwd, homes = os.readlink(q + "cwd"), []
+            for a in args[:6]:
+                f = os.path.join(cwd, a)
+                if os.path.isfile(f) and not system(os.path.realpath(f)) and (re.search(r"\.(py|pyz|pyw|js|jar|rb|pl|tcl|sh|AppImage)$", a) or a == args[0]):
+                    add(os.path.dirname(f), f)
+                    homes.append(os.path.dirname(os.path.realpath(f)))
+            if homes and cwd not in homes and any(re.search(r"\.(db|sqlite3?|db3|json|dat)$", x) for x in os.listdir(cwd)):
+                add(cwd)
+            for fd in os.listdir(q + "fd"):
+                f = os.readlink(q + "fd/" + fd)
+                if re.search(r"\.(db|sqlite3?|db3)(-\w+)?$", f) and os.path.isfile(f):
+                    add(os.path.dirname(f), f)
+        except (OSError, ValueError):                                        # tiến trình vừa thoát
+            continue
+    return sorted(h for h in hide if not any(h.startswith(o + "/") for o in hide))
 
 
 def sha(p):
@@ -274,22 +325,7 @@ def windows(display, wait):
 def main(instr):
     os.makedirs("/tmp/w", exist_ok=True)
     os.makedirs("/app/output", exist_ok=True)
-    files = walk()
-    src = {p: [mark(p), None] for p in files}
-    json.dump(src, open("/tmp/.hx/src.json", "w"))
-    out, scans = [], []
-    seen = [p for p in files if os.path.basename(p) not in SKIP and "__pycache__" not in p]
-    by = collections.defaultdict(list)
-    for p in seen:
-        by[os.path.dirname(p)].append(p)
-    odd = [os.path.join(d, f) for d, _, fs in os.walk("/app") for f in fs if not os.path.isfile(os.path.join(d, f))]
-    if odd:
-        out.append(f"NOT READABLE AS FILES (broken links, pipes): {', '.join(odd[:10])}{more(odd, 10)}")
-    out.append(f"FILES under /app ({len(seen)}):")
-    for d, ps in by.items():
-        names = [f"{os.path.basename(p)} ({os.path.getsize(p)}b)" for p in ps]
-        out.append(f"{d}/: " + (", ".join(names) if len(names) <= 45 else ", ".join(names[:30]) + f", ... +{len(names) - 30} more"))
-    docs, gui, site = list(seen), "", ""
+    files, out, scans, gui, site = walk(), [], [], "", ""
     urls = [u.rstrip(".,;:)`'\"") for u in re.findall(r"https?://[A-Za-z0-9_.-]+(?::\d+)?[^\s`)\]*,;\"'<>]*", instr)]
     sess = [p for p in files if re.search(r"session|cookie", os.path.basename(p), re.I) and os.path.getsize(p) < 4000]
     good = [p for p in sess if re.fullmatch(r"[^\s=;]+=[^\r\n]+", open(p, encoding="utf-8", errors="replace").read().strip())]
@@ -301,6 +337,7 @@ def main(instr):
             err = screen({"kind": "http", "base": base, "token_file": tok})
             if not err:
                 gui = "http"
+                json.dump({"net": False, "hide": []}, open("/tmp/.hx/cage.json", "w"))
                 break
             out.append(f"(screen service {base}: {err})")
     socks = [":" + p.rsplit("X", 1)[1] for p in sorted(glob.glob("/tmp/.X11-unix/X*"))]
@@ -315,9 +352,30 @@ def main(instr):
             there, err = False, err or f"{type(ex).__name__} {str(ex)[:120]}"
         if there or asked and not err:
             gui = "x11"
+            try:
+                hide = private(disp or ":99", instr)
+            except Exception as ex:
+                hide = []
+                out.append(f"(could not look at the program on the screen: {type(ex).__name__})")
+            json.dump({"net": bool(urls), "hide": hide}, open("/tmp/.hx/cage.json", "w"))
+            files = walk()
             out += [] if there else ["(the X11 display answers but shows no application window yet; the program may still be starting: look again before acting)"]
         elif err and (socks or asked and asked[0].lower() != "màn hình"):
             out.append(f"(X11 display not ready: {err})")
+    src = {p: [mark(p), None] for p in files}
+    json.dump(src, open("/tmp/.hx/src.json", "w"))
+    seen = [p for p in files if os.path.basename(p) not in SKIP and "__pycache__" not in p]
+    by, lines = collections.defaultdict(list), []
+    for p in seen:
+        by[os.path.dirname(p)].append(p)
+    odd = [os.path.join(d, f) for d, _, fs in os.walk("/app") for f in fs if not os.path.isfile(os.path.join(d, f))]
+    if odd:
+        lines.append(f"NOT READABLE AS FILES (broken links, pipes): {', '.join(odd[:10])}{more(odd, 10)}")
+    lines.append(f"FILES under /app ({len(seen)}):")
+    for d, ps in by.items():
+        names = [f"{os.path.basename(p)} ({os.path.getsize(p)}b)" for p in ps]
+        lines.append(f"{d}/: " + (", ".join(names) if len(names) <= 45 else ", ".join(names[:30]) + f", ... +{len(names) - 30} more"))
+    out[:0], docs = lines, list(seen)
     if not gui and urls:
         import web as w
         site = urls[0]
@@ -393,6 +451,14 @@ def sources(task, changed=()):
     return "\n".join(out)
 
 
+def cage():
+    """Các kiểu giới hạn đã thật sự áp dụng cho lệnh của model trong nhiệm vụ này, để ghi vào metadata."""
+    try:
+        return sorted(set(open("/tmp/.hx/cage.log").read().split("\n")) - {""})
+    except OSError:
+        return []
+
+
 def check(task=None):
     """Kiểm tra cuối: tệp nguồn còn nguyên, nội dung /app/output, các lệnh ghi web đã gửi."""
     try:
@@ -462,7 +528,7 @@ def check(task=None):
     if src is None:
         show.append("(which files under /app were changed is unknown: the record of the start state is missing)")
     digest = hashlib.sha256(json.dumps([[(p, sha(p)) for p in sorted(files) + edited + sorted(now - set(now if src is None else src))], changed, writes]).encode()).hexdigest()
-    print(json.dumps({"bad": bad, "changed": changed, "files": files, "show": show, "writes": writes, "digest": digest, "sources": sources(task, edited) if task else ""}, ensure_ascii=False))
+    print(json.dumps({"bad": bad, "changed": changed, "files": files, "show": show, "writes": writes, "digest": digest, "cage": cage(), "sources": sources(task, edited) if task else ""}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

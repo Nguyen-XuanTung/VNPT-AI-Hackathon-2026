@@ -53,6 +53,15 @@ class Trajectory:
                 "unverified": sum(r.get("unverified_tokens") or 0 for r in self.usage), "rejected_429": sum(r.get("status") == 429 for r in self.usage),
                 "errors": sum(r.get("status") not in (200, 429) for r in self.usage)}
 
+    def by_model(self) -> dict:
+        """{model: [số lời gọi thành công, token vào, token ra]}, để tính chi phí có trọng số."""
+        out: dict = {}
+        for r in self.usage:
+            if r.get("status") == 200:
+                x = out.setdefault(str(r.get("model")).rsplit("/", 1)[-1], [0, 0, 0])
+                x[0], x[1], x[2] = x[0] + 1, x[1] + (r.get("prompt") or 0), x[2] + (r.get("completion") or 0)
+        return out
+
     def save(self) -> None:
         t = self.totals()
         self.doc["final_metrics"] = {"total_prompt_tokens": t["prompt"], "total_completion_tokens": t["completion"], "total_steps": len(self.doc["steps"]),

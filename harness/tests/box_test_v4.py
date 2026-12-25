@@ -1,0 +1,185 @@
+"""V4, trong image nền của BTC: lệnh của model ở nhiệm vụ màn hình không có mạng và không mở được tệp riêng của phần mềm."""
+import contextlib
+import io
+import json
+import os
+import shutil
+import socket
+import subprocess as sp
+import threading
+import time
+import unittest
+from unittest import mock
+
+import probe
+
+CFG = "/tmp/.hx/cage.json"
+
+
+def cage(cmd, **kw):
+    open("/tmp/.hx/c1.sh", "w").write(cmd)
+    r = sp.run(["python3", "/tmp/.hx/cage.py", "bash", "/tmp/.hx/c1.sh"], capture_output=True, text=True, timeout=90, cwd="/tmp", **kw)
+    return r.returncode, r.stdout + r.stderr
+
+
+class CageV4Test(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        os.makedirs("/opt/kho/anh", exist_ok=True)
+        os.makedirs("/app/files", exist_ok=True)
+        open("/opt/kho/data.json", "w").write("bí mật")
+        open("/opt/kho/anh/a.txt", "w").write("bí mật")
+        open("/opt/khac.txt", "w").write("công khai")
+        open("/app/files/a.txt", "w").write("công khai")
+        json.dump({"net": False, "hide": ["/opt/kho"]}, open(CFG, "w"))
+        cls.srv = socket.create_server(("127.0.0.1", 0))
+        cls.port, cls.hits = cls.srv.getsockname()[1], []
+
+        def serve():
+            while True:
+                try:
+                    c, _ = cls.srv.accept()
+                except OSError:
+                    return
+                cls.hits.append(1)
+                c.close()
+        threading.Thread(target=serve, daemon=True).start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.close()
+        shutil.rmtree("/opt/kho", ignore_errors=True)
+        os.remove(CFG)
+
+    def test_no_road_to_the_network(self):
+        p = self.port
+        for c in (f"curl -sS -m 3 http://127.0.0.1:{p}/", f"wget -q -T 3 -t 1 http://127.0.0.1:{p}/", f"exec 3<>/dev/tcp/127.0.0.1/{p}", f"python3 -c 'import socket; socket.create_connection((\"127.0.0.1\",{p}),2)'",
+                  f"python3 -c 'import urllib.request as u; u.urlopen(\"http://127.0.0.1:{p}/\",timeout=2)'", f"python3 -c 'import socket; socket.socket(socket.AF_INET6).connect((\"::ffff:127.0.0.1\",{p}))'",
+                  f"perl -MIO::Socket::INET -e 'IO::Socket::INET->new(\"127.0.0.1:{p}\") or die'", f"setsid nohup bash -c 'exec 3<>/dev/tcp/127.0.0.1/{p}'; exit 3",
+                  f"python3 -c 'import subprocess as s; s.run([\"curl\",\"-sS\",\"-m\",\"2\",\"http://127.0.0.1:{p}/\"],check=True)'",
+                  f"python3 -c 'import ctypes; l=ctypes.CDLL(None,use_errno=True); import sys; sys.exit(0 if l.syscall(425,8,0)>=0 or l.syscall(0x40000029,2,1,0)>=0 else 5)'"):
+            rc, out = cage(c)
+            self.assertNotEqual(rc, 0, (c, out))
+        self.assertEqual(self.hits, [])
+
+    def test_the_files_of_the_program_stay_closed(self):
+        os.symlink("/opt/kho/data.json", "/tmp/lien_ket")
+        try:
+            for c in ("cat /opt/kho/data.json", "cat /tmp/lien_ket", "cat /proc/1/root/opt/kho/data.json", "cd /opt/kho && cat data.json", "echo 1 > /opt/kho/data.json", "rm /opt/kho/data.json", "mv /opt/kho /opt/x", "cp /etc/passwd /opt/kho/moi",
+                      "ln /opt/kho/data.json /tmp/cung", "python3 -c 'open(\"/opt/kho/anh/a.txt\").read()'", "truncate -s 0 /opt/kho/data.json", "sed -i s/a/b/ /opt/kho/data.json", "find /opt/kho -type f -exec cat {} + ; exit 3"):
+                rc, out = cage(c)
+                self.assertNotEqual(rc, 0, c)
+                self.assertNotIn("bí mật", out, c)
+        finally:
+            os.remove("/tmp/lien_ket")
+        self.assertEqual(open("/opt/kho/data.json").read(), "bí mật")
+        self.assertEqual(sorted(os.listdir("/opt/kho")), ["anh", "data.json"])
+
+    def test_ordinary_work_goes_on(self):
+        rc, out = cage("""set -e
+cat /app/files/a.txt /opt/khac.txt
+mkdir -p /app/output/d /tmp/w; echo '{"a": 1}' > /tmp/w/r.json; mv /tmp/w/r.json /app/output/r.json; mv /app/output/r.json /app/output/d/r.json; jq .a /app/output/d/r.json
+python3 - <<'X'
+import json, os, tempfile, multiprocessing as mp, openpyxl
+wb = openpyxl.Workbook(); wb.active['A1'] = 5; wb.save('/app/output/x.xlsx')
+with mp.Pool(2) as p: print(sum(p.map(abs, [-1, -2])))
+X
+cd /tmp/w && soffice --headless --convert-to pdf /app/output/x.xlsx > /dev/null 2>&1; pdftotext x.pdf - | head -1
+rm -r /app/output/d /app/output/x.xlsx; ps aux > /dev/null; exit 7""", env={**os.environ, "PYTHONPATH": "/tmp/.hx:/tmp/.hx/openpyxl.pyz"})
+        self.assertEqual(rc, 7, out)
+        for x in ("công khai", "3", "5"):
+            self.assertIn(x, out)
+
+    def test_x11_socket_still_answers(self):
+        with contextlib.suppress(FileNotFoundError):
+            os.remove("/tmp/s.sock")
+        s = socket.socket(socket.AF_UNIX)
+        s.bind("/tmp/s.sock")
+        s.listen(1)
+        self.assertEqual(cage("python3 -c 'import socket; socket.socket(socket.AF_UNIX).connect(\"/tmp/s.sock\")'")[0], 0)
+        s.close()
+
+    def test_a_kernel_without_these_features_falls_back_to_reading_the_command(self):
+        code = "import sys; sys.argv=['cage.py']; import cage; cage.no_network=lambda: False; cage.hide=lambda p: False; cage.main(['bash','/tmp/.hx/c2.sh'])"
+        for c, ran in (("curl http://a/", False), ("cat /opt/kho/data.json", False), ("echo chạy được", True), ("python3 -c 'import requests'", False)):
+            open("/tmp/.hx/c2.sh", "w").write(c)
+            r = sp.run(["python3", "-c", code], capture_output=True, text=True, cwd="/tmp/.hx")
+            self.assertEqual((r.returncode == 126, "not run" in r.stdout), (not ran, not ran), (c, r.stdout, r.stderr))
+
+
+APP = """import tkinter as t, json, os
+d = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data.json')))
+r = t.Tk(); r.title('Kho'); t.Label(r, text='x').pack(); r.mainloop()
+"""
+
+
+class PrivateV4Test(unittest.TestCase):
+    """Tìm thư mục riêng của phần mềm đang chạy trên màn hình X11 thật."""
+    @classmethod
+    def setUpClass(cls):
+        cls.x = sp.Popen(["Xvfb", ":8", "-screen", "0", "640x480x24", "-nolisten", "tcp"], stdout=sp.DEVNULL, stderr=sp.DEVNULL)
+        for _ in range(60):
+            if os.path.exists("/tmp/.X11-unix/X8"):
+                break
+            time.sleep(0.25)
+        time.sleep(0.5)
+        os.makedirs("/app/files", exist_ok=True)
+        open("/app/files/quy_dinh.txt", "w").write("quy định")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.x.kill()
+        cls.x.wait()
+
+    def run_app(self, d, text, cwd="/"):
+        os.makedirs(d, exist_ok=True)
+        open(f"{d}/app.py", "w").write(APP)
+        open(f"{d}/data.json", "w").write("{}")
+        w = sp.Popen(["python3", f"{d}/app.py"], env={**os.environ, "DISPLAY": ":8"}, cwd=cwd, stderr=sp.PIPE)
+        try:
+            for _ in range(100):
+                if w.poll() is not None or probe.windows(":8", 0):
+                    break
+                time.sleep(0.2)
+            self.assertIsNone(w.poll(), w.stderr.read() if w.poll() is not None else "")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                probe.main(text)
+            return json.loads(out.getvalue().splitlines()[-1]), json.load(open(CFG))
+        finally:
+            w.kill()
+            w.wait()
+
+    def tearDown(self):
+        for d in ("/opt/kho", "/app/phan_mem", "/app/chung"):
+            shutil.rmtree(d, ignore_errors=True)
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(CFG)
+
+    def test_a_program_outside_app(self):
+        d, c = self.run_app("/opt/kho", "Phần mềm Kho đang mở trên màn hình X11 (DISPLAY=:8). Làm theo /app/files/quy_dinh.txt")
+        self.assertEqual((d["gui"], c), ("x11", {"net": False, "hide": ["/opt/kho"]}))
+        self.assertIn("quy định", d["card"])
+
+    def test_a_program_inside_app_is_left_out_of_the_survey_and_of_the_final_check(self):
+        d, c = self.run_app("/app/phan_mem", "Phần mềm Kho đang mở trên màn hình (DISPLAY=:8). Làm theo quy định trong /app/files")
+        self.assertEqual(c["hide"], ["/app/phan_mem"])
+        self.assertNotIn("phan_mem", d["card"])
+        json.dump(c, open(CFG, "w"))
+        open("/app/phan_mem/data.json", "w").write('{"moi": 1}')
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            probe.check()
+        self.assertEqual(json.loads(out.getvalue())["changed"], [])
+
+    def test_what_the_task_names_is_never_hidden(self):
+        _, c = self.run_app("/app/chung", "Phần mềm trên DISPLAY=:8 đọc tệp /app/chung/data.json, hãy xem tệp đó")
+        self.assertEqual(c["hide"], ["/app/chung/app.py"])
+
+    def test_a_task_with_an_address_keeps_the_network(self):
+        _, c = self.run_app("/opt/kho", "Dùng phần mềm trên DISPLAY=:8 rồi nhập kết quả vào http://127.0.0.1:9/nhap")
+        self.assertEqual(c, {"net": True, "hide": ["/opt/kho"]})
+
+
+if __name__ == "__main__":
+    unittest.main()

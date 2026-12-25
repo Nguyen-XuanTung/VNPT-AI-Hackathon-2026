@@ -459,7 +459,7 @@ class ToolsTest(unittest.TestCase):
         did = []
 
         class Fake:
-            name = "x"
+            name, lag = "x", 0
             shot = staticmethod(lambda: png)
             click = staticmethod(lambda x, y, button=1, n=1: did.append((x, y)))
 

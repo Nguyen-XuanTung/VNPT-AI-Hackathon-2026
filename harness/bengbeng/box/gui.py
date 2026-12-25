@@ -13,7 +13,7 @@ PLAIN = {"next": "pagedown", "prior": "pageup", "return": "enter", "escape": "es
 
 
 class X11:
-    name = "x11"
+    name, lag = "x11", 0.25                                                  # xdotool trả về ngay, ứng dụng chưa kịp vẽ
 
     def __init__(self, display=""):
         os.environ["DISPLAY"] = display or os.environ.get("DISPLAY") or ":99"
@@ -67,7 +67,7 @@ class X11:
             self.key(["ctrl", "v"])
             time.sleep(0.4)
 
-    def clear(self, x, y):
+    def clear(self, x, y, more=False):
         self.click(x, y, n=3)
         self.key(["ctrl", "a"])
         self.click(x, y, n=3)
@@ -75,7 +75,7 @@ class X11:
 
 
 class Http:
-    name = "http"
+    name, lag = "http", 0.05                                                 # dịch vụ tự chờ khoảng nửa giây sau mỗi thao tác rồi mới trả lời
 
     def __init__(self, base, token):
         self.base, self.token = base, token
@@ -122,10 +122,12 @@ class Http:
         for i in range(0, len(text), 1900):
             self.act(type="type", text=text[i:i + 1900])
 
-    def clear(self, x, y):
+    def clear(self, x, y, more=False):
+        """`more`: sắp gõ chữ mới đè lên phần vừa chọn, khỏi tốn một phím xóa."""
         self.click(x, y)
         self.key(["ctrl", "a"])
-        self.key(["BackSpace"])
+        if not more:
+            self.key(["BackSpace"])
 
 
 def backend():
@@ -147,20 +149,21 @@ def digest(png):
 
 
 def settle(b, before=None):
-    """Chờ màn hình khác `before` (tối đa ~1,8 giây), rồi chờ hai ảnh liên tiếp giống nhau."""
-    time.sleep(0.25)
+    """Chờ màn hình khác `before` (tối đa ~1,8 giây), rồi chờ nó đứng yên 0,3 giây (tối đa ~2 giây). Một ảnh chỉ mất vài chục mili giây, nên nhìn dày thay cho ngủ dài."""
+    time.sleep(b.lag)
     t, a = time.time(), b.shot()
     while before is not None and digest(a) == before and time.time() - t < 1.8:
-        time.sleep(0.2)
+        time.sleep(0.12)
         a = b.shot()
-    c = a
-    for _ in range(6):
-        time.sleep(0.3)
+    t = still = time.time()
+    while time.time() - t < 2.0:
+        time.sleep(0.12)
         c = b.shot()
-        if digest(a) == digest(c):
+        if digest(a) != digest(c):
+            a, still = c, time.time()
+        elif time.time() - still >= 0.3:
             break
-        a = c
-    return c
+    return a
 
 
 def paint(png, *ops):
@@ -244,7 +247,7 @@ def main(acts):
                 for k in ["Home", *["Down"] * (nth - 1), "Return"]:
                     b.key([k])
             elif t == "fill":
-                b.clear(*px(a))
+                b.clear(*px(a), more=bool(str(a["text"])))
                 b.type(str(a["text"]))
             elif t == "type":
                 b.type(str(a["text"]))
@@ -277,7 +280,7 @@ def main(acts):
                 raise RuntimeError("unknown type; use click, double_click, right_click, fill, select, type, key, scroll, drag, goto, wait, shot")
             if t not in ("wait", "shot", "screenshot"):
                 acted = True
-                time.sleep(0.15)
+                time.sleep(b.lag * 0.6)
         except Exception as e:
             print(json.dumps({"log": f"action {i + 1} ({t}) FAILED: {e}; remaining actions skipped"}), flush=True)
             break

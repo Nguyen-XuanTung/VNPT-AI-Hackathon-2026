@@ -15,6 +15,7 @@ import openai
 
 from bengbeng import agent, llm
 from tests.gateway import Gateway, error, reply
+from tests.test_llm import free_gate
 
 KEY = "sk-kiem-thu-0123456789"
 FINISH = ("finish", {"summary": "xong"})
@@ -79,20 +80,22 @@ class Base(unittest.TestCase):
                    mock.patch.object(llm.LLM, "_backoff", staticmethod(lambda n, d: asyncio.sleep(0)))]
         for p in self.ps:
             p.start()
-        llm._limiter, llm._budget = llm.Limiter(1000, window=1), llm.Budget(0)
-        llm._limiter.GAP = 0
+        llm._gate, llm._budget = free_gate(), llm.Budget(0)
+        llm._live.clear()
+        llm._speeds.clear()
 
     def tearDown(self):
         for p in self.ps:
             p.stop()
-        llm._limiter = llm._budget = None
+        llm._gate = llm._budget = None
         self.tmp.cleanup()
 
-    async def one(self, gw, box, name="t1", task="Ghi /app/output/a.json"):
+    async def one(self, gw, box, name="t1", task="Ghi /app/output/a.json", **cfg):
         logs = Path(self.tmp.name) / name
         a = agent.HarnessAgent.__new__(agent.HarnessAgent)
         a.logger = __import__("logging").getLogger("t")
-        a.logs_dir, a.main_model, a.think, a.gui_think, a.read_model, a.read_fallback, a.save_images = logs, "v-pro", "medium", "", "v-pro", "", False
+        a.logs_dir, a.save_images = logs, False
+        a.configure(**cfg)
         logs.mkdir()
         ctx = types.SimpleNamespace(n_input_tokens=0, n_output_tokens=0, metadata={})
         conn = types.SimpleNamespace(resolved_base_url=gw.url, api_key=KEY)
@@ -291,7 +294,7 @@ class LoopTest(Base):
         self.run_one([reply("ghi chú", [("bash", {"command": "lệnh riêng"})]), reply("", [FINISH])])
         b = json.dumps(self.gw.bodies[-1], ensure_ascii=False)
         self.assertIn("khảo sát", b)
-        self.assertIn("ghi chú", b)
+        self.assertNotIn("ghi chú", b)
         self.assertNotIn("lệnh riêng", b)
 
     def test_silent_model_stops(self):
@@ -456,7 +459,7 @@ class ClockTest(Base):
             self.assertTrue(t and all(x <= longest or x + at <= 598 for x in t[2:]) and all(at + x + 3 <= 600 for x in t[2:]), (at, t))
 
     def test_late_finish_is_confirmed_without_examiner(self):
-        for at, calls in ((425, 1), (431, 0), (521, 0)):
+        for at, calls in ((431, 1), (478, 1), (485, 0), (521, 0)):
             self.shift, self.zero = 0.0, time.monotonic()
             r = self.run_one([reply("", [("bash", {"command": "echo a"})]), reply("", [FINISH])], Box(bash=self.jump(at)), name=f"f{at}")
             seen = sum("independent examiner" in b["messages"][0]["content"] for b in self.gw.bodies)
@@ -465,7 +468,7 @@ class ClockTest(Base):
     def test_facts_and_faults_by_the_clock(self):
         """Tệp thiếu thật, model viết bù ngay khi được nhắc. Báo xong lần đầu ở giây `at`: bản cuối phải có tệp chừng nào còn chỗ cho một câu trả lời."""
         fix = ("bash", {"command": "write /app/output/a.json {\"x\":7}"})
-        for at, files, state in ((100, 1, "checked"), (370, 1, "checked"), (440, 1, "unverified"), (521, 1, "unverified"), (546, 0, "unverified")):
+        for at, files, state in ((100, 1, "checked"), (370, 1, "checked"), (436, 1, "checked"), (485, 1, "unverified"), (521, 1, "unverified"), (546, 0, "unverified")):
             self.shift, self.zero = 0.0, time.monotonic()
             w = World()
             act = w.bash
@@ -492,17 +495,28 @@ class ClockTest(Base):
 
 
 class FailureTest(Base):
-    def test_permanent_429_surfaces_for_harbor_to_retry(self):
-        with mock.patch.object(llm.Limiter, "rejected", lambda s, r: None):
+    def test_429_from_the_first_call_to_the_deadline_surfaces(self):
+        """Chưa lời gọi nào thành công: để đúng lỗi của gateway nổi lên cho kit chạy lại."""
+        with mock.patch.object(agent, "STOP", 12.0), mock.patch.object(llm.Gate, "rejected", lambda s, k, r, at=0: s.pause.update({k: s.clock() + 0.3}) or "test"):
             r = self.run_one([error(429)])
-        self.assertEqual(type(r.err).__name__, "RateLimitError")
-        self.assertEqual(r.ctx.metadata["rejected_429"], llm.LLM.MAX_429)
+        self.assertEqual((type(r.err).__name__, r.ctx.metadata["outcome"]), ("RateLimitError", "gateway:RateLimitError"))
+        self.assertGreater(r.ctx.metadata["rejected_429"], 3)
 
-    def test_long_429_pause_until_deadline_surfaces_as_rate_limit(self):
-        """Gateway chặn cho tới hết giờ: nguyên nhân là 429, không phải harness."""
-        with mock.patch.object(agent, "STOP", 12.0), mock.patch.object(agent, "GATEWAY_DOWN", 0.0):
-            r = self.run_one([error(429, headers={"Retry-After": "300"})])
-        self.assertEqual(type(r.err).__name__, "RateLimitError")
+    def test_gateway_lost_after_some_work_keeps_the_work(self):
+        """Đã có việc làm xong thì lỗi của gateway, ở bất cứ dạng nào, không làm sập lượt: Private không chạy lại và tính lượt lỗi 0 điểm."""
+        for i, (bad, name) in enumerate(((error(429), "out_of_time"), (error(503), None), ("drop", None), (error(500), None), (error(429, "You exceeded your current quota"), "gateway:RateLimitError"))):
+            with self.subTest(i), mock.patch.object(agent, "STOP", 40.0), mock.patch.object(llm.Gate, "failed", lambda s: None), mock.patch.object(llm.LLM, "DOWN", 3), \
+                    mock.patch.object(llm.Gate, "rejected", lambda s, k, r, at=0: s.pause.update({k: s.clock() + 0.3}) or "test"):
+                self.tearDown(), self.setUp()
+                box = Box()
+                r = self.run_one([reply("", [("bash", {"command": "ghi tệp"})]), bad], box, name=f"g{i}") if name != "out_of_time" else self.short(bad, box)
+                self.assertIsNone(r.err)
+                self.assertIn("ghi tệp", box.scripts)
+                self.assertTrue(r.ctx.metadata["outcome"] == name or name is None and r.ctx.metadata["outcome"].startswith("gateway:"), r.ctx.metadata["outcome"])
+
+    def short(self, bad, box):
+        with mock.patch.object(agent, "STOP", 12.0):
+            return self.run_one([reply("", [("bash", {"command": "ghi tệp"})]), bad], box, name="g")
 
     def test_own_timeout_is_never_labelled_as_gateway_error(self):
         async def slow(_):
@@ -514,7 +528,7 @@ class FailureTest(Base):
         self.assertEqual(r.ctx.metadata["outcome"], "out_of_time")
 
     def test_late_429_does_not_throw_away_reviewed_work(self):
-        with mock.patch.object(agent, "STOP", 12.0), mock.patch.object(agent, "GATEWAY_DOWN", 0.0):
+        with mock.patch.object(agent, "STOP", 12.0), mock.patch.object(agent, "AFTER_AUDIT", -90.0), mock.patch.object(llm.Gate, "rejected", lambda s, k, r, at=0: s.pause.update({k: s.clock() + 60}) or "test"):
             r = self.run_one([reply("", [FINISH]), error(429, headers={"Retry-After": "300"})], verdict="- a: is 1, should be 2, because x")
         self.assertIsNone(r.err)
         self.assertEqual(r.ctx.metadata["outcome"], "out_of_time")
@@ -526,8 +540,8 @@ class FailureTest(Base):
         self.assertEqual(self.gw.bodies, [])
 
     def test_gateway_error_after_review_keeps_the_result(self):
-        with mock.patch.object(llm.Limiter, "rejected", lambda s, r: None):
-            r = self.run_one([reply("", [FINISH]), error(429)], verdict="- a: is 1, should be 2, because x")
+        with mock.patch.object(llm.Gate, "rejected", lambda s, k, r, at=0: "test"):
+            r = self.run_one([reply("", [FINISH]), error(429, "daily quota exceeded")], verdict="- a: is 1, should be 2, because x")
         self.assertIsNone(r.err)
         self.assertEqual(r.ctx.metadata["outcome"], "gateway:RateLimitError")
 
@@ -560,20 +574,20 @@ class FailureTest(Base):
             r = self.run_one([reply("", [FINISH])], Box(card={"card": "x", "scans": [f"/app/files/{i}.png" for i in range(7)], "gui": "", "site": ""}))
         self.assertIsNone(r.err)
         self.assertNotIn("NOT READ:", r.raw)
-        self.assertEqual({m for m, *_ in seen}, {"v-pro"})
+        self.assertEqual({m for m, *_ in seen}, {"v-flash", "v-pro"})          # V Flash đọc; phần treo tới lần chia thứ hai thì V Pro đọc
         self.assertEqual(sum(n for _, n, *_ in seen if n <= 2), 7, seen)
         self.assertTrue(all(c[0] >= 40 for _, _, c, _ in seen))
 
     def test_page_that_hangs_three_times_is_unknown_not_empty(self):
         """Ba lần treo liên tiếp trên cùng một trang: ngừng gửi lại, nói rõ là chưa đọc được, lượt vẫn đi tiếp."""
-        reads, real = [], asyncio.wait_for
+        reads, real = [], llm.LLM.chat
 
         def f(body):
             if body.get("tools"):
                 return reply("", [FINISH])
             reads.append(1)
             return ("slow", 1.6, reply("=== [1]\nmuộn"))
-        with mock.patch.object(llm.asyncio, "wait_for", lambda c, t: real(c, t / 100)):
+        with mock.patch.object(llm.LLM, "chat", lambda *a, **k: real(*a, **(k | {"hang_cuts": tuple(c / 100 for c in k.get("hang_cuts", (70, 110)))}))), mock.patch.object(llm, "max", lambda *a: a[1] if a[0] == 5.0 else max(*a), create=True):
             r = self.run_one([f], Box(card={"card": "x", "scans": ["/app/files/1.png"], "gui": "", "site": ""}))
         self.assertEqual((r.err, r.ctx.metadata["outcome"], len(reads)), (None, "finished", 3))
         self.assertIn("NOT READ: /app/files/1.png", r.raw)
@@ -607,7 +621,7 @@ class FailureTest(Base):
     def test_reader_down_is_reported_to_the_model(self):
         def f(body):
             return reply("", [FINISH]) if body.get("tools") else error(503)
-        self.ps.append(mock.patch.object(llm.Limiter, "failed", lambda s: None))
+        self.ps.append(mock.patch.object(llm.Gate, "failed", lambda s: None))
         self.ps[-1].start()
         r = self.run_one([f], Box(card={"card": "x", "scans": ["/app/files/1.png"], "gui": "", "site": ""}))
         self.assertIsNone(r.err)
@@ -618,12 +632,13 @@ class ParallelTest(Base):
     def test_four_runs_share_pace_and_do_not_mix(self):
         sent = []
 
-        class Recorded(llm.Limiter):
-            async def acquire(self, task, deadline):
-                await super().acquire(task, deadline)
-                sent.append(self.clock())
-        llm._limiter = Recorded(6, window=2)
-        llm._limiter.GAP = 0
+        class Recorded(llm.Gate):
+            async def acquire(self, *a, **k):
+                t = await super().acquire(*a, **k)
+                sent.append(self.active)
+                return t
+        llm._gate = Recorded()
+        llm._gate.GAP = 0
 
         def f(body):
             s = body["messages"][1]["content"]
@@ -641,17 +656,15 @@ class ParallelTest(Base):
             self.assertIn(f"đúng {i}", r.raw)
             self.assertNotIn("lẫn", r.raw)
         self.assertEqual(len(sent), len(gw.times))
-        for t in sent:
-            self.assertLessEqual(sum(1 for x in sent if t - 1.98 < x <= t), 6)
-
+        self.assertLessEqual(max(sent), 5)
 
     def test_one_shared_key_with_bursts_drops_and_slow_answers(self):
         """1, 2, 4 lượt cùng một khóa; gateway cho 10 request mỗi 2 giây, đôi lúc trả chậm hoặc đứt kết nối. Mỗi lệnh ghi phải chạy đúng một lần, đúng thứ tự, không lẫn lượt."""
         for n in (1, 2, 4):
             with self.subTest(n=n):
                 self.tearDown(), self.setUp()
-                llm._limiter = llm.Limiter(8, window=2)
-                llm._limiter.GAP = 0
+                llm._gate = llm.Gate()
+                llm._gate.GAP, llm._gate.to_next_minute = 0, lambda: 0.4
                 seen, count = {}, [0]
 
                 def f(body):
@@ -687,7 +700,7 @@ class HistoryTest(Base):
         self.assertIsNone(r.err)
         kept = [b for b in self.gw.bodies if b.get("tools")][-1]["messages"][2]["reasoning_content"]
         self.assertIn("Máy số 7 hết hạn", kept)
-        self.assertLess(len(kept), agent.OLD_THOUGHT + 20)
+        self.assertLess(len(kept), agent.TRIMS[1][4] + 20)
 
     def test_long_history_stays_small_and_keeps_the_task(self):
         big = "x" * 6500

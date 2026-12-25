@@ -1,0 +1,180 @@
+"""V4: chia việc cho ba model, màn hình không có lối tắt, chứng cứ cho người soát, đọc lại trang còn nghi ngờ."""
+import json
+import os
+import unittest
+from unittest import mock
+
+from bengbeng import agent, guard, llm
+from tests.gateway import error, reply
+from tests.test_agent import FINISH, Base, Box
+
+SCREEN = {"card": "x", "scans": [], "gui": "http", "site": ""}
+X11 = {"card": "x", "scans": [], "gui": "x11", "site": ""}
+bash = lambda c: ("bash", {"command": c})
+gui = lambda *a: ("gui", {"actions": list(a)})
+CLICK = {"type": "click", "x": 10, "y": 20}
+
+
+def drivers(gw):
+    """Model lái từng bước, theo thứ tự gửi."""
+    return [b["model"].split("-")[-1] for b in gw.bodies if b.get("tools")]
+
+
+class ModeTest(Base):
+    def steps(self, n, **kw):
+        return [reply(f"bước {i}", [bash(f"cat {i}")], reasoning=f"nghĩ {i}") for i in range(n)] + [reply("", [FINISH])]
+
+    def test_pro_alone_in_a_and_b(self):
+        for m, read in (("a", "v-flash"), ("b", "v-pro")):
+            r = self.run_one(self.steps(4), Box(card={"card": "x", "scans": ["/app/files/1.png"], "gui": "", "site": ""}), name=m, mode=m)
+            self.assertEqual((r.err, set(drivers(self.gw)), r.ctx.metadata["mode"]), (None, {"pro"}, m))
+            self.assertEqual([b["model"] for b in self.gw.bodies if "transcribe" in b["messages"][0]["content"]][0], "mock/" + read)
+
+    def test_swift_goes_on_after_two_steps(self):
+        r = self.run_one(self.steps(5), mode="d")
+        self.assertEqual((r.err, drivers(self.gw)), (None, ["pro", "pro"] + ["swift"] * 4))
+        self.assertEqual(self.gw.bodies[-1]["model"], "mock/v-pro")          # người soát
+        self.assertEqual(r.ctx.metadata["verified"], "checked")
+        self.assertEqual(sum(x[0] for x in r.ctx.metadata["tokens"].values()), 7)
+
+    def test_reasoning_of_another_model_is_not_sent_but_every_call_keeps_its_answer(self):
+        self.run_one(self.steps(5), mode="d")
+        for b in self.gw.bodies[2:6]:
+            thought = [m["content"] for m in b["messages"] if m.get("reasoning_content")]
+            self.assertTrue(all(t not in ("bước 0", "bước 1") for t in thought), thought)
+            ids = [c["id"] for m in b["messages"] for c in m.get("tool_calls") or []]
+            self.assertEqual(ids, [m["tool_call_id"] for m in b["messages"] if m["role"] == "tool"])
+            self.assertIn("chat_template_kwargs", b)
+            self.assertNotIn("reasoning_effort", b)
+
+    def test_pro_comes_back_when_a_step_goes_wrong_and_stays_after_the_second_time(self):
+        def sh(s):
+            return ("Traceback (most recent call last):\nKeyError: 1", 1) if "hỏng" in s else ("ok", 0)
+        self.run_one([reply("", [bash(f"python3 hỏng{i}.py" if i in (2, 5) else f"cat {i}")]) for i in range(11)] + [reply("", [FINISH])], Box(bash=sh), mode="d")
+        self.assertEqual(drivers(self.gw), ["pro", "pro", "swift", "pro", "pro", "swift"] + ["pro"] * 6)
+
+    def test_a_helper_that_does_not_answer_is_replaced_at_once(self):
+        def f(body):
+            if body["model"].endswith("swift"):
+                return error(503)
+            k = sum(m["role"] == "assistant" for m in body["messages"])
+            return reply("", [bash(f"ghi {k}")] if k < 5 else [FINISH])
+        box = Box()
+        with mock.patch.object(llm.Gate, "failed", lambda s: None):
+            r = self.run_one([f], box, mode="d")
+        self.assertEqual((r.err, r.ctx.metadata["outcome"]), (None, "finished"))
+        self.assertEqual([x for x in box.scripts if x.startswith("ghi")], [f"ghi {i}" for i in range(5)])
+        self.assertLessEqual(drivers(self.gw).count("swift"), 4)
+
+    def test_a_helper_that_is_not_offered(self):
+        with mock.patch.dict(os.environ, {"VNPTAI_MODELS": "x/v-pro"}):
+            r = self.run_one(self.steps(4), Box(card={"card": "x", "scans": ["/app/files/1.png"], "gui": "", "site": ""}), mode="d")
+        self.assertEqual((r.err, set(drivers(self.gw)), r.ctx.metadata["outcome"]), (None, {"v-pro".split("-")[-1]}, "finished"))
+
+    def test_screen_work_is_handed_over_only_after_the_work_list(self):
+        plan = reply("DANH SÁCH VIỆC: " + "HS-01 duyệt vì đủ hồ sơ; " * 12, [gui(CLICK)])
+        look, act = reply("nhìn", [gui({"type": "shot"})]), reply("", [gui(CLICK)])
+        n = [0]
+
+        def screen(_):
+            n[0] += 1
+            return json.dumps({"shot": "final", "w": 1280, "h": 720, "b64": f"QUJ{n[0]:04d}"})
+        box = Box(card=SCREEN)
+        box.screen = screen
+        self.run_one([look, look, look, plan, act, act, reply("", [FINISH])], box, mode="e")
+        self.assertEqual(drivers(self.gw), ["pro"] * 4 + ["swift"] * 3)
+        self.run_one(self.steps(5), name="t2", mode="e")
+        self.assertEqual(set(drivers(self.gw)), {"pro"})                     # không phải màn hình: V Pro lái hết
+
+
+class ScreenTest(Base):
+    def test_commands_of_the_model_run_caged_and_the_harness_does_not(self):
+        for card in (SCREEN, X11):
+            box = Box(card=card)
+            self.run_one([reply("", [bash("cat a"), ("edit", {"path": "/tmp/w/a", "edits": [{"old": "1", "new": "2"}], "then": "cat b"}), ("view", {"items": ["/app/a.png"]}), gui(CLICK)]), reply("", [FINISH])], box, name=card["gui"])
+            for s, c in zip(box.scripts, box.cmds):
+                mine = "gui.py" in s or "probe.py" in s
+                self.assertEqual("cage.py bash" in c, not mine, s[:80])
+        box = Box()
+        self.run_one([reply("", [bash("curl http://x")]), reply("", [FINISH])], box, name="web")
+        self.assertFalse(any("cage.py" in c for c in box.cmds))
+
+    def test_a_try_to_reach_the_program_is_answered_and_counted(self):
+        r = self.run_one([reply("", [bash("curl -s http://desk:8000/api")]), reply("", [FINISH])], Box(card=SCREEN))
+        self.assertIn("only through the gui tool", r.raw)
+        self.assertEqual(r.ctx.metadata["network_attempts"], 1)
+
+    def test_network_words(self):
+        for x in ("curl -s http://a/b", "wget http://a", "python3 -c 'import requests; requests.get(1)'", "echo > /dev/tcp/a/80", "python3 - <<'E'\nimport urllib.request\nE"):
+            self.assertTrue(guard.any_network(x), x)
+        for x in ("cat /app/files/curl.txt", "grep -n socket a.txt", "python3 solve.py", "pdftotext a.pdf -", "ls /usr/lib/curl/"):
+            self.assertFalse(guard.any_network(x), x)
+
+    def test_the_examiner_gets_actions_and_pictures_but_no_opinion_of_the_worker(self):
+        n = [0]
+
+        def screen(_):
+            n[0] += 1
+            return json.dumps({"shot": "final", "w": 1280, "h": 720, "b64": f"QUJ{n[0]:04d}"})
+        box = Box(card=SCREEN)
+        box.screen = screen
+        fill = {"type": "fill", "x": 100, "y": 200, "text": "HS-01"}
+        self.run_one([reply("tôi tin rằng HS-01 là đúng", [gui(fill, CLICK)], reasoning="lập luận riêng")] + [reply("", [gui(CLICK)])] * 11 + [reply("", [("finish", {"summary": "đã làm đúng hết"})])], box)
+        b = next(b for b in self.gw.bodies if "independent examiner" in b["messages"][0]["content"])
+        parts = b["messages"][1]["content"]
+        text = "\n".join(p["text"] for p in parts if p["type"] == "text")
+        self.assertIn('fill(100,200) text="HS-01"; click(10,20)', text)
+        self.assertEqual(sum(p["type"] == "image_url" for p in parts), 9)     # tám ảnh sau thao tác và màn hình lúc này
+        for x in ("tôi tin rằng", "đã làm đúng hết", "lập luận riêng"):
+            self.assertNotIn(x, text)
+
+    def test_what_was_enforced_is_written_in_the_metadata(self):
+        r = self.run_one([reply("", [FINISH])], Box(card=SCREEN, check={"bad": [], "changed": [], "files": ["/app/output/a.json"], "show": ["x"], "writes": [], "digest": "d", "cage": ['{"hide": null, "net": true}']}))
+        self.assertEqual((r.ctx.metadata["cage"], r.ctx.metadata["gui"]), (['{"hide": null, "net": true}'], "http"))
+
+
+class ReaderTest(Base):
+    def test_only_doubtful_pages_are_read_again_and_only_a_clearer_reading_is_kept(self):
+        seen = []
+
+        def f(body):
+            if body.get("tools"):
+                return reply("", [FINISH])
+            n = sum(p["type"] == "image_url" for p in body["messages"][1]["content"])
+            seen.append((body["model"].split("-")[-1], n))
+            if body["model"].endswith("flash"):
+                return reply("\n".join(f"=== [{i + 1}]\n" + ("mã 1(?)3(?)" if i in (1, 3) else f"rõ {i}") for i in range(n)))
+            return reply("=== [1]\nmã 123\n=== [2]\nmờ (?) (?) (?)")
+        r = self.run_one([f], Box(card={"card": "x", "scans": [f"/app/files/{i}.png" for i in range(6)], "gui": "", "site": ""}))
+        self.assertEqual((r.err, seen), (None, [("flash", 6), ("pro", 2)]))
+        text = next(s["message"] for s in r.traj["steps"] if "TASK" in s["message"])
+        self.assertIn("mã 123", text)
+        self.assertEqual(text.count("mã 1(?)3(?)"), 1)
+        self.assertNotIn("mờ", text)
+
+    def test_a_failed_second_reading_changes_nothing(self):
+        def f(body):
+            if body.get("tools"):
+                return reply("", [FINISH])
+            return reply("=== [1]\nmã 1(?)3") if body["model"].endswith("flash") else error(400, "hỏng")
+        r = self.run_one([f], Box(card={"card": "x", "scans": ["/app/files/1.png"], "gui": "", "site": ""}))
+        self.assertIsNone(r.err)
+        self.assertIn("mã 1(?)3", r.raw)
+        self.assertNotIn("NOT READ:", r.raw)
+
+
+class TrimTest(Base):
+    def test_each_level_sends_less_and_keeps_the_task_and_the_plan(self):
+        big, sizes = "x" * 6500, []
+        for t in ("0", "1", "2"):
+            r = self.run_one([reply(f"KẾ HOẠCH {i}", [bash(f"in {i} " + "z" * 2000)], reasoning="y" * 3000) for i in range(12)] + [reply("", [FINISH])], Box(bash=lambda s: (big, 0)), name=t, trim=t)
+            self.assertIsNone(r.err)
+            m = [b for b in self.gw.bodies if b.get("tools")][-1]["messages"]
+            sizes.append(llm.estimate_tokens(m))
+            self.assertIn("Ghi /app/output/a.json", m[1]["content"])
+            self.assertTrue(all(f"KẾ HOẠCH {i}" in json.dumps(m, ensure_ascii=False) for i in range(12)))
+        self.assertTrue(sizes[0] > sizes[1] > sizes[2], sizes)
+
+
+if __name__ == "__main__":
+    unittest.main()

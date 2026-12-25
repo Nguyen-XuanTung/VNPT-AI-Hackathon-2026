@@ -254,9 +254,11 @@ class ErrorV3Test(Base):
         r = self.run_one([reply("", [bash("python3 ghi.py")]), error(403, "no"), reply("", [FINISH])], name="t2")
         self.assertEqual((r.err, r.ctx.metadata["outcome"]), (None, "finished"))
 
-    def test_server_error_keeps_its_name_so_the_kit_can_run_again(self):
-        r = self.run_one([reply("", [bash("python3 ghi.py")]), error(500, "hỏng")])
-        self.assertEqual(type(r.err).__name__, "InternalServerError")
+    def test_server_error_surfaces_only_when_nothing_ever_worked(self):
+        r = self.run_one([error(500, "hỏng")])
+        self.assertEqual((type(r.err).__name__, r.ctx.metadata["outcome"]), ("InternalServerError", "gateway:InternalServerError"))
+        r = self.run_one([reply("", [bash("python3 ghi.py")]), error(500, "hỏng")], name="t2")
+        self.assertEqual((r.err, r.ctx.metadata["outcome"]), (None, "gateway:InternalServerError"))
 
     BODIES = (raw("<html>502</html>", "text/html"), raw(""), raw('{"id": "x", "choi'), raw("null"), raw("[]"), raw("{}"), raw('{"choices": null}'), raw('{"choices": [{"index": 0}]}'))
 
@@ -286,11 +288,11 @@ class ErrorV3Test(Base):
             self.assertEqual((r.err, r.ctx.metadata["outcome"]), (None, "finished"))
 
     def test_only_unreadable_answers_keep_their_own_name(self):
-        with mock.patch.object(llm.LLM, "_backoff", mock.AsyncMock()), mock.patch.object(llm.Limiter, "failed", lambda s: None):      # bỏ quãng nghỉ 45 giây khi gateway hỏng liên tục
+        with mock.patch.object(llm.LLM, "_backoff", mock.AsyncMock()), mock.patch.object(llm.Gate, "failed", lambda s: None):      # bỏ quãng nghỉ 45 giây khi gateway hỏng liên tục
             r = self.run_one([raw("null")])
             self.assertEqual((type(r.err).__name__, r.ctx.metadata["outcome"]), ("EmptyReply", "gateway:EmptyReply"))
-            r = self.run_one([reply("", [bash("cat a")]), raw("null")], name="t2")         # mới chỉ đọc: chưa có gì để giữ
-            self.assertEqual(type(r.err).__name__, "EmptyReply")
+            r = self.run_one([reply("", [bash("cat a")]), raw("null")], name="t2")
+            self.assertEqual((r.err, r.ctx.metadata["outcome"]), (None, "gateway:EmptyReply"))
 
     def test_no_route_to_the_gateway_is_not_a_hang(self):
         """SDK dùng httpx2 nên so bằng lớp của httpx luôn sai: mất mạng vài phút bị coi là model treo và bỏ sau 4 lần."""
@@ -310,8 +312,8 @@ class ErrorV3Test(Base):
                 with self.assertRaises(openai.APIConnectionError):
                     await x.chat("v-pro", [{"role": "user", "content": "a"}], deadline=time.monotonic() + 500)
                 return wait.await_count
-        with mock.patch.object(llm, "limiter", lambda: mock.Mock(rpm=8, acquire=mock.AsyncMock())):
-            self.assertEqual((asyncio.run(go()), len(n)), (llm.LLM.MAX_DOWN - 1, llm.LLM.MAX_DOWN))
+        with mock.patch.object(llm.Gate, "failed", lambda s: None):
+            self.assertEqual((asyncio.run(go()), len(n)), (llm.LLM.DOWN - 1, llm.LLM.DOWN))
 
     def test_a_locked_log_does_not_end_the_task(self):
         real = Path.open
@@ -326,11 +328,14 @@ class ErrorV3Test(Base):
             r = self.run_one([reply("", [FINISH])])
         self.assertEqual((r.err, hits, r.ctx.metadata["calls"]), (None, [1], 2))
 
-    def test_a_bug_in_the_harness_is_not_swallowed(self):
-        """Lỗi lạ sau khi đã có việc chạy: không được giấu thành một lượt kết thúc bình thường."""
-        with mock.patch.object(agent.Run, "tag", side_effect=ZeroDivisionError("lỗi mã")):
-            r = self.run_one([reply("", [bash("echo 1")]), reply("", [FINISH])])
-        self.assertIsInstance(r.err, ZeroDivisionError)
+    def test_a_bug_in_the_harness_is_named_and_keeps_the_work(self):
+        """Lỗi lạ sau khi đã có việc làm xong: lượt giữ trạng thái cho bộ chấm, nhưng lỗi phải hiện rõ trong metadata và trajectory. Chưa làm được gì thì lỗi nổi lên."""
+        for cmd, err in (("echo 1", ZeroDivisionError), ("python3 ghi.py", type(None))):
+            with mock.patch.object(agent.Run, "tag", side_effect=ZeroDivisionError("lỗi mã")):
+                r = self.run_one([reply("", [bash(cmd)]), reply("", [FINISH])], name=cmd[:4])
+            self.assertIsInstance(r.err, err)
+        self.assertEqual(r.ctx.metadata["outcome"], "crashed:ZeroDivisionError")
+        self.assertIn("lỗi mã", r.raw)
 
 
 class NamesV3Test(Base):
@@ -368,7 +373,7 @@ class EdgeV3Test(_Clock):
     test_known_fault_near_the_end_is_written_down = test_no_model_call_after_stop = test_budget_gone_between_two_steps_keeps_the_files = None
 
     def test_marks(self):
-        for at, audits, calls, state in ((427, 1, 3, "checked"), (431, 0, 3, "unverified"), (517, 0, 3, "unverified"), (521, 0, 2, "unverified"), (546, 0, 2, "unverified")):
+        for at, audits, calls, state in ((431, 1, 3, "checked"), (478, 1, 3, "checked"), (485, 0, 3, "unverified"), (517, 0, 3, "unverified"), (521, 0, 2, "unverified"), (546, 0, 2, "unverified")):
             with self.subTest(at):
                 self.shift, self.zero = 0.0, time.monotonic()
                 r = self.run_one([reply("", [bash("tua")]), reply("", [FINISH])], Box(bash=self.jump(at)), name=f"m{at}")
@@ -389,7 +394,7 @@ class EdgeV3Test(_Clock):
                 self.assertGreaterEqual(ran.count("python3 ghi.py"), want)
 
     def test_second_examination_has_its_own_mark(self):
-        for at, audits in ((356, 2), (361, 1)):
+        for at, audits in ((361, 2), (436, 2), (445, 1)):
             with self.subTest(at):
                 self.shift, self.zero, seen = 0.0, time.monotonic(), []
                 box = Digest(SCREEN)
