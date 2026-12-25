@@ -82,6 +82,7 @@ class Base(unittest.TestCase):
             p.start()
         llm._gate, llm._budget = free_gate(), llm.Budget(0)
         llm._live.clear()
+        llm._mute.clear()
         llm._speeds.clear()
 
     def tearDown(self):

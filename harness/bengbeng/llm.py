@@ -236,6 +236,11 @@ def picture_tokens(url: str) -> int:
         return 1000
 
 
+def heft(messages: list) -> float:
+    """Số MB ảnh trong lời gọi."""
+    return sum(len(p["image_url"]["url"]) for m in messages if isinstance(m.get("content"), list) for p in m["content"] if p["type"] == "image_url") / 1e6
+
+
 def estimate_tokens(messages: list, tools: list | None = None) -> int:
     chars = img = 0
     for m in messages:
@@ -265,6 +270,7 @@ def retry_after(headers) -> float | None:
         return None
 
 
+_mute: list[str] = []                                                        # các lần chưa có mẩu nào mà đã hết giờ chờ
 _live: dict[str, bool] = {}                                                  # model nào đã thấy trả lời theo luồng thật (chữ đến dần), theo từng model
 FOREIGN = ("httpx", "httpx2", "httpcore", "httpcore2", "h11", "h2", "anyio", "ssl")
 
@@ -275,7 +281,8 @@ class LLM:
     TRIES = 4                 # số lần thử tối đa khi request treo hoặc câu trả lời rỗng, nếu nơi gọi không đặt
     DOWN = 14                 # mất kết nối, 5xx: chờ gateway sống lại gần tới hết giờ của lượt
     FIRST = (20.0, 30.0, 45.0)       # giây chờ mẩu đầu ở lần gửi thứ nhất, thứ hai... khi đã biết luồng là thật
-    QUIET = 25.0              # giây im lặng tối đa giữa hai mẩu
+    HEAVY = 4.0               # cộng vào mốc chờ mẩu đầu cho mỗi MB ảnh phải gửi lên: đường gửi của máy chạy vòng 1 chậm
+    QUIET = 20.0              # giây im lặng tối đa giữa hai mẩu; đo trên 516 câu trả lời: 99% dưới 12 giây, dài nhất 16
     NO_QUOTA = re.compile(r"quota|credit|budget|billing|insufficient|hết hạn mức", re.I)     # 429 vì hết token của ngày: gửi lại vô ích
 
     def __init__(self, base_url: str, api_key: str, task: str, on_call=None, model_id: str = ""):
@@ -323,10 +330,17 @@ class LLM:
         if not self.stream:
             return self._checked(await asyncio.wait_for(self.client.chat.completions.create(**body, stream=False, timeout=wait), cut))
         live = _live.get(kind)                                               # cổng trung gian có thể gom cả câu trả lời rồi mới chuyển: khi đó mẩu đầu đến cùng lúc với mẩu cuối
-        first, quiet = (self.FIRST[min(hangs, len(self.FIRST) - 1)], self.QUIET) if live else (cut, cut)
+        first, quiet = self.FIRST[min(hangs, len(self.FIRST) - 1)] + self.HEAVY * min(8.0, heft(body["messages"])), self.QUIET
+        if not live:                                                         # model chưa trả lời lần nào: tin là luồng thật (đã đo trên gateway của BTC), trừ khi đã có lần im lặng mà chưa model nào cho thấy điều đó
+            hope = live is None and (any(_live.values()) if _live else not _mute)
+            first, quiet = (min(cut, first), min(cut, quiet)) if hope else (cut, cut)
         end = min(end, t0 + (1.7 * cut if live else cut + 25))                # chữ có đến đều mà quá chậm thì cũng coi là treo: chừa giờ cho lần gửi lại
         within = lambda aw, s: asyncio.wait_for(aw, max(0.1, min(s, end - time.monotonic())))
-        s = await within(self.client.chat.completions.create(**body, stream=True, stream_options={"include_usage": True}, timeout=wait), first)
+        try:
+            s = await within(self.client.chat.completions.create(**body, stream=True, stream_options={"include_usage": True}, timeout=wait), first)
+        except asyncio.TimeoutError:
+            _mute.append(kind)
+            raise
         try:
             if "json" in s.response.headers.get("content-type", ""):         # cổng bỏ qua yêu cầu nhận theo luồng: thân là một câu trả lời trọn
                 _live[kind] = False
@@ -342,9 +356,11 @@ class LLM:
                     c = await within(it.__anext__(), 3 if why else first - (now - t0) if not seen else self.QUIET if n >= 8 and last - seen > 2 else quiet)
                 except StopAsyncIteration:
                     break
-                except Exception:
+                except Exception as e:
                     if why:                                                  # câu trả lời đã trọn, chỉ phần đuôi (số token, [DONE]) bị mất
                         break
+                    if not seen and isinstance(e, asyncio.TimeoutError):
+                        _mute.append(kind)
                     raise
                 now, n = time.monotonic(), n + 1
                 row["chunks"] = n
@@ -377,8 +393,10 @@ class LLM:
             end_ = time.monotonic()
             if why is None:                                                  # luồng đứt giữa chừng: phần đã nhận không được dùng
                 raise EmptyReply("the stream ended before the reply was finished")
-            if n >= 5 and end_ - t0 > 2:
-                _live[kind] = seen is not None and last - seen >= 0.2 * (last - t0)
+            if seen and n >= 8 and last - seen >= 0.005 * n:                 # chữ đến dần (đo được khoảng 10 ms một mẩu); câu trả lời ngắn cũng nhận ra được
+                _live[kind] = True
+            elif seen and n >= 8 and last - seen < 0.002 * n and end_ - t0 > 2:      # các mẩu đến cùng một lúc sau khi chờ lâu: cổng gom cả câu rồi mới chuyển
+                _live[kind] = False
             r.choices = [NS(finish_reason=why, message=NS(content="".join(text), reasoning_content="".join(thought) or None, tool_calls=calls or None))]
             return self._checked(r)
         finally:

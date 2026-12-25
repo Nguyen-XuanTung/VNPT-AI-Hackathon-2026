@@ -292,6 +292,7 @@ class ChatTest(unittest.TestCase):
         self.env.start()
         llm._gate, llm._budget = free_gate(), llm.Budget(0)
         llm._live.clear()
+        llm._mute.clear()
         llm._speeds.clear()
         self.quick = [mock.patch.object(llm.Gate, "rejected", lambda s, k, r, at=0: setattr(s, "seen", r) or "test"),
                       mock.patch.object(llm.LLM, "_backoff", staticmethod(lambda n, d: asyncio.sleep(0)))]
@@ -311,7 +312,7 @@ class ChatTest(unittest.TestCase):
         async def go():
             c = self.c = llm.LLM(self.gw.url, "khoa-thu", "t", self.rows.append)
             try:
-                return await c.chat("v-pro", MSG, deadline=time.monotonic() + seconds, **kw)
+                return await c.chat("v-pro", kw.pop("messages", MSG), deadline=time.monotonic() + seconds, **kw)
             finally:
                 await c.close()
         return asyncio.run(go())
@@ -562,14 +563,22 @@ class StreamTest(unittest.TestCase):
         self.assertLess(time.monotonic() - t, 5)
         self.assertEqual(self.rows[0]["chunks"], 5)
 
-    def test_no_first_word_is_noticed_early_only_when_streams_are_known_to_be_live(self):
+    def test_no_first_word_is_noticed_early_unless_the_gateway_buffers(self):
         with mock.patch.object(llm.LLM, "FIRST", (1.0, 5.0)):
             llm._live["pro"] = True
             r = self.call([("slow", 4, reply("chậm")), reply("nhanh")], hang_cuts=(60,))
             self.assertEqual((r.choices[0].message.content, len(self.rows)), ("nhanh", 2))
             self.gw.close()
-            llm._live.clear()                                                # cổng gom câu trả lời: im 4 giây là bình thường
+            llm._live["pro"] = False                                         # cổng gom câu trả lời: im 4 giây là bình thường
             r = self.call([("slow", 4, reply("chậm")), reply("nhanh")], hang_cuts=(60,))
+            self.assertEqual((r.choices[0].message.content, len(self.rows)), ("chậm", 1))
+
+    def test_heavy_pictures_get_time_to_travel(self):
+        pic = [{"role": "user", "content": [{"type": "text", "text": "x"}, {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + "A" * 1_000_000}}]}]
+        self.assertAlmostEqual(llm.heft(pic), 1.0, 3)
+        self.assertEqual(llm.heft([{"role": "assistant", "content": None}, {"role": "tool", "content": "x"}]), 0)
+        with mock.patch.object(llm.LLM, "FIRST", (1.0,)), mock.patch.object(llm.LLM, "HEAVY", 3.0):
+            r = self.call([("slow", 2, reply("chậm")), reply("nhanh")], hang_cuts=(60,), messages=pic)
             self.assertEqual((r.choices[0].message.content, len(self.rows)), ("chậm", 1))
 
     def test_live_or_buffered_is_learnt_from_the_first_replies(self):
@@ -578,6 +587,16 @@ class StreamTest(unittest.TestCase):
         self.gw.close()
         self.call([("slow", 3, self.two())])
         self.assertFalse(llm._live["pro"])
+
+    def test_a_model_not_heard_yet_is_trusted_to_stream_once(self):
+        """Tiến trình mới, model chưa trả lời lần nào: chờ mẩu đầu ngắn. Đã im một lần mà chưa model nào cho thấy luồng thật thì chờ trọn câu."""
+        with mock.patch.object(llm.LLM, "FIRST", (1.0, 1.0, 1.0)):
+            r = self.call([("slow", 3, reply("chậm")), ("slow", 3, reply("chậm nữa"))], hang_cuts=(60,))
+            self.assertEqual((r.choices[0].message.content, len(self.rows)), ("chậm nữa", 2))
+            self.gw.close()
+            llm._live["flash"] = True                                        # model khác đã cho thấy luồng thật
+            r = self.call([("slow", 3, reply("chậm")), reply("nhanh")], hang_cuts=(60,))
+            self.assertEqual((r.choices[0].message.content, len(self.rows)), ("nhanh", 2))
 
     def test_an_error_inside_the_stream(self):
         r = self.call([raw('data: {"error": {"message": "upstream failed", "code": 503}}\n\n', "text/event-stream"), reply("a")])
