@@ -66,7 +66,7 @@ def auditing(script, verdict="OK"):
     last = [None]
 
     def f(body):
-        if "independent examiner" in body["messages"][0]["content"]:
+        if re.search("independent examiner|notes of an examiner", str(body["messages"][0]["content"])):
             return reply(verdict) if isinstance(verdict, str) else verdict(body) if callable(verdict) else verdict
         last[0] = next(it, last[0])
         return last[0](body) if callable(last[0]) else last[0]
@@ -705,7 +705,7 @@ class ParallelTest(Base):
                         return error(429, headers={"Retry-After": "0.5"})
                     if count[0] % 11 == 0:
                         return "drop"
-                    if "independent examiner" in body["messages"][0]["content"]:
+                    if re.search("independent examiner|notes of an examiner", str(body["messages"][0]["content"])):
                         return reply("OK")
                     k = sum(m["role"] == "assistant" for m in body["messages"])
                     who = re.search(r"NHIỆM VỤ (\d)", body["messages"][1]["content"])[1]
