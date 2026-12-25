@@ -47,6 +47,7 @@ OUT_CAP = 9500           # ký tự tối đa của một kết quả lệnh
 REPLY_CAP = 5000         # token tối đa của một câu trả lời, kể cả suy luận (đo được: 97% dưới 3.500); bị cắt thì nhắc và nới ở lần sau
 # Bậc rút gọn lịch sử: số bước gần nhất giữ nguyên kết quả dài, số tin nhắn có ảnh, ký tự của kết quả cũ, số bước giữ nguyên suy luận, ký tự của suy luận cũ hơn (bỏ hẳn thì model quên quyết định đã chốt), ký tự của tham số lệnh cũ.
 TRIMS = ((5, 3, 700, 4, 1100, 1200), (3, 2, 500, 2, 500, 800), (3, 2, 400, 1, 300, 600), (2, 1, 200, 1, 300, 500), (1, 1, 120, 1, 0, 400))
+FOLD_AFTER = 4           # từ bước sau bước này, các trang chi tiết của trang web (đã lưu trong tệp) được thay bằng một dòng: đo thấy chúng chiếm 15% mỗi lần gửi
 SOFT_CONTEXT = 44_000    # vượt mốc này thì chuyển sang bậc rút gọn mạnh hơn (hai trong ba model có 64K)
 NO_SWITCH = 90.0         # còn ít hơn từng này giây thì không đổi model lái nữa
 
@@ -170,6 +171,7 @@ class Run:
         self.web = False
         self.outcome = "running"
         self.recent: list[str] = []
+        self.fold = ""                                                       # phần khảo sát đã nằm trong tệp: sau vài bước thì không gửi lại nữa
         self.made: dict[str, str] = {}                                       # tệp nháp model đã ghi: đường dẫn -> dạng của nó
         self.warned = 0
         self.started, self.stray = 0.0, ""               # lúc bắt đầu vòng lặp; các dòng không phải JSON của helper chạy gần nhất
@@ -286,6 +288,7 @@ class Run:
             r = await run(f"open {nums(pick)} {nums(blank)}", 60)
             blank = [i + 1 for i in range(len(r[-1]["ask"]))] if r else []      # hết vòng thì các mục mới thấy này chưa ai cân nhắc
         r = await run(f"card - {nums(blank)}", 60)
+        self.fold = r[-1].get("fold", "") if r else ""
         return (r[-1]["card"], r[-1]["scans"], True) if r else (f"(the survey of {site} could not be printed: {self.stray[-300:]}; explore it yourself)", [], True)
 
     async def scout(self, ask: list[str]) -> tuple[list[int], list[int]]:
@@ -454,6 +457,8 @@ class Run:
             for i, m in enumerate(self.messages):
                 old = self.step - m.get("_step", self.step) >= keep
                 x = {k: v for k, v in m.items() if not k.startswith("_")}
+                if i == 1 and self.a.trim and self.step > FOLD_AFTER and len(self.fold) > 1500 and isinstance(x["content"], str):
+                    x["content"] = x["content"].replace(self.fold, "[the other pages were shown here in your first turns; their full text is in the JSON file named above]", 1)
                 if isinstance(x["content"], list) and i not in show:
                     x["content"] = "\n".join(p["text"] if p["type"] == "text" else "[image removed]" for p in x["content"])
                 if old and i > 1 and isinstance(x["content"], str) and len(x["content"]) > cut + 400 and m["role"] == "tool":

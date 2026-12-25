@@ -1138,6 +1138,7 @@ class Tour:
 
     # ---- văn bản cho model
     def card(self, cap=5500, detail_cap=9000):
+        self.fold = ""                                                       # đoạn harness được bỏ khỏi các lượt sau: mọi trang trừ vài trang đầu, đều đã nằm trong SITE
         if self.bad:
             return self.bad, []
         out = self._api_text() if self.spa else []
@@ -1156,9 +1157,11 @@ class Tour:
         if self.spa:
             text += self._posts()
         if self.recs:
+            shown = _show(self.recs, detail_cap)
+            self.fold = "\n".join(shown[3:])
             json.dump(self.recs + self.rest, open(SITE, "w", encoding="utf-8"), ensure_ascii=False)
             text += (f"\n\nDETAIL {'RECORDS ALREADY FETCHED' if self.spa else 'PAGES ALREADY OPENED'} ({len(self.recs) + len(self.rest)}; saved in {SITE} as a list of dicts with path, list, "
-                     + ("full record under 'json'" if self.spa else "fields, tables, text, files") + f"; the first one, without its text: {_sample(self.recs[0])}):\n" + "\n".join(_show(self.recs, detail_cap)))
+                     + ("full record under 'json'" if self.spa else "fields, tables, text, files") + f"; the first one, without its text: {_sample(self.recs[0])}):\n" + "\n".join(shown))
         left = [k for k in self.said if k not in self.took]
         for shut, head in ((True, "NOT OPENED BY THIS SURVEY, because each may be an operation and not a page to read. Opening one with get() or curl may itself carry the operation out; there is no way to look first. "
                                   "Open one only if the task asks for that operation, or needs something that only that page can show"),

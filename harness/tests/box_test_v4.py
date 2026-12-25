@@ -286,6 +286,8 @@ class BehindV4Test(unittest.TestCase):
         text, recs = t.card()
         self.assertEqual(sorted(r["Mã"] for r in recs if r["Mã"].startswith("D-")), [f"D-{i}" for i in range(201, 213)])
         self.assertIn('the first one, without its text: {"Mã": "D-201"', text)
+        self.assertEqual((text.count(t.fold), t.fold.startswith("== ")), (1, True))
+        self.assertGreater(len(t.fold), 100)
 
     def test_a_dry_plan_sends_nothing(self):
         plan = [{"page": "/phieu/P-102", "button": "Duyệt", "dry": True}]

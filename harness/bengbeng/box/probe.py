@@ -469,7 +469,7 @@ def site(step, instr, nums="", blank=""):
         out.append(f"ATTACHMENTS NOT DOWNLOADED ({len(lost)}): " + ", ".join(lost[:20]))
     docs = json.load(open("/tmp/.hx/docs.json")) + list(got)
     json.dump(docs, open("/tmp/.hx/docs.json", "w"))
-    print(json.dumps({"card": "\n".join(out), "scans": scans}, ensure_ascii=False))
+    print(json.dumps({"card": "\n".join(out), "scans": scans, "fold": t.fold}, ensure_ascii=False))
 
 
 def sources(task, changed=()):

@@ -111,6 +111,17 @@ class NotesByCodeTest(Base):
         self.assertNotIn("MADE", json.dumps(self.gw.bodies) + r.raw)
         self.assertEqual(json.dumps(self.gw.bodies[4]["messages"]).count("YOUR FILES"), 1)
 
+    def test_record_pages_of_the_survey_are_folded_after_a_few_steps(self):
+        many = "== /don/4\n" + "nội dung bản ghi " * 200
+        box = Box(card={"card": "quy định", "scans": [], "gui": "", "site": "http://x/"})
+        box.pages = lambda w: json.dumps({"card": "TRANG\n== /don/1\nmột\n" + many + "\nTỆP ĐÍNH KÈM", "scans": [], "fold": many} if w[0] == "card" else {"ask": []})
+        steps = [reply("", [bash(f"cat {i}")]) for i in range(6)] + [reply("", [FINISH])]
+        for name, cfg, folded in (("a", {}, [False] * 4 + [True] * 3), ("b", {"mode": "b"}, [False] * 7)):
+            self.assertIsNone(self.run_one(list(steps), box, name=name, **cfg).err)
+            first = [b["messages"][1]["content"] for b in self.gw.bodies if b.get("tools")]
+            self.assertEqual([many not in x for x in first], folded)
+            self.assertTrue(all("quy định" in x and "/don/1\nmột" in x and "TỆP ĐÍNH KÈM" in x for x in first))
+
     def test_links_first_seen_in_the_last_round_are_not_called_judged(self):
         box, sent = Box(card={"card": "x", "scans": [], "gui": "", "site": "http://x/"}), []
         box.pages = lambda w: sent.append(w) or json.dumps({"card": "TRANG", "scans": []} if w[0] == "card" else {"ask": ["a", "b"]})
