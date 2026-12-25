@@ -91,8 +91,11 @@ def draw(job):
         w, h = struct.unpack(">II", b[16:24])
         kind = "png"
         if len(b) > HEAVY:                                                   # trang scan có nhiễu hạt: PNG nặng 1,5 MB một trang, năm trang một lời gọi thì thời gian gửi lên bằng cả thời gian đọc
-            run("convert", out, "-sampling-factor", "4:4:4", "-quality", "72", t + "/o.jpg")
-            j = open(t + "/o.jpg", "rb").read() if os.path.exists(t + "/o.jpg") else b
+            try:                                                             # nền trong suốt thành trắng, vì JPEG biến nó thành đen; dựng hỏng thì vẫn còn bản PNG
+                run("convert", out, "-background", "white", "-alpha", "remove", "-sampling-factor", "4:4:4", "-quality", "72", t + "/o.jpg")
+                j = open(t + "/o.jpg", "rb").read()
+            except (OSError, sp.SubprocessError):
+                j = b
             b, kind = (j, "jpeg") if 0 < len(j) < len(b) * 0.6 else (b, kind)
         return {"label": label, "w": w, "h": h, "kind": kind, "b64": base64.b64encode(b).decode()}
 

@@ -231,6 +231,20 @@ class ReaderTest(Base):
         self.assertEqual((r.err, seen), (None, [("flash", 4), ("swift", 4)]))
         self.assertIn("rõ 3", r.raw)
 
+    def test_a_single_page_moves_on_to_another_model_too(self):
+        seen = []
+
+        def f(body):
+            if body.get("tools"):
+                return reply("", [FINISH])
+            seen.append(body["model"].split("-")[-1])
+            time.sleep(0 if body["model"].endswith("pro") else 7)
+            return reply("=== [1]\nrõ")
+        with mock.patch.object(agent, "READ_CUT", 0.5):
+            r = self.run_one([f], Box(card={"card": "x", "scans": ["/app/files/1.png"], "gui": "", "site": ""}))
+        self.assertEqual((r.err, seen), (None, ["flash", "swift", "pro"]))
+        self.assertIn("rõ", r.raw)
+
     def test_a_failed_second_reading_changes_nothing(self):
         def f(body):
             if body.get("tools"):

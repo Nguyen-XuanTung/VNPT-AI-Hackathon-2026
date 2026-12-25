@@ -599,6 +599,7 @@ def _pick_form(p, button, form=None):
 def write_each(plan, dry=False):
     """Ghi lần lượt từng mục của kế hoạch: mở trang, điền form có nút đã nêu, gửi, bấm nút xác nhận nếu có, mở lại trang, in phần đã đổi. Cả kế hoạch được thử khô trước khi gửi lệnh đầu tiên;
     dừng ngay ở mục đầu tiên không ra kết quả mong đợi, nên một cách hiểu sai chỉ sai một bản ghi."""
+    plan = list(plan)                                                        # generator chỉ đi qua được một lần
     dry = dry or any(isinstance(it, dict) and it.get("dry") for it in plan)
     plan, bad = [{k: v for k, v in it.items() if k != "dry"} if isinstance(it, dict) else it for it in plan], []
     lines = lambda p: [l.strip() for l in (json.dumps(p.json, ensure_ascii=False, indent=0) if p.json is not None else p.main).split("\n") if l.strip()]
@@ -658,8 +659,10 @@ def write_each(plan, dry=False):
                 idle.add(first(it))
                 keep()
                 stop = "the page of the record did not change" + (f"; the answer page still has buttons {ask[:6]}: perhaps one of them must be named as \"confirm\"" if ask else "")
-            if not stop and it.get("expect") and it["expect"] not in "\n".join(lines(p if p.status == 200 else q)):
-                stop = f"the page changed, but {it['expect']!r} is not on it"
+            if not stop and it.get("expect"):                                # chữ có sẵn từ trước (một lựa chọn trong danh sách, một dòng lịch sử) không chứng minh gì: phải có thêm một chỗ
+                now, was = "\n".join(lines(p if p.status == 200 else q)).count(it["expect"]), "\n".join(old).count(it["expect"]) if p.status == 200 else 0
+                if now <= was:
+                    stop = f"the page changed, but {it['expect']!r} is " + ("not on it" if not now else "there no more often than before the write, so it does not show that the write did what you want")
             print(f"{n}/{len(todo)} {it['page']} {it.get('button') or it.get('post') or ''} {json.dumps(it.get('set') or it.get('json') or {}, ensure_ascii=False)} -> " + (" / ".join(new) if p.status == 200 else f"page now HTTP {p.status}")[:260])
             if stop:
                 print(f"!! STOPPED at item {n}: {stop}. The last answer of the site: {' / '.join(l for l in lines(q) if l not in old)[:400]!r}. {len(todo) - n} items were not sent. Read the current state of this record before you send anything for it again; then call write_each with the remaining items.")
@@ -694,18 +697,19 @@ def _list(j):
     return best, j
 
 
-def _crawl(path, limit=200, get=get):
-    """HTML: rows of the largest table on each page. JSON: the list under any key."""
+def _crawl(path, limit=200, get=get, into=None, enough=lambda rows: False):
+    """HTML: rows of the largest table on each page. JSON: the list under any key. `into`: nơi nhận các dòng, để đứt giữa chừng vẫn giữ phần đã có; `enough`: hỏi trước mỗi trang kế tiếp xem có dừng không."""
+    rows = [] if into is None else into
     p = get(path)
     if p.status != 200:
         raise RuntimeError(f"HTTP {p.status} for {path}: {p.text[:200]}")
     if p.json is not None:
-        rows, seen = [], set()
+        seen = set()
         while True:
             items, j = _list(p.json)
             rows += items
             nk = next((k for k in j if k.lower().startswith("next") and j[k] not in (None, "", False)), None)
-            if not nk or str(j[nk]) in seen or len(seen) > limit:
+            if not nk or str(j[nk]) in seen or len(seen) > limit or enough(rows):
                 return rows
             seen.add(str(j[nk]))
             if isinstance(j[nk], str) and "/" in j[nk]:
@@ -715,10 +719,10 @@ def _crawl(path, limit=200, get=get):
                 p = get(path, {key: j[nk]})
     base = urllib.parse.urlsplit(p.url)
     q0 = dict(urllib.parse.parse_qsl(base.query))
-    todo, done, rows = [(-1, p.url)], set(), []
+    todo, done = [(-1, p.url)], set()
     keys, head, first, walked = set(), None, None, {p.url}
     pages = {p.url: p}
-    while todo and len(done) < limit:
+    while todo and len(done) < limit and not enough(rows):
         todo.sort()
         num, u = todo.pop(0)
         if num in done:
@@ -920,15 +924,17 @@ CURSOR = r"cursor|after|from|since|start|offset|marker|token|next|tu|sau|tiep|ba
 
 
 def _next(p):
-    """Link "Trang sau" của một danh sách phân trang theo con trỏ (?tu=TK-313): cùng đường dẫn, chỉ khác một tham số, nhãn là chữ hay dấu "tiếp", và giá trị giống mã trong bảng hoặc tham số mang tên con trỏ. "" nếu không có."""
-    base, codes = urllib.parse.urlsplit(p.url), {re.sub(r"\d+", "#", str(v)) for t in p.tables for r in t for k, v in r.items() if k != "_href" and re.search(r"\d", str(v)) and re.search(r"[^\W\d]", str(v))}
+    """Link "Trang sau" của một danh sách phân trang theo con trỏ (?tu=TK-313): cùng đường dẫn, chỉ khác một tham số, nhãn là chữ hay dấu "tiếp", và tham số mang tên con trỏ hoặc nhãn nói rõ là trang. "" nếu không có.
+
+    "Tiếp" với một tham số lạ thì chưa chắc là trang sau: ở bảng gọi số, "Tiếp" /quay?goi=A-014 là gọi khách kế tiếp."""
+    base = urllib.parse.urlsplit(p.url)
     q0 = dict(urllib.parse.parse_qsl(base.query))
-    for text, h in p.links if codes or p.tables else ():
+    for text, h in p.links if p.tables else ():
         u = urllib.parse.urldefrag(_join(p.url, h))[0]
         x, q = urllib.parse.urlsplit(u), dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(u).query))
         diff = [k for k in q if q[k] != q0.get(k)]
         if ((x.netloc, x.path) == (base.netloc, base.path) and len(diff) == 1 and not _acts(u) and NEXT.fullmatch(text.strip()) and re.search(r"[^\W_]|[›»>→]", text)
-                and (re.fullmatch(CURSOR, diff[0], re.I) or re.sub(r"\d+", "#", q[diff[0]]) in codes) and not re.search(r"trước|prev|«|‹|<|←", text, re.I)):
+                and (re.fullmatch(CURSOR, diff[0], re.I) or re.search(r"trang|page|thêm|more|older", text, re.I)) and not re.search(r"trước|prev|«|‹|<|←", text, re.I)):
             return u
     return ""
 
@@ -942,6 +948,7 @@ class Tour:
     def __init__(self):
         self.used, self.recs, self.rest, self.notes, self.asked, self.offer = 0.0, [], [], [], set(), []
         self.full = []                                                  # trang được chọn nhưng không còn chỗ
+        self.named = set()                                              # trang kế tiếp đã được nêu trong một mục "row links"
         self.addr, self.unsure = {}, set()                              # địa chỉ của mỗi mục đã đưa ra; mục mà việc chọn bị hỏng nên chưa ai cân nhắc
         self.said, self.took = {}, set()                                # mọi mục đã đưa ra để chọn, và những mục được chọn
         self.js, self.api, self.items, self.lists = "", {}, {}, {}      # items: các dòng của mỗi endpoint dạng danh sách; lists: ghi chú về danh sách đã mở
@@ -1013,10 +1020,12 @@ class Tour:
                 x = re.sub(r"\s+", " ", x[:x.rfind("[")] if "[" in x else x).strip(" |·•-")[-70:].strip()
                 return f' (after the words "{x}")' if len(x) > 2 else ""
             mine, names, alike, after = {_join(q.url, r["_href"]) for t in q.tables for r in t if "_href" in r}, {}, {}, _next(q)
+            if rows and after:
+                self.named.add(after)
             for text, h in q.links:
                 v = one(urllib.parse.urldefrag(_join(q.url, h))[0])
                 names.setdefault(v, text)
-                if urllib.parse.urlsplit(v).netloc == host and v not in have | self.asked and v not in mine and v != after and self.may(v) and not PAGED.search(v) and not re.search(r"[?&](?:sort|sap_xep)=", v):
+                if urllib.parse.urlsplit(v).netloc == host and v not in have | self.asked and v not in mine and v not in self.named and self.may(v) and not PAGED.search(v) and not re.search(r"[?&](?:sort|sap_xep)=", v):
                     alike.setdefault(re.sub(r"\d+", "#", v), {}).setdefault(v, (text, near(h)))
             for g in alike.values():
                 if len(g) <= 3:
@@ -1033,7 +1042,7 @@ class Tour:
                     at.setdefault(one(_join(q.url, r["_href"])), r)
                 for part in self._parts({v: names.get(v, "") for v in at}, short):
                     n, ls = len(part["urls"]), part.pop("listed")
-                    self.add(f"{u} rows {part['urls'][0]}", f"the row links of the table on {short(u)}{f' and those of the same kind on its other pages, {f"{more} or more" if after else f"about {more}"} in all' if more > 1 else ''}, {n} {part['what']} on this page{ls}", rows=[at[v] for v in part["urls"]], page=u, more=more, **part)
+                    self.add(f"{u} rows {part['urls'][0]}", f"the row links of the table on {short(u)}{f' and those of the same kind on its other pages, {f'{more} or more in all, reached by opening "{names.get(after, "")[:30]}" {short(after)} and so on' if after else f"about {more} in all"}' if more > 1 else ''}, {n} {part['what']} on this page{ls}", rows=[at[v] for v in part["urls"]], page=u, more=more, **part)
 
     @staticmethod
     def _parts(g, short):
@@ -1082,7 +1091,7 @@ class Tour:
                 if items and isinstance(items, list) and isinstance(items[0], dict):
                     total = next((v for k, v in j.items() if re.search(r"total|count", k, re.I) and isinstance(v, int)), None)
                     if any(k.lower().startswith("next") and j[k] for k in j) and (total or 9999) <= MID:
-                        items = self._all(o["url"]) or items
+                        items = self._all(o["url"])[0] or items
                     self.items[o["url"]] = items
             elif len(self.pages) >= PAGES:
                 self.full.append(o["url"])
@@ -1093,34 +1102,48 @@ class Tour:
                     self.notes.append(f"{o['url']}: {g.ctype}, {len(g.body)} bytes, not a page; read it with get() or download()")
 
     def _all(self, u, names=None):
+        """(các dòng trên mọi trang của danh sách, đã đi hết chưa). Danh sách hóa ra quá dài, hay chậm tới mức ăn quá nửa giờ còn lại, thì dừng và giữ phần đã có."""
+        rows, cut, half = [], [], (time.time() + _cap[0][1]) / 2
+
+        def enough(r):
+            if len(r) > MID or time.time() > half:
+                cut.append(1)
+            return bool(cut)
+
         def get_(path, params=None):
             p = get(path, params)
             for t, h in p.links if names is not None else ():
                 names.setdefault(urllib.parse.urldefrag(_join(p.url, h))[0], t)
             return p
         try:
-            return _crawl(u, get=get_)
+            _crawl(u, get=get_, into=rows, enough=enough)
         except Exception as ex:
+            cut.append(1)
             self.notes.append(f"{u}, its other pages: {type(ex).__name__} {str(ex)[:80]}")
+        return rows, not cut
 
     def _records(self, o):
         """Mở trang chi tiết của một danh sách được chọn; danh sách quá dài thì chỉ mở một mẫu."""
         u, rows, more = o["page"], o["rows"], o.get("more", 1)
-        if more > 1 and more * len(rows) <= MID:
+        n, ended = more * len(rows), True                                    # số dòng của cả danh sách: ước lượng, tới khi đi hết các trang
+        if more > 1 and n <= MID:
             names, at, up = {}, lambda h: urllib.parse.urldefrag(_join(u, h))[0], lambda v: _kind("", v)[0].rsplit("/", 1)[0]
-            whole_list = self._all(u, names) or []
-            if len(whole_list) < (more - 1) * len(rows):
+            whole_list, ended = self._all(u, names)
+            if not ended:
+                self.notes.append(f"{u}: the list goes on; {len(whole_list)} rows were seen when the survey stopped following its pages, and only records of the first page were opened. crawl() gives all rows")
+            elif len(whole_list) < (more - 1) * len(rows):
                 self.notes.append(f"{u}: only {len(whole_list)} rows could be collected although it has {more} or more pages; use get() on its page links to read the others")
             rest = [r for r in whole_list if "_href" in r and self.may(r["_href"])]
             shape = {up(v) for v in o["urls"]}                               # tên riêng trong địa chỉ thì mỗi địa chỉ một dạng: so theo thư mục chứa nó
             alike = [_kind(names.get(at(r["_href"]), ""), at(r["_href"])) for r in rest]
             same = [r for r, k in zip(rest, alike) if at(r["_href"]) in o["urls"] or (k == o["kind"] if o["kind"] else up(at(r["_href"])) in shape and alike.count(k) == 1)]
-            if len(same) < len(rest):
+            if ended and len(same) < len(rest):
                 self.notes.append(f"{len(rest) - len(same)} rows on the pages of {u} have a link of another kind than the approved one; not opened")
-            rows = same or rows
+            rows = same if ended and same else rows
+            n = len(rows) if ended else max(n, len(whole_list))
         have, whole = {_join(self.base, d["path"]) for d in self.recs + self.rest}, len(rows)
         rows = [r for r in rows if self.spa or _join(u, r["_href"]) not in have]
-        small = more * len(rows) <= MID if more > 1 and rows is o["rows"] else len(rows) <= MID
+        small = n <= MID or not ended                                        # đứt giữa chừng thì vẫn mở các bản ghi của trang đầu
         lost = []
         opened = [{**d, "list": u} for d in details([r if self.spa else {**r, "_href": _join(u, r["_href"])} for r in rows][:MID if small else 1], u + "/{id}" if self.spa else None, soft=lost)]
         got, failed = [d for d in opened if d.get("status") == 200], [d for d in opened if d.get("status") not in (200, None)]
@@ -1130,8 +1153,8 @@ class Tour:
             d["path"] = d["path"].split(urllib.parse.urlsplit(self.base).netloc, 1)[-1]
         if lost:
             self.notes.append(f"{len(lost)} of the {len(rows)} records of {u}: {lost[0]}")
-        if len(rows) > FEW or not small:
-            self.lists[u + " "] = f"({f'{whole} rows in total, {len(got)} detail pages saved in {SITE}' if small else f'long list, about {more * len(rows)} rows'}; one sample shown)"
+        if len(rows) > FEW or not small or not ended:
+            self.lists[u + " "] = f"({f'{n} rows or more, {len(got)} detail pages of the first page saved in {SITE}' if not ended else f'{whole} rows in total, {len(got)} detail pages saved in {SITE}' if small else f'long list, about {n} rows'}; one sample shown)"
             self.rest += got[1:]
             got = got[:1]
         self.recs += got

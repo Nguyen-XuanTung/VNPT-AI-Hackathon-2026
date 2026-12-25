@@ -450,6 +450,10 @@ class ToolsTest(unittest.TestCase):
         json.dump(["/tmp/w/hat.png"], open("/tmp/w/i.json", "w"))
         r = json.loads(self.sh("python3", "/tmp/.hx/pages.py", "/tmp/w/i.json")[0].splitlines()[1])
         self.assertEqual((r["kind"], base64.b64decode(r["b64"])[:2]), ("jpeg", b"\xff\xd8"))
+        sp.run(["convert", "-size", "1240x1754", "xc:gray", "+noise", "Gaussian", "-alpha", "set", "-region", "600x600+0+0", "-alpha", "transparent", "/tmp/w/trong.png"], check=True)      # nền trong suốt thành trắng, không thành đen
+        r = json.loads(sp.run(["python3", "/tmp/.hx/pages.py", "/dev/stdin"], input=json.dumps(["/tmp/w/trong.png"]), capture_output=True, text=True).stdout.splitlines()[-1])
+        dot = sp.run(["convert", "jpeg:-", "-crop", "1x1+100+100", "-format", "%[fx:u]", "info:"], input=base64.b64decode(r["b64"]), capture_output=True).stdout
+        self.assertEqual((r["kind"], round(float(dot))), ("jpeg", 1))
         self.assertLess(len(r["b64"]), os.path.getsize("/tmp/w/hat.png") * 0.6 * 4 / 3)
 
     def test_one_bad_page_does_not_lose_the_others(self):
@@ -495,7 +499,7 @@ class ToolsTest(unittest.TestCase):
         self.assertEqual(r[-1]["shot"], "final")
 
     def test_a_list_left_open_does_not_swallow_the_next_field(self):
-        """Cú bấm trước có thể đã mở một danh sách: `fill` bấm thêm một lần, `select` đóng danh sách rồi mới mở; các ô sau trong cùng lượt thì không."""
+        """Cú bấm trước, kể cả ở lần gọi trước, có thể đã mở một danh sách: `fill` bấm thêm một lần; `select` ở đúng ô đó bấm hai lần, ở ô khác thì nhìn màn hình rồi mới biết có phải bấm thêm. Không bao giờ dùng Escape."""
         import gui
         did = []
 
@@ -506,10 +510,23 @@ class ToolsTest(unittest.TestCase):
 
             def act(self, **b): did.append(b["type"] + "".join(b.get("keys", [])) + str(b.get("y", "")))
         with mock.patch.object(gui, "backend", Fake), mock.patch.object(gui.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
-            gui.main([{"type": "fill", "x": 1, "y": 1, "text": "a"}, {"type": "fill", "x": 1, "y": 2, "text": "b"}, {"type": "select", "x": 1, "y": 3, "nth": 1},
-                      {"type": "click", "x": 1, "y": 4}, {"type": "select", "x": 1, "y": 5, "nth": 2}])
-        self.assertEqual(did, ["click1", "click1", "keyctrla", "type", "click2", "keyctrla", "type", "click3", "keyhome", "keyenter",
-                               "click4", "click5", "keyesc", "click5", "keyhome", "keydown", "keyenter"])
+            with contextlib.suppress(FileNotFoundError):
+                os.remove(gui.LAST)
+            f, c, s = (lambda y: {"type": "fill", "x": 1, "y": y, "text": "a"}), (lambda y: {"type": "click", "x": 1, "y": y}), (lambda y: {"type": "select", "x": 1, "y": y, "nth": 2})
+            for acts, want in (([f(100), f(200), s(300), c(400)], ["click100", "keyctrla", "type", "click200", "keyctrla", "type", "click300", "keyhome", "keydown", "keyenter", "click400"]),
+                               ([f(500), f(600), c(700)], ["click500", "click500", "keyctrla", "type", "click600", "keyctrla", "type", "click700"]),
+                               ([s(700)], ["click700", "click700", "keyhome", "keydown", "keyenter"]), ([c(100), c(100), s(100)], ["click100"] * 3 + ["keyhome", "keydown", "keyenter"])):
+                did.clear()
+                gui.main(acts)
+                self.assertEqual(did, want)
+            for seen, n in ((True, 1), (False, 2)):
+                did.clear()
+                with mock.patch.object(gui, "grew", lambda *a: seen):
+                    gui.main([c(100), s(500)])
+                self.assertEqual(did, ["click100"] + ["click500"] * n + ["keyhome", "keydown", "keyenter"])
+            a = sp.run(["convert", "-size", "400x300", "xc:white", "png:-"], capture_output=True).stdout
+            b = gui.paint(a, "-fill", "black", "-draw", "rectangle 100,120 260,220")
+            self.assertEqual([gui.grew(a, b, p) for p in ((150, 100), (150, 250), (20, 100), (150, 20))] + [gui.grew(a, a, (150, 100))], [True, True, False, False, False])
 
     def test_select_takes_the_nth_option_whatever_is_chosen_now(self):
         """Màn hình X11 thật với danh sách thả xuống của Tk: chọn theo thứ tự, không theo chỗ danh sách hiện ra."""

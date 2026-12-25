@@ -2,9 +2,9 @@
 
 Tọa độ x, y theo thang 0-1000 của ảnh chụp. Mỗi dòng in ra là một JSON: {"log": ...} hoặc {"shot": tên, w, h, b64}.
 """
-import base64, hashlib, json, os, struct, subprocess as sp, sys, time, urllib.error, urllib.request
+import base64, hashlib, json, os, re, struct, subprocess as sp, sys, tempfile, time, urllib.error, urllib.request
 
-CFG = "/tmp/.hx/gui.json"
+CFG, LAST = "/tmp/.hx/gui.json", "/tmp/.hx/gui_last.json"                    # LAST: cú bấm cuối của lần gọi trước, có thể đang để mở một danh sách thả xuống
 KEYS = {"enter": "Return", "return": "Return", "esc": "Escape", "escape": "Escape", "tab": "Tab", "backspace": "BackSpace", "delete": "Delete",
         "del": "Delete", "pagedown": "Next", "page_down": "Next", "pgdn": "Next", "pageup": "Prior", "page_up": "Prior", "pgup": "Prior", "home": "Home",
         "end": "End", "up": "Up", "down": "Down", "left": "Left", "right": "Right", "space": "space", "control": "ctrl", "cmd": "ctrl",
@@ -34,6 +34,11 @@ class X11:
         self.x("mousemove", x, y)
         time.sleep(0.05)
         self.x("click", "--repeat", n, "--delay", 90, button)
+
+    def windows(self):
+        """Số cửa sổ đang hiện ngay dưới gốc. Danh sách thả xuống của các bộ giao diện thông dụng là một cửa sổ riêng."""
+        r = sp.run(["xdotool", "search", "--onlyvisible", "--maxdepth", "1", "--any", "--name", "--class", ".*"], capture_output=True, timeout=10)
+        return len(set(r.stdout.split()))
 
     def drag(self, x, y, x2, y2):
         self.x("mousemove", x, y, "mousedown", 1)
@@ -101,6 +106,9 @@ class Http:
             self.act(type="double_click", x=x, y=y)
             if n == 3:
                 self.act(type="click", x=x, y=y)
+
+    def windows(self):
+        return 0                                                             # dịch vụ không cho biết
 
     def drag(self, x, y, x2, y2):
         self.act(type="drag", x=x, y=y, to_x=x2, to_y=y2)
@@ -218,6 +226,38 @@ def misplaced(acts, W, H):
     return ""
 
 
+def near(a, b, W, H):
+    return abs(a[0] - b[0]) <= 0.04 * W and abs(a[1] - b[1]) <= 0.015 * H
+
+
+def grew(a, c, spot):
+    """Giữa hai ảnh có một mảng cỡ danh sách thả xuống mới hiện sát điểm vừa bấm không."""
+    with tempfile.TemporaryDirectory() as t:
+        for n, v in (("a", a), ("c", c)):
+            with open(f"{t}/{n}.png", "wb") as f:
+                f.write(v)
+        r = sp.run(["convert", t + "/a.png", t + "/c.png", "-compose", "difference", "-composite", "-colorspace", "gray", "-threshold", "4%", "-format", "%[fx:maxima] %@", "info:"], capture_output=True, text=True, timeout=20)
+    m = re.match(r"(\S+) (\d+)x(\d+)([+-]\d+)([+-]\d+)", r.stdout)
+    if not m or float(m[1]) == 0:
+        return False
+    w, h, x, y = map(int, m.groups()[1:])
+    return h >= 30 and x - 5 <= spot[0] <= x + w + 5 and y - 40 <= spot[1] <= y + h + 40
+
+
+def unfold(b, spot, opened, W, H):
+    """Mở danh sách thả xuống ở `spot`. Cú bấm trước (`opened`) có thể đang để mở một danh sách, của chính ô này hay ô khác: khi đó cú bấm đầu chỉ đóng nó, phải bấm thêm.
+    Không dùng Escape để đóng: khi không có danh sách nào mở thì phím đó đóng cả hộp thoại đang làm."""
+    n, a = b.windows() if opened else 0, b.shot() if opened and b.name == "http" else None
+    b.click(*spot)
+    time.sleep(0.35)
+    if opened:
+        m = b.windows()
+        if m < n or m == n and (near(opened, spot, W, H) or a is not None and not grew(a, b.shot(), spot)):
+            time.sleep(0.3)
+            b.click(*spot)
+            time.sleep(0.35)
+
+
 def main(acts):
     b = backend()
     seen = b.shot()
@@ -225,7 +265,10 @@ def main(acts):
     before, acted = digest(seen), False
     px = lambda a, k="x", l="y": (min(W - 1, round(float(a[k]) * W / 1000)), min(H - 1, round(float(a[l]) * H / 1000)))
     shots, last, spot = 0, None, None
-    loose = True                                                             # có thể còn một danh sách thả xuống đang mở (do cú bấm trước): cú bấm kế tiếp chỉ đóng nó chứ không tới được ô cần bấm
+    try:
+        opened = tuple(json.load(open(LAST)))                                # có thể còn một danh sách thả xuống đang mở ở đó: cú bấm kế tiếp chỉ đóng nó chứ không tới được ô cần bấm
+    except (OSError, ValueError, TypeError):
+        opened = None
     wrong = misplaced(acts, W, H)
     if wrong:
         print(json.dumps({"log": wrong}), flush=True)
@@ -235,25 +278,21 @@ def main(acts):
         try:
             if t in ("click", "left_click", "double_click", "triple_click", "right_click"):
                 n = {"double_click": 2, "triple_click": 3}.get(t, int(a.get("clicks", 1)))
-                spot = px(a)
-                b.click(*spot, button=3 if t == "right_click" or a.get("button") == "right" else 1, n=n)
+                was, spot = opened, px(a)
+                right = t == "right_click" or a.get("button") == "right"
+                b.click(*spot, button=3 if right else 1, n=n)
+                opened = None if n > 1 or right or was and near(was, spot, W, H) else spot      # bấm lại đúng ô đó là đóng
             elif t == "select":
                 nth = int(a["nth"])
                 if not 1 <= nth <= 60:
                     raise ValueError("nth is the 1-based position of the option in the list, 1 to 60")
-                if loose:                                                    # không làm vậy thì các phím bên dưới rơi vào ô có danh sách đang mở lúc trước
-                    b.click(*px(a))
-                    time.sleep(0.35)
-                    b.key(["Escape"])
-                    time.sleep(0.15)
-                b.click(*px(a))                                              # mở danh sách rồi đi bằng phím: không phụ thuộc chỗ danh sách hiện ra
-                time.sleep(0.35)
+                unfold(b, px(a), opened, W, H)                               # mở danh sách rồi đi bằng phím: không phụ thuộc chỗ danh sách hiện ra
                 if b.name == "x11":
                     b.x("key", "--repeat", 60, "--delay", 8, "Up")            # danh sách của Tk không nhận Home
                 for k in ["Home", *["Down"] * (nth - 1), "Return"]:
                     b.key([k])
             elif t == "fill":
-                if loose and b.name == "http":                               # bên X11, clear() đã bấm hai lượt
+                if opened and b.name == "http":                              # bên X11, clear() đã bấm hai lượt
                     b.click(*px(a))
                 b.clear(*px(a), more=bool(str(a["text"])))
                 b.type(str(a["text"]))
@@ -287,11 +326,16 @@ def main(acts):
             else:
                 raise RuntimeError("unknown type; use click, double_click, right_click, fill, select, type, key, scroll, drag, goto, wait, shot")
             if t not in ("wait", "shot", "screenshot"):
-                acted, loose = True, t not in ("fill", "select", "goto")
+                acted = True
+                if t in ("fill", "select", "goto", "type", "drag") or t == "key" and str(ks[-1]).lower() in ("escape", "esc", "return", "enter", "tab"):
+                    opened = None
                 time.sleep(b.lag * 0.6)
         except Exception as e:
             print(json.dumps({"log": f"action {i + 1} ({t}) FAILED: {e}; remaining actions skipped"}), flush=True)
             break
+    if acts:
+        with open(LAST, "w") as f:
+            json.dump(opened, f)
     end = settle(b, before if acted else None)
     if acts and digest(end) == before and acted and last is None:
         print(json.dumps({"log": "the screen did not change after these actions"}))

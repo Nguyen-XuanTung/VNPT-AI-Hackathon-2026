@@ -45,13 +45,13 @@ def form(p):
 if len(sys.argv) > 3:
     try:
         born, made = os.stat(sys.argv[3]).st_mtime, {}
-        for f in sorted(os.scandir("/tmp/w"), key=lambda f: f.stat().st_mtime):
-            if f.is_file() and f.stat().st_mtime >= born and re.search(r"\.(json|csv|tsv|py|txt|sh)$", f.name) and not re.fullmatch(r"o\d+\.txt|crawl\.txt|pages\d+\.json", f.name):
+        for f in sorted((f for f in os.scandir("/tmp/w") if f.is_file()), key=lambda f: f.stat().st_mtime):       # is_file: symlink hỏng thì bỏ qua
+            if f.stat().st_mtime >= born and re.search(r"\.(json|csv|tsv|py|txt|sh)$", f.name) and not re.fullmatch(r"o\d+\.txt|crawl\.txt|pages\d+\.json", f.name):
                 try:
                     made[f.path] = form(f.path)
                 except Exception:
                     made[f.path] = f"{f.stat().st_size} bytes"
         if made:
-            print("\n\x1eMADE " + json.dumps(made, ensure_ascii=False))
-    except OSError:
+            print("\n\x1eMADE " + json.dumps(made, ensure_ascii=False).encode("utf-8", "replace").decode())
+    except Exception:                                                        # chỉ là danh sách tiện dụng: hỏng thì thôi, không được làm lệnh của model trông như thất bại
         pass

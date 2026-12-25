@@ -361,15 +361,15 @@ class Run:
             msgs = [{"role": "system", "content": prompts.READER}, {"role": "user", "content": parts + [{"type": "text", "text": text}]}]
             model = self.a.main_model if depth >= 2 else self.a.read_again if sure or hung else self.a.read_model      # treo thì đổi model ngay, đừng xếp hàng lại đúng chỗ đang nghẽn
             cut = max(min(95, max(READ_CUT, 15 + 5 * len(batch))), patience(530 * len(batch), READ_CUT, 95, kind_of(model))) if READ_CUT > 1 else READ_CUT      # đo V1: lô 10 trang ra 5.300 token trong 27 giây
-            try:                                                                 # lô nhiều trang mà treo thì chia đôi, trang lẻ thì gửi lại
+            try:                                                                 # treo thì đổi model ngay, kể cả trang lẻ; chỉ model cuối cùng mới được gửi lại
                 r = await self.llm.chat(model, msgs, deadline=deadline, max_tokens=14_000, temperature=0.1, role="reader", attempts=3,
-                                        hang_cuts=(cut, 60, 95), timeout_tries=1 if len(batch) > 1 else 3)
+                                        hang_cuts=(cut, 60, 95), timeout_tries=1 if len(batch) > 1 or depth < 2 else 3)
             except ContextOverflow:
                 r = None
             except (OutOfTime, BudgetStop, EmptyReply, openai.APIError) as e:
                 failed.append(e)
                 slow = "Timeout" in str(e)                                   # lô dài quá thì chia đôi tiếp; lỗi khác chỉ thử chia một lần
-                if isinstance(e, (OutOfTime, BudgetStop, openai.RateLimitError)) or len(batch) == 1 or depth and not slow:
+                if isinstance(e, (OutOfTime, BudgetStop, openai.RateLimitError)) or len(batch) == 1 and not (slow and depth < 2) or depth and not slow:
                     return
                 r = None
             got, hung = {}, r is None and bool(failed) and "Timeout" in str(failed[-1])
@@ -528,7 +528,7 @@ class Run:
         """Khảo sát bằng mã, đọc trước trang scan, dựng hai tin nhắn đầu."""
         self.traj.add("user", self.instruction)
         self.llm.resolve(self.a.main_model)                                  # tên model lái không rõ thì báo ngay, trước mọi request
-        for k, instead in (("read_model", self.a.main_model), ("read_again", self.a.main_model), ("helper", "")):      # thiếu model phụ thì V Pro làm thay, không bỏ cuộc
+        for k, instead in (("read_model", self.a.main_model), ("read_again", self.a.main_model), ("audit_model", self.a.main_model), ("helper", "")):      # thiếu model phụ thì V Pro làm thay, không bỏ cuộc
             try:
                 if getattr(self.a, k):
                     self.llm.resolve(getattr(self.a, k))

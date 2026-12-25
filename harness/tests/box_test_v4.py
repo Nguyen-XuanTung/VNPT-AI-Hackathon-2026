@@ -8,6 +8,7 @@ import re
 import shutil
 import socket
 import subprocess as sp
+import sys
 import threading
 import time
 import unittest
@@ -157,7 +158,12 @@ class MadeV4Test(unittest.TestCase):
         self.assertEqual(d, {"/tmp/w/ds.json": 'list of 3, first: {"ma": "A", "con": {"x": "...", "y": 1}}', "/tmp/w/kq.json": 'dict of 2, first: "K-1": "GIU"', "/tmp/w/hong.json": "1 bytes", "/tmp/w/a.csv": "2 lines, first: ma;ten",
                              "/tmp/w/giai.py": "3 lines, writes /tmp/w/kq.json, /app/output/a.xlsx"})
         self.assertEqual(sp.run(["python3", "/tmp/.hx/clip.py", "/tmp/w/o900.txt", "5000"], capture_output=True, text=True).stdout, "xong")
-        for n in d:
+        with open("/tmp/w/nua.json", "w") as f:                                # nửa một emoji, và một symlink hỏng: danh sách này không được làm lệnh của model trông như thất bại
+            f.write('["\\ud83d"]')
+        os.symlink("/khong/co", "/tmp/w/hong.txt")
+        r = sp.run(["python3", "/tmp/.hx/clip.py", "/tmp/w/o900.txt", "5000", "/tmp/.hx/c900.sh"], capture_output=True, text=True)
+        self.assertEqual((r.stderr, "/tmp/w/nua.json" in r.stdout), ("", True), r.stdout)
+        for n in [*d, "/tmp/w/nua.json", "/tmp/w/hong.txt"]:
             os.remove(n)
 
 
@@ -421,6 +427,152 @@ class PrivateV4Test(unittest.TestCase):
     def test_an_untouched_image_hides_nothing_else(self):
         _, c = self.run_app("/app/phan_mem", "Phần mềm trên DISPLAY=:8")
         self.assertEqual(c["hide"], ["/app/phan_mem"])
+
+
+class Desk(BaseHTTPRequestHandler):
+    """Danh sách dài phân trang theo con trỏ; quầy mà link "Tiếp" là gọi khách kế tiếp; phiếu chuyển sang trạng thái khác với điều người ghi chờ đợi."""
+    total, delay, called, posts, state = 600, 0.0, [], [], {}
+
+    def log_message(self, *a):
+        pass
+
+    def page(self, body, code=200):
+        b = f"<html><body><main>{body}</main></body></html>".encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_GET(self):
+        table = lambda at, n, d, x: "<table><tr><th>Mã</th></tr>" + "".join(f"<tr><td><a href='/{d}/{x}-{i}'>{x}-{i}</a></td></tr>" for i in range(at, at + n)) + "</table>"
+        if self.path.startswith("/ds/") or self.path.startswith("/ve/"):
+            return self.page(f"<p>Phiếu {self.path[4:]}</p>")
+        if self.path.startswith("/ds"):
+            time.sleep(self.delay)
+            at, end = int((re.search(r"tu=D-(\d+)", self.path) or [0, 1000])[1]), 1000 + self.total
+            return self.page(table(at, min(25, end - at), "ds", "D") + (f"<a href='/ds?tu=D-{at + 25}'>Trang sau</a>" if at + 25 < end else ""))
+        if self.path.startswith("/quay"):
+            if "goi=" in self.path:
+                self.called.append(self.path)
+            k = 114 + len(self.called)
+            return self.page(table(k, 5, "ve", "A") + f"<a href='/quay?goi=A-{k}'>Tiếp</a>")
+        if m := re.match(r"/p/(\d)$", self.path):
+            return self.page(f"<p>Trạng thái: {self.state.get(m[1], 'Chờ duyệt')}</p><form method=post action='/p/{m[1]}/x'><select name=tt><option>Chờ duyệt</option><option>Đã duyệt</option></select><button>Lưu</button></form>")
+        self.page("<a href='/ds'>Danh sách phiếu</a><a href='/quay'>Quầy tiếp dân</a>")
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
+        self.posts.append(self.path)
+        self.state[self.path.split("/")[2]] = "Đã duyệt" if self.path.startswith("/p/9") else "Chờ duyệt cấp 2"
+        self.page("Đã ghi nhận")
+
+
+class DeskV4Test(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import web
+        cls.w, cls.srv = web, ThreadingHTTPServer(("127.0.0.1", 0), Desk)
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+
+    def setUp(self):
+        Desk.called, Desk.posts, Desk.state, Desk.total, Desk.delay = [], [], {}, 600, 0.0
+        for f in ("seen.jsonl", "writes.jsonl", "web.json", "closed.json", "each.json", "tour.pkl"):
+            with contextlib.suppress(FileNotFoundError):
+                os.remove("/tmp/.hx/" + f)
+        self.w.config(f"http://127.0.0.1:{self.srv.server_port}/")
+
+    def plan(self, *ids):
+        return [{"page": f"/p/{i}", "button": "Lưu", "set": {"tt": "Đã duyệt"}, "expect": "Đã duyệt"} for i in ids]
+
+    def survey(self, name):
+        t = self.w.Tour()
+        t.open([i for i, x in enumerate(t.choices()) if name in x])
+        ask = t.choices()
+        t.open([i for i, x in enumerate(ask) if "row links" in x])
+        return t, ask
+
+    def test_a_word_that_was_there_before_does_not_prove_the_write(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertFalse(self.w.write_each(self.plan(1, 2, 3)))
+        self.assertEqual((len(Desk.posts), "no more often than before" in out.getvalue()), (1, True), out.getvalue())
+
+    def test_a_plan_given_as_a_generator(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertTrue(self.w.write_each(x for x in self.plan(9)))
+        self.assertEqual(len(Desk.posts), 1)
+
+    def test_next_customer_is_not_a_next_page(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(len(self.w.crawl("/quay", limit=20)), 5)
+        t, ask = self.survey("/quay")
+        self.assertEqual(Desk.called, [])
+        self.assertTrue([x for x in ask if "goi=A-114" in x and "row links" not in x], ask)
+        _, ask = self.survey("/ds")
+        self.assertTrue([x for x in ask if "row links" in x and "/ds?tu=D-1025" in x], ask)      # người chọn thấy địa chỉ sẽ được đi theo
+        self.assertFalse([x for x in ask if x.startswith("the page") and "tu=" in x], ask)
+
+    def test_a_long_or_slow_list_keeps_its_first_page(self):
+        t, _ = self.survey("/ds")
+        self.assertEqual(len(t.recs) + len(t.rest), 25)
+        self.assertIn("rows or more", str(t.lists))
+        Desk.total, Desk.delay = 4000, 0.3
+        with mock.patch.object(self.w, "TOUR_S", 8):
+            t, _ = self.survey("/ds")
+        self.assertEqual(len(t.recs) + len(t.rest), 25)
+        Desk.total, Desk.delay = 60, 0.0
+        t, _ = self.survey("/ds")
+        self.assertEqual((len(t.recs) + len(t.rest), "60 rows in total" in str(t.lists)), (60, True), t.lists)
+
+
+class DialogV4Test(unittest.TestCase):
+    """Tk thật trong Xvfb: hộp thoại đóng khi bấm Escape, có hai danh sách thả xuống."""
+    APP = """
+import tkinter as tk
+from tkinter import ttk
+log = lambda s: open('/tmp/w/log', 'a').write(s + '\\n')
+r = tk.Tk(); r.geometry('1000x500+0+0')
+lb = tk.Listbox(r); lb.place(x=20, y=20, width=960, height=460); [lb.insert('end', f'record {i}') for i in range(20)]
+lb.bind('<Return>', lambda e: log('Return')); lb.bind('<Button-1>', lambda e: log('click'))
+d = tk.Toplevel(r); d.geometry('500x300+200+100'); d.transient(r); d.bind('<Escape>', lambda e: (log('closed'), d.destroy()))
+a = ttk.Combobox(d, values=['A1', 'A2', 'A3', 'A4'], state='readonly'); a.set('A1'); a.place(x=20, y=20, width=200)
+b = ttk.Combobox(d, values=['B1', 'B2', 'B3', 'B4'], state='readonly'); b.set('B1'); b.place(x=20, y=200, width=200)
+k = ttk.Checkbutton(d); k.place(x=300, y=20)
+a.bind('<<ComboboxSelected>>', lambda e: log(a.get())); b.bind('<<ComboboxSelected>>', lambda e: log(b.get()))
+d.after(300, d.focus_force); open('/tmp/w/ready', 'w').close(); r.mainloop()
+"""
+
+    def test_select_after_a_look_at_a_list(self):
+        env = {**os.environ, "DISPLAY": ":61"}
+        run = [sp.Popen(["Xvfb", ":61", "-screen", "0", "1000x500x24"], stderr=sp.DEVNULL)]
+        time.sleep(1)
+        with open("/tmp/.hx/gui.json", "w") as f:
+            json.dump({"kind": "x11", "display": ":61"}, f)
+        a, b, box = {"x": 320, "y": 260}, {"x": 320, "y": 620}, {"x": 508, "y": 260}
+        click, sel, key = lambda p: {"type": "click", **p}, lambda p, n: {"type": "select", **p, "nth": n}, {"type": "key", "keys": ["Escape"]}
+        try:
+            for calls, want in (([[sel(b, 3)]], ["B3"]), ([[click(a)], [sel(a, 3)]], ["A3"]), ([[click(a)], [sel(b, 3)]], ["B3"]), ([[click(a), key], [sel(a, 3)]], ["A3"]),
+                                ([[click(box)], [sel(a, 2), sel(b, 4)]], ["A2", "B4"]), ([[click(a), {"type": "shot"}, sel(a, 4)]], ["A4"]), ([[click(a)], [click(a)], [sel(a, 2)]], ["A2"])):
+                for f in ("/tmp/w/log", "/tmp/w/ready", "/tmp/.hx/gui_last.json"):
+                    with contextlib.suppress(FileNotFoundError):
+                        os.remove(f)
+                run.append(sp.Popen([sys.executable, "-c", self.APP], env=env))
+                for _ in range(80):
+                    if os.path.exists("/tmp/w/ready"):
+                        break
+                    time.sleep(0.1)
+                time.sleep(0.8)
+                for x in calls:
+                    r = sp.run([sys.executable, "/tmp/.hx/gui.py", "/dev/stdin"], input=json.dumps(x), env=env, capture_output=True, text=True)
+                time.sleep(0.3)
+                got = open("/tmp/w/log").read().split() if os.path.exists("/tmp/w/log") else []
+                self.assertEqual(got, want, (calls, r.stderr[-300:]))
+                run.pop().kill()
+        finally:
+            for p in run:
+                p.kill()
+                p.wait()
 
 
 if __name__ == "__main__":
