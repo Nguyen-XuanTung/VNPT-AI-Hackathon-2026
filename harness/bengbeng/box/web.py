@@ -583,6 +583,89 @@ def post_json(path, obj, again=False):
     return _write(_url(path), json.dumps(obj, ensure_ascii=False).encode(), "application/json", obj, again, _sig(_url(path), obj))
 
 
+EACH = "/tmp/.hx/each.json"          # các mục của kế hoạch ghi đã làm xong, để gọi lại cùng danh sách thì làm tiếp
+_ITEM_KEYS = {"page", "button", "set", "confirm", "expect", "form", "post", "json"}
+
+
+def _pick_form(p, button, form=None):
+    """Form của trang có nút này; `form` (số thứ tự hay một đoạn địa chỉ gửi) phân định khi có nhiều form."""
+    fs = p.forms
+    hit = [fs[form]] if isinstance(form, int) and form < len(fs) else [f for f in fs if (form is None or str(form) in f.action) and (button is None or any(button in (b[2], b[1], b[0]) for b in f.buttons))]
+    if len(hit) != 1:
+        raise ValueError(f"{p.url} (HTTP {p.status}): {len(hit)} forms have the button {button!r}" + (f" and {form!r} in their address" if form is not None else "") + f". Forms there: {[(f.action, [b[2] or b[1] for b in f.buttons]) for f in fs][:12]}")
+    return hit[0]
+
+
+def write_each(plan):
+    """Ghi lần lượt từng mục của kế hoạch: mở trang, điền form có nút đã nêu, gửi, bấm nút xác nhận nếu có, mở lại trang, in phần đã đổi. Cả kế hoạch được thử khô trước khi gửi lệnh đầu tiên;
+    dừng ngay ở mục đầu tiên không ra kết quả mong đợi, nên một cách hiểu sai chỉ sai một bản ghi."""
+    plan, bad = list(plan), []
+    lines = lambda p: [l.strip() for l in (json.dumps(p.json, ensure_ascii=False, indent=0) if p.json is not None else p.main).split("\n") if l.strip()]
+    try:
+        done, idle = map(set, json.load(open(EACH, encoding="utf-8")))           # idle: form đã gửi mà bản ghi không đổi gì, nên gửi lại (kèm bước xác nhận) là an toàn
+    except (OSError, ValueError):
+        done, idle = set(), set()
+    key = lambda it: json.dumps(it, sort_keys=True, ensure_ascii=False, default=str)
+    first = lambda it: key({k: it.get(k) for k in ("page", "button", "set", "form")})
+
+    def keep():
+        with open(EACH, "w", encoding="utf-8") as f:
+            json.dump([sorted(done), sorted(idle)], f, ensure_ascii=False)
+    todo = [it for it in plan if key(it) not in done]
+    keys = [key(it) for it in todo]
+
+    def check(it):
+        if not isinstance(it, dict) or set(it) - _ITEM_KEYS or not it.get("page") or ("post" in it) != ("json" in it):
+            return f"{it!r}: an item needs \"page\", and may have {sorted(_ITEM_KEYS - {'page'})}"
+        try:
+            p = get(it["page"], sure=True)
+            if p.status != 200:
+                return f"{it['page']} answers HTTP {p.status}"
+            if "post" not in it:
+                submit(_pick_form(p, it.get("button"), it.get("form")), it.get("set"), it.get("button"), dry=True)
+        except (ValueError, OSError) as e:
+            return f"{it['page']}: {e}"
+    with cf.ThreadPoolExecutor(6) as ex:
+        bad = [f"item {i}: {x}" for i, x in enumerate(ex.map(check, todo), 1) if x]
+    if len(set(keys)) < len(keys):
+        bad.append("the same item stands twice in the plan")
+    if bad:
+        raise ValueError(f"NOTHING WAS SENT. {len(bad)} of {len(todo)} items do not fit the site:\n" + "\n".join(x[:600] for x in bad[:8]))
+    out, stop = [], ""
+    for n, it in enumerate(todo, 1):
+        old = lines(get(it["page"], sure=True))
+        if "post" in it:
+            q = post_json(it["post"], it["json"])
+        else:
+            q = submit(_pick_form(get(it["page"], sure=True), it.get("button"), it.get("form")), it.get("set"), it.get("button"), again=first(it) in idle)
+            if it.get("confirm") and q.status < 300:
+                try:
+                    q = submit(_pick_form(q, it["confirm"]), None, it["confirm"])
+                except ValueError as e:
+                    stop = f"the first form was sent, but the answer page has no single button {it['confirm']!r}: {e}"
+        p = get(it["page"], sure=True)
+        new = [l for l in lines(p) if l not in old]
+        if not stop and q.status >= 300:
+            stop = f"HTTP {q.status}"
+        if not stop and p.status == 200 and not new:
+            ask = [b[2] or b[1] for f in q.forms if f.method == "post" for b in f.buttons]
+            idle.add(first(it))
+            keep()
+            stop = "the page of the record did not change" + (f"; the answer page still has buttons {ask[:6]}: perhaps one of them must be named as \"confirm\"" if ask else "")
+        if not stop and it.get("expect") and it["expect"] not in "\n".join(new if p.status == 200 else lines(q)):
+            stop = f"{it['expect']!r} is not in the part of the page that changed"
+        print(f"{n}/{len(todo)} {it['page']} {it.get('button') or it.get('post') or ''} {json.dumps(it.get('set') or it.get('json') or {}, ensure_ascii=False)} -> " + (" / ".join(new) if p.status == 200 else f"page now HTTP {p.status}")[:260])
+        if stop:
+            print(f"!! STOPPED at item {n}: {stop}. {len(todo) - n} items were not sent. Read the current state of this record before you send anything for it again; then call write_each with the remaining items.")
+            break
+        out.append(it)
+        done.add(keys[n - 1])
+        idle.discard(first(it))
+        keep()
+    print(f"write_each: {len(out)} written and seen on their pages, {len(plan) - len(todo)} were already done by an earlier call, {len(todo) - len(out) - bool(stop)} not sent")
+    return not stop
+
+
 PAGE_KEY = r"(?:p|pg|page|trang|so_trang|tr|page_?(?:index|no|num|number)|current_?page)"
 SIZE_KEY = r"(?:size|limit|per_?page|page_?size|rows|so_dong|kich_thuoc|pagesize|n)"
 

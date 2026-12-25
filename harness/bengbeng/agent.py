@@ -79,16 +79,17 @@ class HarnessAgent(BaseAgent):
     MODEL_CONNECTION = Terminus2.MODEL_CONNECTION
     capabilities = AgentCapabilities(base_url=True, atif=True)
 
-    def __init__(self, logs_dir: Path, model_name: str | None = None, *, mode: str = "a", main_model: str = "v-pro", think: str = "medium", gui_think: str = "", read_model: str = "", trim: str = "", notes: str = "", save_images: bool = False, **kw):
+    def __init__(self, logs_dir: Path, model_name: str | None = None, *, mode: str = "a", main_model: str = "v-pro", think: str = "medium", gui_think: str = "", read_model: str = "", trim: str = "", notes: str = "", helper: str = "", lead: str = "2", audit_model: str = "", save_images: bool = False, **kw):
         """`mode`: cách chia việc trong MODES; `read_model`, `trim` thay giá trị của nó. `gui_think`: mức suy luận cho các bước màn hình sau bước đầu, bỏ trống là dùng `think`.
-        `notes`: "1" thì người soát được xem cả lời của model lái (như V3), chỉ để đo."""
+        `helper`, `lead`: model lái thay và số bước V Pro lái trước khi giao, ở chế độ d; `audit_model`: người soát. `notes`: "1" thì người soát được xem cả lời của model lái (như V3), chỉ để đo."""
         super().__init__(logs_dir, model_name, **kw)
-        self.configure(str(mode).lower(), think, gui_think, read_model, str(trim), str(notes), main_model)
+        self.configure(str(mode).lower(), think, gui_think, read_model, str(trim), str(notes), main_model, helper, str(lead), audit_model)
         self.save_images = str(save_images).lower() in ("1", "true", "yes")
 
-    def configure(self, mode: str = "a", think: str = "medium", gui_think: str = "", read_model: str = "", trim: str = "", notes: str = "", main_model: str = "v-pro") -> None:
+    def configure(self, mode: str = "a", think: str = "medium", gui_think: str = "", read_model: str = "", trim: str = "", notes: str = "", main_model: str = "v-pro", helper: str = "", lead: str = "2", audit_model: str = "") -> None:
         m = MODES[mode]
-        self.mode, self.main_model, self.helper, self.think, self.gui_think = mode, main_model, m["helper"], think, gui_think
+        self.mode, self.main_model, self.helper, self.think, self.gui_think = mode, main_model, helper or m["helper"], think, gui_think
+        self.lead, self.audit_model = int(lead), audit_model or main_model
         self.read_model, self.trim, self.notes = read_model or m["read"], int(trim) if trim else m["trim"], notes in ("1", "true", "True")
 
     @staticmethod
@@ -171,7 +172,7 @@ class Run:
         self.cage: list[str] = []                        # giới hạn đã áp dụng cho lệnh của model ở nhiệm vụ màn hình
         self.locked = f"python3 {BOX}/cage.py "           # tiền tố giam lệnh của model ở nhiệm vụ màn hình
         self.blocked = 0                                 # số lần model thử gọi mạng từ bash trong nhiệm vụ màn hình
-        self.pro_until, self.rescues, self.plan = 2, [], 0          # chế độ d, e: V Pro lái tới hết bước này; các bước phải gọi V Pro trở lại; bước đã có danh sách việc
+        self.pro_until, self.rescues, self.plan = agent.lead, [], 0          # chế độ d, e: V Pro lái tới hết bước này; các bước phải gọi V Pro trở lại; bước đã có danh sách việc
         self.screens: list[tuple[int, str]] = []         # (bước, băm) của màn hình sau mỗi lần thao tác, để nhận ra việc đi vòng
 
     # ---- tiện ích ------------------------------------------------------------------------------------------------
@@ -881,7 +882,7 @@ class Run:
         shot = pics + ([{"type": "text", "text": "[screen now]"}, *shot] if shot and pics else shot)
         msgs = [{"role": "system", "content": prompts.AUDITOR}, {"role": "user", "content": [{"type": "text", "text": text}, *shot] if shot else text}]
         try:
-            r = await self.llm.chat(self.a.main_model, msgs, deadline=self.deadline - 40, think=AUDIT_THINK, max_tokens=8500, role="auditor", attempts=2, hang_cuts=(min(85.0, max(30.0, STOP - 45 - self.elapsed)),), timeout_tries=1, least=25)
+            r = await self.llm.chat(self.a.audit_model, msgs, deadline=self.deadline - 40, think=AUDIT_THINK, max_tokens=8500, role="auditor", attempts=2, hang_cuts=(min(85.0, max(30.0, STOP - 45 - self.elapsed)),), timeout_tries=1, least=25)
         except (OutOfTime, ContextOverflow, EmptyReply, openai.APIError) as e:
             self.audited = f"failed:{type(e).__name__}"
             return ""
@@ -891,8 +892,21 @@ class Run:
             out = out.rpartition("\n")[0].strip()
         self.audited = verdict.read(out) if out else ""
         if not self.audited or cut and self.audited != "doubts":
-            self.audited = "failed:cut"
+            out = await self.conclude(getattr(r.choices[0].message, "reasoning_content", None) or "")
+            self.audited = "doubts" if out else "failed:cut"
         return out[:5000] if self.audited == "doubts" else out[:1500] if self.audited == "unclear" else ""
+
+    async def conclude(self, notes: str) -> str:
+        """Người soát hết chỗ khi còn đang nghĩ: rút từ bản nháp các lỗi nó đã chứng minh được, bằng model đọc trang (rẻ hơn soát lại). Không có lỗi nào thì trả "", và bài vẫn tính là chưa được soát trọn."""
+        if len(notes) < 400 or STOP - self.elapsed < AFTER_AUDIT + 15:
+            return ""
+        try:
+            r = await self.llm.chat(self.a.read_model, [{"role": "user", "content": prompts.CONCLUDE.replace("{notes}", notes[-36_000:])}], deadline=self.deadline - 40, max_tokens=900, role="auditor", attempts=1, hang_cuts=(25.0,), timeout_tries=1)
+        except (OutOfTime, ContextOverflow, EmptyReply, openai.APIError):
+            return ""
+        self.traj.response(r, role="auditor", think="off")
+        out = (r.choices[0].message.content or "").strip()
+        return out if verdict.read(out) == "doubts" else ""
 
     def end(self, wrong: list[str], clean: bool = False):
         """Nhận bài với trạng thái đang có. `self.verified` nói thật bài đã được soát, chưa soát hay còn lỗi đã biết; đây là ghi chép nội bộ, không đổi cách kết thúc lượt."""

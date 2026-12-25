@@ -155,12 +155,16 @@ class Shop(BaseHTTPRequestHandler):
         m = re.match(r"/phieu/(P-\d+)$", self.path)
         if m:
             k = m[1]
-            return self.page(f"<h1>Phiếu {k}</h1><p>Trạng thái: {self.state.get(k, 'Chờ duyệt')}</p><p>Lịch sử: người lập {k} đã rút lại</p><form method=post action='/phieu/{k}/duyet'><input name=ly_do value=''><button>Duyệt</button></form>")
+            return self.page(f"<h1>Phiếu {k}</h1><p>Trạng thái: {self.state.get(k, 'Chờ duyệt')}</p><p>Lịch sử: người lập {k} đã rút lại</p><form method=post action='/phieu/{k}/duyet'><input name=ly_do value=''><button>Duyệt</button></form>"
+                             f"<form method=post action='/phieu/{k}/tra-lai'><input name=ly_do value=''><button>Trả lại</button></form>")
         self.page("<table><tr><th>Mã</th></tr>" + "".join(f"<tr><td><a href='/phieu/P-{i}'>P-{i}</a></td></tr>" for i in range(101, 107)) + "</table>")
 
     def do_POST(self):
         self.rfile.read(int(self.headers["Content-Length"]))
-        self.state[self.path.split("/")[2]] = "Đã duyệt"
+        k = self.path.split("/")[2]
+        if self.path.endswith("/tra-lai"):
+            return self.page(f"<p>Trả lại phiếu {k}?</p><form method=post action='/phieu/{k}/xac-nhan'><button>Xác nhận</button></form>")
+        self.state[k] = "Đã trả lại" if self.path.endswith("/xac-nhan") else "Đã duyệt"
         self.page("Đã lưu")
 
 
@@ -168,7 +172,7 @@ class BehindV4Test(unittest.TestCase):
     """Người soát thấy trang gốc của từng bản ghi trước khi ghi, và các bản ghi cùng loại đã xem mà không ghi."""
 
     def setUp(self):
-        for f in ("seen.jsonl", "writes.jsonl", "web.json", "closed.json"):
+        for f in ("seen.jsonl", "writes.jsonl", "web.json", "closed.json", "each.json"):
             with contextlib.suppress(FileNotFoundError):
                 os.remove("/tmp/.hx/" + f)
         Shop.state.clear()
@@ -200,6 +204,43 @@ class BehindV4Test(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             probe.check()
         self.assertIn("PAGES OF THE RECORDS", json.loads(out.getvalue())["behind"])
+
+    def each(self, plan):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
+            ok = self.w.write_each(plan)
+        return ok, out.getvalue()
+
+    def test_a_whole_plan_is_written_and_checked_by_code(self):
+        plan = [{"page": f"/phieu/P-{i}", "button": "Duyệt", "set": {"ly_do": "đủ"}, "expect": "Đã duyệt"} for i in (102, 105, 106)]
+        ok, out = self.each(plan)
+        self.assertTrue(ok, out)
+        self.assertEqual((sorted(Shop.state), out.count("-> ")), (["P-102", "P-105", "P-106"], 3))
+        self.assertIn("3 written and seen on their pages, 0 were already done by an earlier call, 0 not sent", out)
+        ok, out = self.each([*plan, {**plan[0], "page": "/phieu/P-101"}])                     # gọi lại cả danh sách: chỉ mục mới được gửi
+        self.assertIn("1 written and seen on their pages, 3 were already done", out)
+
+    def test_a_plan_with_a_mistake_sends_nothing(self):
+        good = {"page": "/phieu/P-102", "button": "Duyệt", "set": {"ly_do": "đủ"}}
+        for bad in ({"page": "/phieu/P-105", "button": "Không có"}, {"page": "/phieu/P-105", "button": "Duyệt", "set": {"la": "1"}}, {"page": "/khong-co/P-9", "button": "Duyệt"}, {"trang": "/phieu/P-105"}, good):
+            with self.assertRaisesRegex(ValueError, "NOTHING WAS SENT"):
+                self.each([good, bad])
+        self.assertEqual(Shop.state, {})
+
+    def test_it_stops_at_the_first_surprise(self):
+        plan = [{"page": f"/phieu/P-{i}", "button": "Duyệt", "expect": x} for i, x in ((102, "Đã duyệt"), (105, "Đã lưu kho"), (106, "Đã duyệt"))]
+        ok, out = self.each(plan)
+        self.assertFalse(ok)
+        self.assertEqual(sorted(Shop.state), ["P-102", "P-105"])
+        self.assertRegex(out, "STOPPED at item 2: 'Đã lưu kho' is not in the part of the page that changed. 1 items were not sent")
+
+    def test_a_second_form_that_asks_for_confirmation(self):
+        plan = [{"page": f"/phieu/P-{i}", "button": "Trả lại", "expect": "Đã trả lại"} for i in (102, 105)]
+        ok, out = self.each(plan)
+        self.assertEqual((ok, Shop.state), (False, {}))
+        self.assertIn("the page of the record did not change; the answer page still has buttons ['Xác nhận']", out)
+        ok, out = self.each([{**x, "confirm": "Xác nhận"} for x in plan])                  # cùng form đầu được gửi lại, vì lần trước không đổi gì
+        self.assertEqual((ok, Shop.state), (True, {"P-102": "Đã trả lại", "P-105": "Đã trả lại"}), out)
 
     def test_numbers_that_only_look_alike(self):
         """Mã phiên bản trong địa chỉ và con số trong dữ liệu gửi không được nối nhầm lệnh ghi sang bản ghi khác."""

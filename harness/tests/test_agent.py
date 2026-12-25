@@ -418,6 +418,19 @@ class FinishTest(Base):
         r, m = self.go([reply("", [FINISH])], World(self.GOOD | {"/app/output/loi.csv": ""}), verdict=reply("", finish="length"))
         self.assertEqual((m["verified"], m["audit"]), ("unverified", "failed:cut"))
 
+    def test_notes_of_a_cut_examiner_are_still_used(self):
+        """Người soát hết chỗ khi còn đang nghĩ: một lời gọi rẻ rút lỗi đã chứng minh từ bản nháp; bản nháp không có lỗi thì bài vẫn là chưa được soát trọn."""
+        for found, audit in (("- PN-1: is A, should be B, because rule 2", "doubts"), ("OK", "failed:cut")):
+            with self.subTest(found):
+                self.tearDown(), self.setUp()
+                cut = reply("", finish="length")
+                cut["choices"][0]["message"]["reasoning_content"] = "PN-1 is A but rule 2 says B. " * 40
+                got = []
+                r, m = self.go([reply("", [FINISH])], World(self.GOOD | {"/app/output/loi.csv": ""}), verdict=lambda b: got.append(b) or (reply(found) if "NOTES" in str(b["messages"][0]["content"]) else cut))
+                self.assertEqual((m["audit"], m["verified"]), (audit, "unverified"))
+                self.assertIn("rule 2 says B", str(got[1]["messages"]))
+                self.assertTrue(got[1]["model"].endswith("v-flash"))
+
 
 class ClockTest(Base):
     """Các mốc giờ, thử bằng đồng hồ có thể tua: chỉ harness và bộ gọi model thấy đồng hồ này."""
