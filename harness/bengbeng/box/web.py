@@ -11,6 +11,7 @@ import concurrent.futures as cf, hashlib, html.parser, http.client, json, os, pi
 
 STATE = "/tmp/.hx/web.json"
 LEDGER = "/tmp/.hx/writes.jsonl"
+SEEN = "/tmp/.hx/seen.jsonl"           # chữ của các trang đã mở, để người soát có chứng cứ gốc của từng bản ghi thay cho lời kể
 VOID = {"input", "br", "img", "meta", "link", "hr", "col", "source", "wbr", "frame", "area"}
 BLOCK = {"p", "div", "h1", "h2", "h3", "h4", "tr", "table", "form", "section", "main", "header", "footer", "nav", "aside", "ul", "ol", "li",
          "pre", "blockquote", "dl", "dt", "fieldset", "article", "label", "option", "thead", "tbody"}
@@ -386,6 +387,15 @@ def _read(r):
     return b
 
 
+def _remember(p):
+    try:
+        if p.status == 200 and (p.json is not None or p.root.kids) and (not os.path.exists(SEEN) or os.path.getsize(SEEN) < 12_000_000):
+            with open(SEEN, "a", encoding="utf-8") as f:
+                f.write(json.dumps({"ts": time.time(), "url": re.sub(r"^https?://[^/]+", "", p.url), "text": p.main[:4000]}, ensure_ascii=False) + "\n")
+    except Exception:                                                        # ghi chứng cứ hỏng thì bỏ qua, không được làm hỏng việc mở trang
+        pass
+
+
 def _open(req, timeout=30):
     for i in range(3):
         if _cap[0]:
@@ -397,6 +407,8 @@ def _open(req, timeout=30):
             _keep(r.headers)
             p = Page(r.status, r.url, r.headers.get("content-type", ""), _read(r) if _cap[0] else r.read())
             p.fname = r.headers.get_filename() or ""
+            if req.get_method() == "GET":
+                _remember(p)
             p.paging = "; ".join(f"{k}: {v}" for k, v in r.headers.items() if re.match(r"(link|content-range|x-.*(total|page|count|next).*)$", k, re.I))[:400]
             return p
         except urllib.error.HTTPError as e:
@@ -477,7 +489,7 @@ _said = [None]
 
 def _log(url, shown, status, msg, **kw):
     with open(LEDGER, "a", encoding="utf-8") as f:
-        f.write("\n" + json.dumps({"url": url, "data": shown, "status": status, "msg": msg, **kw}, ensure_ascii=False) + "\n")
+        f.write("\n" + json.dumps({"url": url, "data": shown, "status": status, "msg": msg, **({"ts": time.time()} if status is None else {}), **kw}, ensure_ascii=False) + "\n")
 
 
 def _sig(url, content):
@@ -1115,3 +1127,43 @@ def fetch_files(recs, folder="/tmp/w/dl", limit=120, seconds=30):
 if __name__ == "__main__":
     for a in sys.argv[1:]:
         print(get(a).text)
+
+
+def behind(room=16_000):
+    """Chứng cứ gốc cho các lệnh ghi: trang của đúng bản ghi đó như nó hiện ra trước khi ghi, và trang cùng loại của những bản ghi không bị ghi. Mã trong địa chỉ hay trong dữ liệu gửi nối lệnh ghi với trang."""
+    try:
+        seen = [json.loads(x) for x in open(SEEN, encoding="utf-8") if x.strip()]
+    except (OSError, ValueError):
+        return ""
+    writes = _ledger()
+    ids = lambda u: set(re.findall(r"[\w.-]*\d[\w.-]*", urllib.parse.unquote(re.sub(r"^https?://[^/]+", "", u))))
+    shape = lambda u: re.sub(r"[\w.-]*\d[\w.-]*", "#", urllib.parse.unquote(u))
+    before, kinds, order = {}, set(), []
+    for w in writes:
+        keys, t = ids(w["url"]), w.get("ts") or 1e12
+        if not keys and isinstance(w.get("data"), dict):
+            keys = {str(v) for v in w["data"].values() if isinstance(v, (str, int)) and re.fullmatch(r"[\w.-]*\d[\w.-]*", str(v)) and len(str(v)) < 30}
+        hit = next((p for p in reversed(seen) if p["ts"] < t and "#" in shape(p["url"]) and keys & ids(p["url"])), None) or next((p for p in reversed(seen) if p["ts"] < t and any(len(k) > 3 and k in p["text"][:300] for k in keys)), None)
+        if hit and hit["url"] not in before:
+            before[hit["url"]] = hit["text"]
+            kinds.add(shape(hit["url"]))
+            order.append(hit["url"])
+    first = min((w.get("ts") or 1e12 for w in writes), default=1e12)
+    others = {}
+    for p in seen:
+        if p["url"] not in before and p["ts"] < first and (shape(p["url"]) in kinds if kinds else "#" in shape(p["url"])):
+            others[p["url"]] = p["text"]
+    bare = [set(t.split("\n")) for t in [*before.values(), *others.values()]]
+    common = set.intersection(*bare) if len(bare) > 2 else set()              # thanh điều hướng, chân trang lặp ở mọi trang
+
+    def show(u, t, cap):
+        t = " / ".join(re.sub(r"\]\([^)]*\)", "]", l).strip() for l in t.split("\n") if l.strip() and l not in common)
+        return f"[{u}] " + (t if len(t) <= cap else t[:cap * 2 // 3] + " ... " + t[-cap // 3:])
+    out = ["LINES THAT ALL THESE PAGES SHARE: " + " / ".join(l.strip() for l in ([*before.values(), *others.values()][0]).split("\n") if l in common and l.strip())[:700]] if common else []
+    if order:
+        cap = max(250, min(1500, room * 2 // 3 // len(order)))
+        out += ["PAGES OF THE RECORDS THAT WERE WRITTEN, as they were before the write:"] + [show(u, before[u], cap) for u in order[:60]]
+    if others and len(others) <= 80:
+        cap = max(120, min(900, room // 3 // len(others)))
+        out += ["PAGES OF THE SAME KIND THAT WERE READ AND NOT WRITTEN:" if order else "PAGES OF SINGLE RECORDS THAT WERE READ:"] + [show(u, t, cap) for u, t in others.items()]
+    return "\n".join(out)[:room + 4000]

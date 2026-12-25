@@ -517,7 +517,13 @@ def check(task=None):
             show.append(f"CHANGES MADE IN {p}:\nlines now:\n{clip(new, 1500)}\nthe same places before:\n{clip(old, 900)}" if new or old else f"CHANGED {p}: the bytes differ, the text read from it does not")
         except Exception as ex:
             show.append(f"CHANGED {p} (what changed cannot be shown: {str(ex)[:120]})")
-    writes = []
+    writes, behind = [], ""
+    if os.path.exists("/tmp/.hx/seen.jsonl"):
+        import web as w
+        try:
+            behind = w.behind()
+        except Exception as ex:
+            behind = f"(the pages behind the writes cannot be shown: {type(ex).__name__})"
     if os.path.exists("/tmp/.hx/writes.jsonl"):
         import web as w
         lost = []
@@ -528,7 +534,7 @@ def check(task=None):
     if src is None:
         show.append("(which files under /app were changed is unknown: the record of the start state is missing)")
     digest = hashlib.sha256(json.dumps([[(p, sha(p)) for p in sorted(files) + edited + sorted(now - set(now if src is None else src))], changed, writes]).encode()).hexdigest()
-    print(json.dumps({"bad": bad, "changed": changed, "files": files, "show": show, "writes": writes, "digest": digest, "cage": cage(), "sources": sources(task, edited) if task else ""}, ensure_ascii=False))
+    print(json.dumps({"bad": bad, "changed": changed, "files": files, "show": show, "writes": writes, "digest": digest, "cage": cage(), "behind": behind, "sources": sources(task, edited) if task else ""}, ensure_ascii=False))
 
 
 if __name__ == "__main__":

@@ -79,16 +79,16 @@ class HarnessAgent(BaseAgent):
     MODEL_CONNECTION = Terminus2.MODEL_CONNECTION
     capabilities = AgentCapabilities(base_url=True, atif=True)
 
-    def __init__(self, logs_dir: Path, model_name: str | None = None, *, mode: str = "a", think: str = "medium", gui_think: str = "", read_model: str = "", trim: str = "", notes: str = "", save_images: bool = False, **kw):
+    def __init__(self, logs_dir: Path, model_name: str | None = None, *, mode: str = "a", main_model: str = "v-pro", think: str = "medium", gui_think: str = "", read_model: str = "", trim: str = "", notes: str = "", save_images: bool = False, **kw):
         """`mode`: cách chia việc trong MODES; `read_model`, `trim` thay giá trị của nó. `gui_think`: mức suy luận cho các bước màn hình sau bước đầu, bỏ trống là dùng `think`.
         `notes`: "1" thì người soát được xem cả lời của model lái (như V3), chỉ để đo."""
         super().__init__(logs_dir, model_name, **kw)
-        self.configure(str(mode).lower(), think, gui_think, read_model, str(trim), str(notes))
+        self.configure(str(mode).lower(), think, gui_think, read_model, str(trim), str(notes), main_model)
         self.save_images = str(save_images).lower() in ("1", "true", "yes")
 
-    def configure(self, mode: str = "a", think: str = "medium", gui_think: str = "", read_model: str = "", trim: str = "", notes: str = "") -> None:
+    def configure(self, mode: str = "a", think: str = "medium", gui_think: str = "", read_model: str = "", trim: str = "", notes: str = "", main_model: str = "v-pro") -> None:
         m = MODES[mode]
-        self.mode, self.main_model, self.helper, self.think, self.gui_think = mode, "v-pro", m["helper"], think, gui_think
+        self.mode, self.main_model, self.helper, self.think, self.gui_think = mode, main_model, m["helper"], think, gui_think
         self.read_model, self.trim, self.notes = read_model or m["read"], int(trim) if trim else m["trim"], notes in ("1", "true", "True")
 
     @staticmethod
@@ -189,7 +189,7 @@ class Run:
         t = self.traj.totals()
         self.context.n_input_tokens, self.context.n_output_tokens = t["prompt"], t["completion"]
         self.context.metadata = {"calls": t["calls"], "unverified_tokens": t["unverified"], "rejected_429": t["rejected_429"], "errors": t["errors"],
-                                 "seconds": round(self.elapsed, 1), "steps": self.step, "reviewed": self.reviewed, "audit": self.audited, "outcome": self.outcome, "verified": self.verified, "mode": self.a.mode, "gui": self.gui, "cage": self.cage, "network_attempts": self.blocked,
+                                 "seconds": round(self.elapsed, 1), "steps": self.step, "reviewed": self.reviewed, "audit": self.audited, "outcome": self.outcome, "verified": self.verified, "mode": self.a.mode + ("" if self.a.main_model == "v-pro" else ":" + self.a.main_model), "gui": self.gui, "cage": self.cage, "network_attempts": self.blocked,
                                  "tokens": self.traj.by_model()}
 
     @property
@@ -491,6 +491,11 @@ class Run:
         self.pro_until = 10**6 if len(self.rescues) >= 3 or len(self.rescues) == 2 and self.rescues[1] - self.rescues[0] <= 6 else max(self.pro_until, self.step + 2)
 
     async def main(self) -> None:
+        await self.prepare()
+        await self.work()
+
+    async def prepare(self) -> None:
+        """Khảo sát bằng mã, đọc trước trang scan, dựng hai tin nhắn đầu."""
         self.traj.add("user", self.instruction)
         self.llm.resolve(self.a.main_model)                                  # tên model lái không rõ thì báo ngay, trước mọi request
         for k, instead in (("read_model", self.a.main_model), ("helper", "")):      # thiếu model phụ thì V Pro làm thay, không bỏ cuộc
@@ -528,6 +533,8 @@ class Run:
         self.traj.add("user", user)
         self.messages = [{"role": "system", "content": system},
                          {"role": "user", "content": [{"type": "text", "text": user}, *first] if first else user}]
+
+    async def work(self) -> None:
         self.started = self.elapsed
         silent = broken = soft = 0
         while True:
@@ -858,11 +865,11 @@ class Run:
                 return self.image_part(r)
         return ""
 
-    async def audit(self, state: str, summary: str, shot: list, sources: str = "") -> str:
+    async def audit(self, state: str, summary: str, shot: list, sources: str = "", behind: str = "") -> str:
         """Một lời gọi riêng, ngữ cảnh mới, đối chiếu trạng thái cuối với đề và tài liệu. Trả lời của người soát nếu có điều phải xem, "" nếu sạch hoặc không soát được; kết luận nằm ở `self.audited`.
 
         Người soát chỉ nhận chứng cứ thô (đề, nguồn, trạng thái đọc bằng mã, ảnh màn hình, sổ thao tác), không nhận lập luận của model lái: đọc lập luận sai trước thì dễ gật theo."""
-        done, pics = self.evidence() if self.gui else ("", [])
+        done, pics = self.evidence() if self.gui else (behind, [])
         if self.a.notes:
             said = "\n".join(m["content"] for m in self.messages[2:] if m["role"] == "assistant" and isinstance(m["content"], str) and m["content"].strip())
             done, pics = "WORKER'S NOTES (claims, may be wrong)\n" + (said[-5000:] + "\n" + summary).strip(), []
@@ -926,7 +933,7 @@ class Run:
             shot = [self.image_part(x) for x in await self.sh_json(self.put_json("/tmp/.hx/a.json", []) + f"python3 {BOX}/gui.py /tmp/.hx/a.json", 40) if "b64" in x][:1]
         if need:
             self.audits, self.mark = self.audits + 1, mark
-            doubts = await self.audit("\n".join(lines), summary, shot, r.get("sources") or "")
+            doubts = await self.audit("\n".join(lines), summary, shot, r.get("sources") or "", r.get("behind") or "")
             if settled and (self.audited == "ok" or again and not self.audited.startswith("doubts")):      # model đã tự soát một lần rồi thì không bắt soát thêm vì người soát hỏng
                 return self.end(wrong, self.audited == "ok")
             if doubts:

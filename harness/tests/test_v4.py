@@ -128,6 +128,12 @@ class ScreenTest(Base):
         for x in ("tôi tin rằng", "đã làm đúng hết", "lập luận riêng"):
             self.assertNotIn(x, text)
 
+    def test_the_examiner_gets_the_pages_behind_the_writes(self):
+        self.run_one([reply("tôi tin rằng đúng", [bash("cat a")]), reply("", [FINISH])], Box(check={"bad": [], "changed": [], "files": ["/app/output/a.json"], "show": ["x"], "writes": ["HTTP 200 POST /phieu/P-1/duyet {}"], "digest": "d", "behind": "PAGES OF THE RECORDS: đã rút lại"}))
+        b = json.dumps(self.gw.bodies[-1], ensure_ascii=False)
+        self.assertIn("đã rút lại", b)
+        self.assertNotIn("tôi tin rằng", b)
+
     def test_what_was_enforced_is_written_in_the_metadata(self):
         r = self.run_one([reply("", [FINISH])], Box(card=SCREEN, check={"bad": [], "changed": [], "files": ["/app/output/a.json"], "show": ["x"], "writes": [], "digest": "d", "cage": ['{"hide": null, "net": true}']}))
         self.assertEqual((r.ctx.metadata["cage"], r.ctx.metadata["gui"]), (['{"hide": null, "net": true}'], "http"))

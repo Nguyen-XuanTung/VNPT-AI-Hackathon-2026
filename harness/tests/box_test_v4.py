@@ -3,12 +3,14 @@ import contextlib
 import io
 import json
 import os
+import re
 import shutil
 import socket
 import subprocess as sp
 import threading
 import time
 import unittest
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest import mock
 
 import probe
@@ -105,6 +107,78 @@ rm -r /app/output/d /app/output/x.xlsx; ps aux > /dev/null; exit 7""", env={**os
             open("/tmp/.hx/c2.sh", "w").write(c)
             r = sp.run(["python3", "-c", code], capture_output=True, text=True, cwd="/tmp/.hx")
             self.assertEqual((r.returncode == 126, "not run" in r.stdout), (not ran, not ran), (c, r.stdout, r.stderr))
+
+
+class Shop(BaseHTTPRequestHandler):
+    """Danh sách phiếu, trang chi tiết đổi sau khi duyệt."""
+    state = {}
+
+    def log_message(self, *a):
+        pass
+
+    def page(self, body, code=200):
+        b = f"<html><body><nav><a href='/ds'>Danh sách</a></nav><main>{body}</main><footer>Công ty Mẫu</footer></body></html>".encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_GET(self):
+        m = re.match(r"/phieu/(P-\d+)$", self.path)
+        if m:
+            k = m[1]
+            return self.page(f"<h1>Phiếu {k}</h1><p>Trạng thái: {self.state.get(k, 'Chờ duyệt')}</p><p>Lịch sử: người lập {k} đã rút lại</p><form method=post action='/phieu/{k}/duyet'><input name=ly_do value=''><button>Duyệt</button></form>")
+        self.page("<table><tr><th>Mã</th></tr>" + "".join(f"<tr><td><a href='/phieu/P-{i}'>P-{i}</a></td></tr>" for i in range(101, 107)) + "</table>")
+
+    def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
+        self.state[self.path.split("/")[2]] = "Đã duyệt"
+        self.page("Đã lưu")
+
+
+class BehindV4Test(unittest.TestCase):
+    """Người soát thấy trang gốc của từng bản ghi trước khi ghi, và các bản ghi cùng loại đã xem mà không ghi."""
+
+    def setUp(self):
+        for f in ("seen.jsonl", "writes.jsonl", "web.json", "closed.json"):
+            with contextlib.suppress(FileNotFoundError):
+                os.remove("/tmp/.hx/" + f)
+        Shop.state.clear()
+        self.srv = ThreadingHTTPServer(("127.0.0.1", 0), Shop)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        import web
+        self.w = web
+        web.config(f"http://127.0.0.1:{self.srv.server_port}/")
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.server_close()
+
+    def test_written_and_unwritten_records(self):
+        w = self.w
+        with contextlib.redirect_stderr(io.StringIO()):
+            recs = w.details(w.crawl("/ds"))
+            self.assertEqual(len(recs), 6)
+            for k in ("P-102", "P-105"):
+                w.submit(w.get(f"/phieu/{k}").forms[0], {"ly_do": "đủ"})
+                w.get(f"/phieu/{k}")
+        t = w.behind()
+        a, b = t.split("PAGES OF THE SAME KIND THAT WERE READ AND NOT WRITTEN:")
+        self.assertEqual(re.findall(r"^\[(\S+)\]", a, re.M), ["/phieu/P-102", "/phieu/P-105"])
+        self.assertEqual(sorted(re.findall(r"^\[(\S+)\]", b, re.M)), [f"/phieu/P-{i}" for i in (101, 103, 104, 106)])
+        self.assertEqual((a.count("Chờ duyệt"), a.count("Đã duyệt"), a.count("đã rút lại")), (1, 0, 2))      # trạng thái trước khi ghi, không phải sau; dòng giống nhau ở mọi trang nêu một lần
+        self.assertEqual(t.count("Công ty Mẫu"), 1)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            probe.check()
+        self.assertIn("PAGES OF THE RECORDS", json.loads(out.getvalue())["behind"])
+
+    def test_nothing_written(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.w.details(self.w.crawl("/ds"))
+        self.assertEqual(self.w.behind().count("/phieu/P-"), 6)
+        self.assertLess(len(self.w.behind()), 20_000)
 
 
 APP = """import tkinter as t, json, os
