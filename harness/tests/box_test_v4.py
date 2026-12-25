@@ -136,6 +136,31 @@ rm -r /app/output/d /app/output/x.xlsx; ps aux > /dev/null; exit 7""", env={**os
             self.assertEqual((r.returncode == 126, "not run" in r.stdout), (not ran, not ran), (c, r.stdout, r.stderr))
 
 
+class MadeV4Test(unittest.TestCase):
+    """Các tệp nháp vừa được ghi và dạng của chúng, để model khỏi mở lại chỉ vì quên cấu trúc."""
+
+    def test_files_written_by_the_last_command_are_described(self):
+        os.makedirs("/tmp/w", exist_ok=True)
+        with open("/tmp/w/cu.json", "w") as f:
+            f.write("{}")
+        os.utime("/tmp/w/cu.json", (1, 1))
+        time.sleep(0.05)
+        open("/tmp/.hx/c900.sh", "w").close()
+        time.sleep(0.05)
+        for n, x in (("ds.json", json.dumps([{"ma": "A", "con": {"x": [1, 2], "y": 1}}] * 3)), ("kq.json", json.dumps({"K-1": "GIU", "K-2": "KHOA"})), ("hong.json", "{"), ("a.csv", "ma;ten\n1;x\n"),
+                     ("giai.py", "import json\njson.dump({}, open('/tmp/w/kq.json', 'w'))\nwb.save('/app/output/a.xlsx')\n"), ("o900.txt", "xong")):
+            with open("/tmp/w/" + n, "w") as f:
+                f.write(x)
+        out = sp.run(["python3", "/tmp/.hx/clip.py", "/tmp/w/o900.txt", "5000", "/tmp/.hx/c900.sh"], capture_output=True, text=True).stdout
+        self.assertTrue(out.startswith("xong\n\x1eMADE "), out)
+        d = json.loads(out.split("\x1eMADE ")[1])
+        self.assertEqual(d, {"/tmp/w/ds.json": 'list of 3, first: {"ma": "A", "con": {"x": "...", "y": 1}}', "/tmp/w/kq.json": 'dict of 2, first: "K-1": "GIU"', "/tmp/w/hong.json": "1 bytes", "/tmp/w/a.csv": "2 lines, first: ma;ten",
+                             "/tmp/w/giai.py": "3 lines, writes /tmp/w/kq.json, /app/output/a.xlsx"})
+        self.assertEqual(sp.run(["python3", "/tmp/.hx/clip.py", "/tmp/w/o900.txt", "5000"], capture_output=True, text=True).stdout, "xong")
+        for n in d:
+            os.remove(n)
+
+
 class Shop(BaseHTTPRequestHandler):
     """Danh sách phiếu, trang chi tiết đổi sau khi duyệt."""
     state = {}
@@ -157,6 +182,13 @@ class Shop(BaseHTTPRequestHandler):
             k = m[1]
             return self.page(f"<h1>Phiếu {k}</h1><p>Trạng thái: {self.state.get(k, 'Chờ duyệt')}</p><p>Lịch sử: người lập {k} đã rút lại</p><form method=post action='/phieu/{k}/duyet'><input name=ly_do value=''><button>Duyệt</button></form>"
                              f"<form method=post action='/phieu/{k}/tra-lai'><input name=ly_do value=''><button>Trả lại</button></form>")
+        if self.path.startswith("/don"):                                     # phân trang theo con trỏ
+            at = int((re.search(r"tu=D-(\d+)", self.path) or [0, 201])[1])
+            m = re.match(r"/don/(D-\d+)$", self.path)
+            return self.page(f"<p>Đơn {m[1]}</p>") if m else self.page("<table><tr><th>Mã</th></tr>" + "".join(f"<tr><td><a href='/don/D-{i}'>D-{i}</a></td></tr>" for i in range(at, at + 4)) + "</table>"
+                                                                       + (f"<a href='/don?tu=D-{at - 4}'>« Trang trước</a>" if at > 201 else "") + (f"<a href='/don?tu=D-{at + 4}'>Trang sau »</a>" if at < 209 else ""))
+        if self.path.startswith("/goi"):                                     # "Tiếp" ở đây là một thao tác: gọi số tiếp theo
+            return self.page("<table><tr><th>Quầy</th></tr><tr><td>Quầy A-1</td></tr></table><a href='/goi?so=9'>Tiếp</a>")
         self.page("<table><tr><th>Mã</th></tr>" + "".join(f"<tr><td><a href='/phieu/P-{i}'>P-{i}</a></td></tr>" for i in range(101, 107)) + "</table>")
 
     def do_POST(self):
@@ -232,7 +264,7 @@ class BehindV4Test(unittest.TestCase):
         ok, out = self.each(plan)
         self.assertFalse(ok)
         self.assertEqual(sorted(Shop.state), ["P-102", "P-105"])
-        self.assertRegex(out, "STOPPED at item 2: 'Đã lưu kho' is not in the part of the page that changed. 1 items were not sent")
+        self.assertRegex(out, "STOPPED at item 2: the page changed, but 'Đã lưu kho' is not on it. The last answer of the site: 'Đã lưu'. 1 items were not sent")
 
     def test_a_second_form_that_asks_for_confirmation(self):
         plan = [{"page": f"/phieu/P-{i}", "button": "Trả lại", "expect": "Đã trả lại"} for i in (102, 105)]
@@ -241,6 +273,24 @@ class BehindV4Test(unittest.TestCase):
         self.assertIn("the page of the record did not change; the answer page still has buttons ['Xác nhận']", out)
         ok, out = self.each([{**x, "confirm": "Xác nhận"} for x in plan])                  # cùng form đầu được gửi lại, vì lần trước không đổi gì
         self.assertEqual((ok, Shop.state), (True, {"P-102": "Đã trả lại", "P-105": "Đã trả lại"}), out)
+
+    def test_a_list_that_pages_by_cursor(self):
+        w = self.w
+        with contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual([r["Mã"] for r in w.crawl("/don")], [f"D-{i}" for i in range(201, 213)])
+        self.assertEqual((w._next(w.get("/don")).split("/")[-1], w._next(w.get("/don?tu=D-209")), w._next(w.get("/goi"))), ("don?tu=D-205", "", ""))
+        w.config(f"http://127.0.0.1:{self.srv.server_port}/don")
+        t = w.Tour()
+        while says := t.choices():
+            t.open(range(len(says)))
+        text, recs = t.card()
+        self.assertEqual(sorted(r["Mã"] for r in recs if r["Mã"].startswith("D-")), [f"D-{i}" for i in range(201, 213)])
+        self.assertIn('the first one, without its text: {"Mã": "D-201"', text)
+
+    def test_a_dry_plan_sends_nothing(self):
+        plan = [{"page": "/phieu/P-102", "button": "Duyệt", "dry": True}]
+        self.assertEqual((self.each(plan)[0], Shop.state), (True, {}))
+        self.assertEqual((self.each([{**plan[0], "dry": False}])[0], Shop.state), (True, {"P-102": "Đã duyệt"}))
 
     def test_numbers_that_only_look_alike(self):
         """Mã phiên bản trong địa chỉ và con số trong dữ liệu gửi không được nối nhầm lệnh ghi sang bản ghi khác."""

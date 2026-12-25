@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import contextlib
 import hashlib
 import io
 import json
@@ -164,6 +165,7 @@ class Run:
         self.web = False
         self.outcome = "running"
         self.recent: list[str] = []
+        self.made: dict[str, str] = {}                                       # tệp nháp model đã ghi: đường dẫn -> dạng của nó
         self.warned = 0
         self.started, self.stray = 0.0, ""               # lúc bắt đầu vòng lặp; các dòng không phải JSON của helper chạy gần nhất
         self.last_shot = ""                              # ảnh màn hình đưa cho model gần nhất
@@ -215,12 +217,19 @@ class Run:
                 p.unlink(missing_ok=True)
             put = "true"
         cmd = (f"{put}; timeout -k 3 {t} {'' if own or not self.gui else self.locked}bash /tmp/.hx/c{n}.sh > /tmp/w/o{n}.txt 2>&1 < /dev/null; rc=$?; "
-               f"python3 {BOX}/clip.py /tmp/w/o{n}.txt {cap}; [ $rc -eq 124 ] && echo; [ $rc -eq 124 ] && echo '[TIMEOUT after {t}s]'; exit $rc")
+               f"python3 {BOX}/clip.py /tmp/w/o{n}.txt {cap}{'' if own else f' /tmp/.hx/c{n}.sh'}; [ $rc -eq 124 ] && echo; [ $rc -eq 124 ] && echo '[TIMEOUT after {t}s]'; exit $rc")
         try:
             r = await self.env.exec(cmd, cwd="/app", env=ENV, timeout_sec=t + 20)
         except (RuntimeError, OSError, TimeoutError) as e:
             return f"[exec failed: {type(e).__name__} {str(e)[:200]}]"
         out = (r.stdout or "") + (("\n" + r.stderr) if r.stderr and r.stderr.strip() else "")
+        if not own:                                                          # dòng cuối do clip.py thêm: các tệp nháp vừa được ghi và dạng của chúng
+            for m in re.finditer(r"\n?\x1eMADE (\{.*\})\n?", out):
+                with contextlib.suppress(ValueError):
+                    for f, what in json.loads(m[1]).items():
+                        self.made.pop(f, None)
+                        self.made[f] = what
+            out = re.sub(r"\n?\x1eMADE \{.*\}\n?", "", out)
         return out + (f"\n[exit code {r.return_code}]" if r.return_code not in (0, 124) else "")
 
     async def sh_json(self, script: str, timeout: float = 90, cap: int = 60_000_000, own: bool = True) -> list[dict]:
@@ -270,7 +279,7 @@ class Run:
             if not pick:
                 break
             r = await run(f"open {nums(pick)} {nums(blank)}", 60)
-            blank = []
+            blank = [i + 1 for i in range(len(r[-1]["ask"]))] if r else []      # hết vòng thì các mục mới thấy này chưa ai cân nhắc
         r = await run(f"card - {nums(blank)}", 60)
         return (r[-1]["card"], r[-1]["scans"], True) if r else (f"(the survey of {site} could not be printed: {self.stray[-300:]}; explore it yourself)", [], True)
 
@@ -455,6 +464,15 @@ class Run:
                 out.append(x)
             if estimate_tokens(out) < SOFT_CONTEXT:
                 break
+        if self.made and len(out) > 3:                                       # sổ tệp nháp, dựng bằng mã, đi cùng tin nhắn cuối: lệnh cũ đã bị rút gọn nên model hay quên mình ghi gì vào đâu
+            rows = []
+            for f, what in reversed(self.made.items()):
+                if sum(map(len, rows)) > 1300:
+                    break
+                rows.append(f"- {f}: {what}")
+            note = "\n[YOUR FILES so far, listed by the harness:\n" + "\n".join(rows) + "]"
+            c = out[-1]["content"]
+            out[-1] = {**out[-1], "content": (c or "") + note if not isinstance(c, list) else [*c, {"type": "text", "text": note}]}
         return out
 
     @staticmethod

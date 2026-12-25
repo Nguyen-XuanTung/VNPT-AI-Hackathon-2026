@@ -484,7 +484,7 @@ def _ledger(lost=None):
     return [w for w in rows.values() if not w.get("void")]
 
 
-_said = [None]
+_said, _hush = [None], [False]
 
 
 def _log(url, shown, status, msg, **kw):
@@ -524,7 +524,7 @@ def _write(url, data, ctype, shown, again, sig):
         print(f"!! WRITE {'REJECTED' if p.status < 500 else 'OUTCOME UNKNOWN (server error; read the current state before sending it again)'}: HTTP {p.status} {(p.reason if p.status < 400 else '') or _tidy(p.text)[:400]}")
     else:
         kind = (p.status, re.sub(r"\d+", "#", msg))
-        if kind != _said[-1]:                                                    # vòng lặp nhiều lệnh: chỉ in khi câu trả lời đổi dạng
+        if kind != _said[-1] and not _hush[0]:                                                    # vòng lặp nhiều lệnh: chỉ in khi câu trả lời đổi dạng
             _said.append(kind)
             print(f"[write answered HTTP {p.status}: {msg}]".replace("\n", " / "), file=sys.stderr)
     return p
@@ -596,10 +596,11 @@ def _pick_form(p, button, form=None):
     return hit[0]
 
 
-def write_each(plan):
+def write_each(plan, dry=False):
     """Ghi lần lượt từng mục của kế hoạch: mở trang, điền form có nút đã nêu, gửi, bấm nút xác nhận nếu có, mở lại trang, in phần đã đổi. Cả kế hoạch được thử khô trước khi gửi lệnh đầu tiên;
     dừng ngay ở mục đầu tiên không ra kết quả mong đợi, nên một cách hiểu sai chỉ sai một bản ghi."""
-    plan, bad = list(plan), []
+    dry = dry or any(isinstance(it, dict) and it.get("dry") for it in plan)
+    plan, bad = [{k: v for k, v in it.items() if k != "dry"} if isinstance(it, dict) else it for it in plan], []
     lines = lambda p: [l.strip() for l in (json.dumps(p.json, ensure_ascii=False, indent=0) if p.json is not None else p.main).split("\n") if l.strip()]
     try:
         done, idle = map(set, json.load(open(EACH, encoding="utf-8")))           # idle: form đã gửi mà bản ghi không đổi gì, nên gửi lại (kèm bước xác nhận) là an toàn
@@ -631,37 +632,44 @@ def write_each(plan):
         bad.append("the same item stands twice in the plan")
     if bad:
         raise ValueError(f"NOTHING WAS SENT. {len(bad)} of {len(todo)} items do not fit the site:\n" + "\n".join(x[:600] for x in bad[:8]))
+    if dry:
+        print(f"write_each, dry run: all {len(todo)} items fit the forms of their pages; nothing was sent")
+        return True
     out, stop = [], ""
-    for n, it in enumerate(todo, 1):
-        old = lines(get(it["page"], sure=True))
-        if "post" in it:
-            q = post_json(it["post"], it["json"])
-        else:
-            q = submit(_pick_form(get(it["page"], sure=True), it.get("button"), it.get("form")), it.get("set"), it.get("button"), again=first(it) in idle)
-            if it.get("confirm") and q.status < 300:
-                try:
-                    q = submit(_pick_form(q, it["confirm"]), None, it["confirm"])
-                except ValueError as e:
-                    stop = f"the first form was sent, but the answer page has no single button {it['confirm']!r}: {e}"
-        p = get(it["page"], sure=True)
-        new = [l for l in lines(p) if l not in old]
-        if not stop and q.status >= 300:
-            stop = f"HTTP {q.status}"
-        if not stop and p.status == 200 and not new:
-            ask = [b[2] or b[1] for f in q.forms if f.method == "post" for b in f.buttons]
-            idle.add(first(it))
+    _hush[0] = True                                                          # câu trả lời của từng lệnh ghi đã nằm trong dòng của mục đó
+    try:
+        for n, it in enumerate(todo, 1):
+            old = lines(get(it["page"], sure=True))
+            if "post" in it:
+                q = post_json(it["post"], it["json"])
+            else:
+                q = submit(_pick_form(get(it["page"], sure=True), it.get("button"), it.get("form")), it.get("set"), it.get("button"), again=first(it) in idle)
+                if it.get("confirm") and q.status < 300:
+                    try:
+                        q = submit(_pick_form(q, it["confirm"]), None, it["confirm"])
+                    except ValueError as e:
+                        stop = f"the first form was sent, but the answer page has no single button {it['confirm']!r}: {e}"
+            p = get(it["page"], sure=True)
+            new = [l for l in lines(p) if l not in old]
+            if not stop and q.status >= 300:
+                stop = f"HTTP {q.status}"
+            if not stop and p.status == 200 and not new:
+                ask = [b[2] or b[1] for f in q.forms if f.method == "post" for b in f.buttons]
+                idle.add(first(it))
+                keep()
+                stop = "the page of the record did not change" + (f"; the answer page still has buttons {ask[:6]}: perhaps one of them must be named as \"confirm\"" if ask else "")
+            if not stop and it.get("expect") and it["expect"] not in "\n".join(lines(p if p.status == 200 else q)):
+                stop = f"the page changed, but {it['expect']!r} is not on it"
+            print(f"{n}/{len(todo)} {it['page']} {it.get('button') or it.get('post') or ''} {json.dumps(it.get('set') or it.get('json') or {}, ensure_ascii=False)} -> " + (" / ".join(new) if p.status == 200 else f"page now HTTP {p.status}")[:260])
+            if stop:
+                print(f"!! STOPPED at item {n}: {stop}. The last answer of the site: {' / '.join(l for l in lines(q) if l not in old)[:400]!r}. {len(todo) - n} items were not sent. Read the current state of this record before you send anything for it again; then call write_each with the remaining items.")
+                break
+            out.append(it)
+            done.add(keys[n - 1])
+            idle.discard(first(it))
             keep()
-            stop = "the page of the record did not change" + (f"; the answer page still has buttons {ask[:6]}: perhaps one of them must be named as \"confirm\"" if ask else "")
-        if not stop and it.get("expect") and it["expect"] not in "\n".join(new if p.status == 200 else lines(q)):
-            stop = f"{it['expect']!r} is not in the part of the page that changed"
-        print(f"{n}/{len(todo)} {it['page']} {it.get('button') or it.get('post') or ''} {json.dumps(it.get('set') or it.get('json') or {}, ensure_ascii=False)} -> " + (" / ".join(new) if p.status == 200 else f"page now HTTP {p.status}")[:260])
-        if stop:
-            print(f"!! STOPPED at item {n}: {stop}. {len(todo) - n} items were not sent. Read the current state of this record before you send anything for it again; then call write_each with the remaining items.")
-            break
-        out.append(it)
-        done.add(keys[n - 1])
-        idle.discard(first(it))
-        keep()
+    finally:
+        _hush[0] = False
     print(f"write_each: {len(out)} written and seen on their pages, {len(plan) - len(todo)} were already done by an earlier call, {len(todo) - len(out) - bool(stop)} not sent")
     return not stop
 
@@ -708,7 +716,7 @@ def _crawl(path, limit=200, get=get):
     base = urllib.parse.urlsplit(p.url)
     q0 = dict(urllib.parse.parse_qsl(base.query))
     todo, done, rows = [(-1, p.url)], set(), []
-    keys, head, first = set(), None, None
+    keys, head, first, walked = set(), None, None, {p.url}
     pages = {p.url: p}
     while todo and len(done) < limit:
         todo.sort()
@@ -743,6 +751,9 @@ def _crawl(path, limit=200, get=get):
             done |= {int(q0[k])} if q0.get(k, "").isdigit() else {0} if zero else {1} if any(t == str(n) for n, _, _, t in more) else set()
         first = t if first is None else first
         todo += [(n, v) for n, v, *_ in more if n not in done]
+        if not more and not todo and (v := _next(pg)) and v not in walked:     # phân trang theo con trỏ: đi từng trang một
+            walked.add(v)
+            todo.append((max(done) + 1, v))
     return rows
 
 
@@ -856,6 +867,13 @@ def details(rows, path=None, limit=500, soft=None, sure=False):
     return out
 
 
+def _sample(d, cap=700):
+    """Dạng thật của một bản ghi trong SITE, để model viết mã đọc nó mà không phải in thử."""
+    x = {k: v for k, v in d.items() if k not in ("text", "forms", "json", "status")} | {"tables": [t[:1] for t in d.get("tables", [])]} | ({"json": d["json"]} if "json" in d else {})
+    s = json.dumps(x, ensure_ascii=False)
+    return s if len(s) <= cap else s[:cap] + "..."
+
+
 def _brief(p, cap):
     s = re.sub(r"(\n[^\n]*\|[^\n]*){7,}", lambda m: "\n".join(m[0].split("\n")[:5]) + f"\n... ({m[0].count(chr(10)) - 4} more rows)", p.text)
     return s if len(s) <= cap + 250 else s[:cap] + " ...[cut]... " + s[-200:]          # cuối trang hay có tổng số và phân trang
@@ -897,6 +915,22 @@ def _acts(u):
 
 
 PAGED = re.compile(rf"[?&]{PAGE_KEY}=(\d+)", re.I)
+NEXT = re.compile(r"\W*(?:(?:xem )?(?:trang )?(?:sau|tiếp|kế)(?: tiếp| theo)?|(?:xem|tải) thêm|next(?: page)?|older|more)?\W*", re.I)
+CURSOR = r"cursor|after|from|since|start|offset|marker|token|next|tu|sau|tiep|bat_?dau"
+
+
+def _next(p):
+    """Link "Trang sau" của một danh sách phân trang theo con trỏ (?tu=TK-313): cùng đường dẫn, chỉ khác một tham số, nhãn là chữ hay dấu "tiếp", và giá trị giống mã trong bảng hoặc tham số mang tên con trỏ. "" nếu không có."""
+    base, codes = urllib.parse.urlsplit(p.url), {re.sub(r"\d+", "#", str(v)) for t in p.tables for r in t for k, v in r.items() if k != "_href" and re.search(r"\d", str(v)) and re.search(r"[^\W\d]", str(v))}
+    q0 = dict(urllib.parse.parse_qsl(base.query))
+    for text, h in p.links if codes or p.tables else ():
+        u = urllib.parse.urldefrag(_join(p.url, h))[0]
+        x, q = urllib.parse.urlsplit(u), dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(u).query))
+        diff = [k for k in q if q[k] != q0.get(k)]
+        if ((x.netloc, x.path) == (base.netloc, base.path) and len(diff) == 1 and not _acts(u) and NEXT.fullmatch(text.strip()) and re.search(r"[^\W_]|[›»>→]", text)
+                and (re.fullmatch(CURSOR, diff[0], re.I) or re.sub(r"\d+", "#", q[diff[0]]) in codes) and not re.search(r"trước|prev|«|‹|<|←", text, re.I)):
+            return u
+    return ""
 
 
 class Tour:
@@ -978,11 +1012,11 @@ class Tour:
                 x = re.sub(r"\[[^\]]*\]\([^)]*\)", "", body[body.rfind("\n", 0, max(i, 0)) + 1:max(i, 0)])
                 x = re.sub(r"\s+", " ", x[:x.rfind("[")] if "[" in x else x).strip(" |·•-")[-70:].strip()
                 return f' (after the words "{x}")' if len(x) > 2 else ""
-            mine, names, alike = {_join(q.url, r["_href"]) for t in q.tables for r in t if "_href" in r}, {}, {}
+            mine, names, alike, after = {_join(q.url, r["_href"]) for t in q.tables for r in t if "_href" in r}, {}, {}, _next(q)
             for text, h in q.links:
                 v = one(urllib.parse.urldefrag(_join(q.url, h))[0])
                 names.setdefault(v, text)
-                if urllib.parse.urlsplit(v).netloc == host and v not in have | self.asked and v not in mine and self.may(v) and not PAGED.search(v) and not re.search(r"[?&](?:sort|sap_xep)=", v):
+                if urllib.parse.urlsplit(v).netloc == host and v not in have | self.asked and v not in mine and v != after and self.may(v) and not PAGED.search(v) and not re.search(r"[?&](?:sort|sap_xep)=", v):
                     alike.setdefault(re.sub(r"\d+", "#", v), {}).setdefault(v, (text, near(h)))
             for g in alike.values():
                 if len(g) <= 3:
@@ -993,13 +1027,13 @@ class Tour:
                     n, ls = len(part["urls"]), part.pop("listed")
                     self.add(f"{u} {part['urls'][0]}", f"the {n} {part['what']} linked from {short(u)}{g[part['urls'][0]][1]}{ls}", rows=[{"link": g[v][0], "_href": v} for v in part["urls"]], page=u, **part)
             if rows:
-                more = max([int(m[1]) for _, h in q.links if (m := PAGED.search(h))] or [1])
+                more = max([int(m[1]) for _, h in q.links if (m := PAGED.search(h))] or [2 if after else 1])
                 at = {}
                 for r in rows:
                     at.setdefault(one(_join(q.url, r["_href"])), r)
                 for part in self._parts({v: names.get(v, "") for v in at}, short):
                     n, ls = len(part["urls"]), part.pop("listed")
-                    self.add(f"{u} rows {part['urls'][0]}", f"the row links of the table on {short(u)}{f' and those of the same kind on its other pages, about {more} in all' if more > 1 else ''}, {n} {part['what']} on this page{ls}", rows=[at[v] for v in part["urls"]], page=u, more=more, **part)
+                    self.add(f"{u} rows {part['urls'][0]}", f"the row links of the table on {short(u)}{f' and those of the same kind on its other pages, {f"{more} or more" if after else f"about {more}"} in all' if more > 1 else ''}, {n} {part['what']} on this page{ls}", rows=[at[v] for v in part["urls"]], page=u, more=more, **part)
 
     @staticmethod
     def _parts(g, short):
@@ -1076,7 +1110,7 @@ class Tour:
             names, at, up = {}, lambda h: urllib.parse.urldefrag(_join(u, h))[0], lambda v: _kind("", v)[0].rsplit("/", 1)[0]
             whole_list = self._all(u, names) or []
             if len(whole_list) < (more - 1) * len(rows):
-                self.notes.append(f"{u}: only {len(whole_list)} rows could be collected although it has about {more} pages; use get() on its page links to read the others")
+                self.notes.append(f"{u}: only {len(whole_list)} rows could be collected although it has {more} or more pages; use get() on its page links to read the others")
             rest = [r for r in whole_list if "_href" in r and self.may(r["_href"])]
             shape = {up(v) for v in o["urls"]}                               # tên riêng trong địa chỉ thì mỗi địa chỉ một dạng: so theo thư mục chứa nó
             alike = [_kind(names.get(at(r["_href"]), ""), at(r["_href"])) for r in rest]
@@ -1124,7 +1158,7 @@ class Tour:
         if self.recs:
             json.dump(self.recs + self.rest, open(SITE, "w", encoding="utf-8"), ensure_ascii=False)
             text += (f"\n\nDETAIL {'RECORDS ALREADY FETCHED' if self.spa else 'PAGES ALREADY OPENED'} ({len(self.recs) + len(self.rest)}; saved in {SITE} as a list of dicts with path, list, "
-                     + ("full record under 'json'" if self.spa else "fields, tables, text, files") + "):\n" + "\n".join(_show(self.recs, detail_cap)))
+                     + ("full record under 'json'" if self.spa else "fields, tables, text, files") + f"; the first one, without its text: {_sample(self.recs[0])}):\n" + "\n".join(_show(self.recs, detail_cap)))
         left = [k for k in self.said if k not in self.took]
         for shut, head in ((True, "NOT OPENED BY THIS SURVEY, because each may be an operation and not a page to read. Opening one with get() or curl may itself carry the operation out; there is no way to look first. "
                                   "Open one only if the task asks for that operation, or needs something that only that page can show"),

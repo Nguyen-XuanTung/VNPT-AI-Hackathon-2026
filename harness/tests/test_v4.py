@@ -87,6 +87,34 @@ class ModeTest(Base):
         self.assertEqual(set(drivers(self.gw)), {"pro"})                     # không phải màn hình: V Pro lái hết
 
 
+class NotesByCodeTest(Base):
+    """Những điều mã ghi hộ để model khỏi tốn bước hỏi lại."""
+
+    def test_files_the_model_wrote_are_listed_once_in_the_last_message(self):
+        made = iter(['{"/tmp/w/a.json": "list of 3"}', '{"/tmp/w/b.py": "9 lines"}', '{"/tmp/w/a.json": "list of 4"}', None])
+
+        def run(s):
+            x = next(made, None)
+            return "xong" + (f"\n\x1eMADE {x}" if x else ""), 0
+        r = self.run_one([reply("", [bash(f"python3 {i}.py")]) for i in range(4)] + [reply("", [FINISH])], Box(bash=run))
+        self.assertIsNone(r.err)
+        last = [b["messages"][-1]["content"] for b in self.gw.bodies if b.get("tools")]
+        self.assertNotIn("YOUR FILES", last[0])
+        self.assertIn("- /tmp/w/a.json: list of 3]", last[1])
+        self.assertTrue(last[4].endswith("- /tmp/w/a.json: list of 4\n- /tmp/w/b.py: 9 lines]"), last[4][-200:])
+        self.assertNotIn("MADE", json.dumps(self.gw.bodies) + r.raw)
+        self.assertEqual(json.dumps(self.gw.bodies[4]["messages"]).count("YOUR FILES"), 1)
+
+    def test_links_first_seen_in_the_last_round_are_not_called_judged(self):
+        box, sent = Box(card={"card": "x", "scans": [], "gui": "", "site": "http://x/"}), []
+        box.pages = lambda w: sent.append(w) or json.dumps({"card": "TRANG", "scans": []} if w[0] == "card" else {"ask": ["a", "b"]})
+        self.assertIsNone(self.run_one([reply('{"open":[1]}')] * 3 + [reply("", [FINISH])], box).err)
+        self.assertEqual([w for w in sent if w[0] != "start"], [["open", "1", "-"]] * 3 + [["card", "-", "1,2"]])
+        sent.clear()
+        self.assertIsNone(self.run_one([reply('{"open":[1]}'), reply('{"open":[]}'), reply("", [FINISH])], box, name="t2").err)
+        self.assertEqual(sent[-1], ["card", "-", "-"])                       # đã được cân nhắc và để đóng
+
+
 class ScreenTest(Base):
     def test_commands_of_the_model_run_caged_and_the_harness_does_not(self):
         for card in (SCREEN, X11):
