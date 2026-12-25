@@ -47,7 +47,7 @@ Mã đăng nhập sẵn, đi hết các trang của một danh sách (đánh s�
 
 ## Lỗi của gateway và cấu hình
 
-Trước khi đồng hồ của nhiệm vụ chạy, `setup()` chờ tới khi nối được gateway (tối đa 75 giây).
+Trước khi đồng hồ của nhiệm vụ chạy, `setup()` chờ tới khi nối được gateway: tối đa 75 giây, ở cấu hình `public` là 200 giây vì mạng của máy đội có lúc mất vài phút.
 
 Vòng Private không chạy lại lượt hỏng vì gateway, nên sau khi đã có ít nhất một lời gọi thành công thì không lỗi gateway nào làm lượt kết thúc bằng ngoại lệ. Harness gửi lại tới hết giờ; gặp 429 thì chờ sang phút đồng hồ kế tiếp. Hết giờ thì lượt dừng bình thường với trạng thái đang có, `outcome` ghi rõ lý do. Lỗi trong chính harness khi đã có việc làm xong cũng vậy: `outcome` là `crashed:<loại lỗi>`, vết lỗi nằm trong trajectory. Khóa hay quyền bị từ chối ngay lời gọi đầu, hoặc không xác định được tên V Pro, thì dừng ngay.
 
@@ -74,7 +74,7 @@ Tham số khác của lớp agent (`--ak tên=giá_trị`): `think` (mặc đị
 
 ```bash
 cd harness && for t in test_llm test_agent test_verdict test_v3 test_v4; do python -m unittest tests.$t; done
-for t in WebTest ToolsTest SiteV3Test ProbeV3Test X11V3Test CageV4Test PrivateV4Test BehindV4Test MadeV4Test; do docker run --rm --network none -v "$PWD:/h:ro" <image env-base trong IMAGES.txt> bash /h/tests/box_test.sh $t; done
+for t in WebTest ToolsTest SiteV3Test ProbeV3Test X11V3Test CageV4Test PrivateV4Test BehindV4Test MadeV4Test DeskV4Test DialogV4Test; do docker run --rm --network none -v "$PWD:/h:ro" <image env-base trong IMAGES.txt> bash /h/tests/box_test.sh $t; done
 ```
 
 `tests/synth/make.py` và `tests/synth/scenes.py` sinh 10 đề tổng hợp tự viết kèm bộ chấm. Chạy thử bằng `track2 run -p <thư mục đề>`.
