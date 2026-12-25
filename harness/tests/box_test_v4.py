@@ -457,6 +457,15 @@ class Desk(BaseHTTPRequestHandler):
                 self.called.append(self.path)
             k = 114 + len(self.called)
             return self.page(table(k, 5, "ve", "A") + f"<a href='/quay?goi=A-{k}'>Tiếp</a>")
+        if self.path == "/j/7":
+            b = json.dumps({"status": "Đã duyệt", "allowed": []} if "7" in self.state else {"status": "Chờ duyệt", "allowed": ["Đã duyệt"]}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(b)))
+            self.end_headers()
+            return self.wfile.write(b)
+        if self.path == "/p/9" and "9" in self.state:                        # ghi xong thì form cùng danh sách lựa chọn biến mất
+            return self.page(f"<p>Trạng thái: {self.state['9']}</p>")
         if m := re.match(r"/p/(\d)$", self.path):
             return self.page(f"<p>Trạng thái: {self.state.get(m[1], 'Chờ duyệt')}</p><form method=post action='/p/{m[1]}/x'><select name=tt><option>Chờ duyệt</option><option>Đã duyệt</option></select><button>Lưu</button></form>")
         self.page("<a href='/ds'>Danh sách phiếu</a><a href='/quay'>Quầy tiếp dân</a>")
@@ -464,8 +473,25 @@ class Desk(BaseHTTPRequestHandler):
     def do_POST(self):
         self.rfile.read(int(self.headers["Content-Length"]))
         self.posts.append(self.path)
-        self.state[self.path.split("/")[2]] = "Đã duyệt" if self.path.startswith("/p/9") else "Chờ duyệt cấp 2"
+        self.state[self.path.split("/")[2]] = "Đã duyệt" if self.path.startswith(("/p/9", "/p/8")) else "Chờ duyệt cấp 2"
         self.page("Đã ghi nhận")
+
+
+class SmallV4Test(unittest.TestCase):
+    def test_a_turned_photo_is_cropped_the_way_it_is_seen(self):
+        import pages
+        sp.run(["convert", "-size", "400x200", "xc:white", "-orient", "RightTop", "/tmp/w/xoay.tiff"], check=True)
+        r = pages.draw(("/tmp/w/xoay.tiff", None, [0, 0, 1000, 500], None))
+        self.assertAlmostEqual(r["w"] / r["h"], 1.0, delta=0.02)             # nhìn thấy 200x400, nửa trên là 200x200
+
+    def test_a_list_that_shows_late_is_not_clicked_shut(self):
+        import gui
+        for seen, clicks in (((2, 1, 1, 2), 1), ((2, 1, 1, 1, 1, 1, 1, 1, 2), 2), ((1, -1, -1, 2), 1), ((1, 2), 1)):
+            b = mock.Mock(**{"name": "x11"})
+            b.name, b.windows = "x11", mock.Mock(side_effect=[*seen, *[seen[-1]] * 9])
+            with mock.patch.object(gui.time, "sleep"):
+                gui.unfold(b, (300, 250), (300, 100) if seen[0] == 2 else None, 1280, 800)
+            self.assertEqual(b.click.call_count, clicks, seen)
 
 
 class DeskV4Test(unittest.TestCase):
@@ -500,8 +526,14 @@ class DeskV4Test(unittest.TestCase):
 
     def test_a_plan_given_as_a_generator(self):
         with contextlib.redirect_stdout(io.StringIO()):
-            self.assertTrue(self.w.write_each(x for x in self.plan(9)))
+            self.assertTrue(self.w.write_each(x for x in self.plan(8)))
         self.assertEqual(len(Desk.posts), 1)
+
+    def test_the_options_that_leave_with_the_form_are_not_missed(self):
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            self.assertTrue(self.w.write_each([*self.plan(9), {"page": "/j/7", "post": "/j/7", "json": {"x": 1}, "expect": "Đã duyệt"}]), out.getvalue())
+        self.assertEqual(len(Desk.posts), 2)
 
     def test_next_customer_is_not_a_next_page(self):
         with contextlib.redirect_stderr(io.StringIO()):

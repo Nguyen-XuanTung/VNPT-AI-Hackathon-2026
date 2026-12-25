@@ -106,6 +106,7 @@ class HarnessAgent(BaseAgent):
 
     async def setup(self, environment) -> None:
         """Chép các helper dùng chung vào container."""
+        began = time.monotonic()
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             for p in sorted((Path(__file__).parent / "box").iterdir()):
@@ -125,7 +126,7 @@ class HarnessAgent(BaseAgent):
             tmp.unlink(missing_ok=True)
         with contextlib.suppress(Exception):                                 # chỉ là đề phòng: không kiểm tra được thì cứ bắt đầu
             home = gate().profile == "public"                                # máy của đội, mạng có lúc mất vài phút: chờ lâu hơn và đòi đường thật thông (Harbor cho setup 360 giây)
-            self.waited = await reach(str(self.model_connection.resolved_base_url), *((200.0, 6, 0.8) if home else ()))
+            self.waited = await reach(str(self.model_connection.resolved_base_url), *((max(20.0, min(200.0, 300.0 - (time.monotonic() - began))), 6, 0.8) if home else ()))
 
     async def run(self, instruction: str, environment, context) -> None:
         run = Run(self, instruction, environment, context)
@@ -364,7 +365,7 @@ class Run:
             cut = max(min(95, max(READ_CUT, 15 + 5 * len(batch))), patience(530 * len(batch), READ_CUT, 95, kind_of(model))) if READ_CUT > 1 else READ_CUT      # đo V1: lô 10 trang ra 5.300 token trong 27 giây
             try:                                                                 # treo thì đổi model ngay, kể cả trang lẻ: ba model, mỗi model một lần
                 r = await self.llm.chat(model, msgs, deadline=deadline, max_tokens=14_000, temperature=0.1, role="reader", attempts=3,
-                                        hang_cuts=(cut, 60, 95), timeout_tries=1)
+                                        hang_cuts=(cut, max(cut, 60), 95), timeout_tries=1, hung=depth if hung else 0)
             except ContextOverflow:
                 r = None
             except (OutOfTime, BudgetStop, EmptyReply, openai.APIError) as e:
@@ -378,7 +379,7 @@ class Run:
                 self.traj.response(r, role="reader", think="off")
                 for m in re.finditer(r"^=== ?\[?(\d+)\]?[^\n]*\n(.*?)(?=^=== ?\[?\d+\]?|\Z)", (r.choices[0].message.content or "") + "\n", re.S | re.M):
                     if 1 <= int(m[1]) <= len(batch) and m[2].strip():
-                        got.setdefault(batch[int(m[1]) - 1]["label"], re.sub(r"<handwritten: ?signature>", "<signature>", m[2].strip()))      # người đọc hay ghi hai kiểu: script tìm một kiểu sẽ sót kiểu kia
+                        got.setdefault(batch[int(m[1]) - 1]["label"], re.sub(r"(?:<signature>[ \t]*)?<handwritten: ?signature>", "<signature>", m[2].strip()))      # người đọc hay ghi hai kiểu: script tìm một kiểu sẽ sót kiểu kia
                 if r.choices[0].finish_reason == "length" and len(got) > 1:      # trang cuối bị cắt giữa chừng: đọc lại
                     got.popitem()
             if sure:                                                             # bản đọc lại chỉ thay bản cũ khi nó rõ hơn

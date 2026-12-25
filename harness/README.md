@@ -74,7 +74,7 @@ Tham số khác của lớp agent (`--ak tên=giá_trị`): `think` (mặc đị
 
 ```bash
 cd harness && for t in test_llm test_agent test_verdict test_v3 test_v4; do python -m unittest tests.$t; done
-for t in WebTest ToolsTest SiteV3Test ProbeV3Test X11V3Test CageV4Test PrivateV4Test BehindV4Test MadeV4Test DeskV4Test DialogV4Test; do docker run --rm --network none -v "$PWD:/h:ro" <image env-base trong IMAGES.txt> bash /h/tests/box_test.sh $t; done
+for t in WebTest ToolsTest SiteV3Test ProbeV3Test X11V3Test CageV4Test PrivateV4Test BehindV4Test MadeV4Test DeskV4Test SmallV4Test DialogV4Test; do docker run --rm --network none -v "$PWD:/h:ro" <image env-base trong IMAGES.txt> bash /h/tests/box_test.sh $t; done
 ```
 
 `tests/synth/make.py` và `tests/synth/scenes.py` sinh 10 đề tổng hợp tự viết kèm bộ chấm. Chạy thử bằng `track2 run -p <thư mục đề>`.

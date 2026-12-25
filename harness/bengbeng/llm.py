@@ -424,7 +424,7 @@ class LLM:
         raise e
 
     async def chat(self, model: str, messages: list, *, deadline: float, tools: list | None = None, think: str = "off", max_tokens: int = 4096, temperature: float | None = None,
-                   tool_choice: str | None = None, role: str = "main", attempts: int | None = None, hang_cuts: tuple = (70.0, 110.0), timeout_tries: int | None = None, least: float = 5.0):
+                   tool_choice: str | None = None, role: str = "main", attempts: int | None = None, hang_cuts: tuple = (70.0, 110.0), timeout_tries: int | None = None, least: float = 5.0, hung: int = 0):
         """`hang_cuts`: số giây chờ trọn câu trả lời ở lần gửi thứ nhất, thứ hai... tính theo số lần đã treo, dùng khi chưa biết luồng có thật; hết danh sách thì dùng số cuối.
         `attempts`, `timeout_tries` giới hạn lỗi và treo, không giới hạn số lần bị 429: hạn mức đặt lại mỗi phút nên cứ chờ tới khi hết giờ của lượt.
         `least`: số giây ít nhất phải còn sau khi được gửi; không còn đủ thì thôi ngay (OutOfTime), khỏi tốn token cho một câu trả lời không kịp nhận."""
@@ -438,7 +438,8 @@ class LLM:
         if tools:
             body["tools"], body["tool_choice"] = tools, tool_choice or "auto"
         g, bud, guess = gate(), budget(), estimate_tokens(messages, tools)
-        refused = other = attempt = hangs = 0
+        refused = other = attempt = 0
+        hangs = hung                                                         # việc này đã treo mấy lần ở lời gọi trước (model khác): chờ lâu hơn, đừng cắt mãi ở mốc đầu
         while True:
             attempt += 1
             asked = time.monotonic()
@@ -457,16 +458,17 @@ class LLM:
                 u = r.usage
                 sure, unsure = (u.prompt_tokens + u.completion_tokens, 0) if u else (0, guess)
             except asyncio.CancelledError:                                   # Harbor ngắt lượt khi đang chờ: request đã gửi, coi như đã tốn
+                unsure += row.get("chunks") or 0
                 self.on_call(row | {"status": None, "error": "Cancelled", "sec": round(time.monotonic() - t0, 2), "unverified_tokens": unsure})
                 raise
             except Exception as e:
                 what, code = self._what(e)
                 wrong = e
-                unsure = 0 if what in ("refused", "context") else guess      # 429, 5xx, treo: gateway không nói có trừ quota không
+                unsure = 0 if what in ("refused", "context") else guess + (row.get("chunks") or 0)      # 429, 5xx, treo: gateway không nói có trừ quota không; mỗi mẩu đã nhận là ít nhất một token
                 row |= {"status": code, "error": f"{type(e).__name__}: {e}".replace(self.secret, "***")[:300], "sec": round(time.monotonic() - t0, 2), "unverified_tokens": unsure}
             finally:
                 bud.settle(ticket, sure, unsure)
-                g.release(seat, u.prompt_tokens if u else 0, u.completion_tokens if u else 0, refused=wrong is not None and what in ("429", "refused", "context"))
+                g.release(seat, u.prompt_tokens if u else 0, u.completion_tokens if u else row.get("chunks") or 0, refused=wrong is not None and what in ("429", "refused", "context"))
             if wrong is None:
                 self.good, self.last = self.good + 1, None
                 g.ok(kind)

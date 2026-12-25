@@ -203,11 +203,11 @@ class ScreenTest(Base):
 class SetupTest(unittest.TestCase):
     def test_a_home_line_is_given_more_time_before_the_clock_starts(self):
         """Khối này nuốt mọi lỗi, nên phải thấy tận mắt là nó có chạy."""
-        for profile, want in (("public", (200.0, 6, 0.8)), ("private", ())):
+        for profile, want in (("public", (200, 6, 0.8)), ("private", ())):
             asked = []
 
             async def reach(url, *a):
-                asked.append((url, a))
+                asked.append((url, tuple(map(lambda v: v if v < 1 else round(v), a))))
                 return 1.5
             with tempfile.TemporaryDirectory() as t, mock.patch.object(agent, "reach", reach), mock.patch.object(agent, "gate", lambda: mock.Mock(profile=profile)), \
                     mock.patch.object(agent.HarnessAgent, "model_connection", mock.Mock(resolved_base_url="https://gw.vn/v1"), create=True):
@@ -250,22 +250,22 @@ class ReaderTest(Base):
         self.assertEqual((r.err, seen), (None, [("flash", 4), ("swift", 4)]))
         self.assertIn("rõ 3", r.raw)
 
-    def test_a_single_page_moves_on_to_another_model_too(self):
-        seen = []
+    def test_a_single_page_moves_on_to_another_model_with_more_patience_each_time(self):
+        seen, real = [], llm.LLM._once
 
-        def f(body):
-            if body.get("tools"):
-                return reply("", [FINISH])
-            seen.append(body["model"].split("-")[-1])
-            time.sleep(0 if body["model"].endswith("pro") else 7)
-            return reply("=== [1]\nrõ")
-        with mock.patch.object(agent, "READ_CUT", 0.5):
-            r = self.run_one([f], Box(card={"card": "x", "scans": ["/app/files/1.png"], "gui": "", "site": ""}))
-        self.assertEqual((r.err, seen), (None, ["flash", "swift", "pro"]))
+        async def once(s, body, kind, cut, hangs, *a):
+            if isinstance(body["messages"][1]["content"], list):             # chỉ lời gọi đọc ảnh, không tính người soát
+                seen.append((kind, hangs))
+                if kind != "pro":
+                    raise asyncio.TimeoutError()
+            return await real(s, body, kind, cut, hangs, *a)
+        with mock.patch.object(llm.LLM, "_once", once):
+            r = self.run_one([lambda body: reply("", [FINISH]) if body.get("tools") else reply("=== [1]\nrõ")], Box(card={"card": "x", "scans": ["/app/files/1.png"], "gui": "", "site": ""}))
+        self.assertEqual((r.err, seen), (None, [("flash", 0), ("swift", 1), ("pro", 2)]))
         self.assertIn("rõ", r.raw)
 
     def test_signatures_are_always_written_one_way(self):
-        f = lambda body: reply("", [FINISH]) if body.get("tools") else reply("=== [1]\nThủ kho <handwritten: signature> Lan | KCS <no signature> Trí | ghi tay <handwritten: 85>")
+        f = lambda body: reply("", [FINISH]) if body.get("tools") else reply("=== [1]\nThủ kho <signature> <handwritten: signature> Lan | KCS <no signature> Trí | ghi tay <handwritten: 85>")
         r = self.run_one([f], Box(card={"card": "x", "scans": ["/app/files/1.png"], "gui": "", "site": ""}))
         self.assertIn("Thủ kho <signature> Lan | KCS <no signature> Trí | ghi tay <handwritten: 85>", next(s["message"] for s in r.traj["steps"] if "TASK" in s["message"]))
 

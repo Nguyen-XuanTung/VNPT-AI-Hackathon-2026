@@ -74,7 +74,7 @@ def draw(job):
             src = f"{t}/{f[0]}"
         ops = []
         if crop:
-            w, h = map(int, run("identify", "-format", "%w %h ", src + "[0]").stdout.split()[:2])
+            w, h = map(int, run("convert", src + "[0]", "-auto-orient", "-format", "%w %h ", "info:").stdout.split()[:2])
             x0, y0, x1, y1 = [max(0, min(1000, float(v))) for v in crop]
             cw, ch = max(8, int((x1 - x0) * w / 1000)), max(8, int((y1 - y0) * h / 1000))
             ops += ["-crop", f"{cw}x{ch}+{int(x0 * w / 1000)}+{int(y0 * h / 1000)}", "+repage"]

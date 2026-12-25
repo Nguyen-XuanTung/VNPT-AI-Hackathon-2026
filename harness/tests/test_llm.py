@@ -484,6 +484,12 @@ class StreamTest(unittest.TestCase):
             self.assertGreater(self.rows[0]["unverified_tokens"], 0)
             self.gw.close()
 
+    def test_what_was_received_before_a_cut_is_counted(self):
+        self.call([self.two(stop=8), reply("lần hai")])
+        self.assertEqual(self.rows[0]["unverified_tokens"], self.rows[0]["est"] + self.rows[0]["chunks"])
+        self.assertGreater(self.rows[0]["chunks"], 0)
+        self.assertEqual(sum(llm.gate().used.values()), self.rows[0]["unverified_tokens"] + 110)
+
     def test_usage_lost_at_the_end_keeps_the_reply_and_marks_the_tokens(self):
         r = self.call([self.two(stop=len(chunks(self.two())) - 1)])
         self.assertEqual(len(self.gw.bodies), 2 if self.rows[0]["status"] is None else 1)

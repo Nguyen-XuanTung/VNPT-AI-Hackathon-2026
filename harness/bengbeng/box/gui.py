@@ -38,7 +38,7 @@ class X11:
     def windows(self):
         """Số cửa sổ đang hiện ngay dưới gốc. Danh sách thả xuống của các bộ giao diện thông dụng là một cửa sổ riêng."""
         r = sp.run(["xdotool", "search", "--onlyvisible", "--maxdepth", "1", "--any", "--name", "--class", ".*"], capture_output=True, timeout=10)
-        return len(set(r.stdout.split()))
+        return len(set(r.stdout.split())) if r.stdout else -1                # đo hỏng: không phải "không có cửa sổ nào"
 
     def drag(self, x, y, x2, y2):
         self.x("mousemove", x, y, "mousedown", 1)
@@ -253,7 +253,7 @@ def unfold(b, spot, opened, W, H):
         time.sleep(0.35)
         m = b.windows()
         for _ in range(6):
-            if b.name == "http" or m > n or m < n and opened:
+            if b.name == "http" or m > n >= 0:
                 break
             time.sleep(0.2)
             m = b.windows()

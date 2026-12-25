@@ -609,6 +609,7 @@ def write_each(plan, dry=False):
         done, idle = set(), set()
     key = lambda it: json.dumps(it, sort_keys=True, ensure_ascii=False, default=str)
     first = lambda it: key({k: it.get(k) for k in ("page", "button", "set", "form")})
+    offers = lambda s: re.sub(r'(?m)^"[^"]*",?$', "", re.sub(r" of [^{}]*\}", "}", s))      # bỏ các lựa chọn còn đang chào mời (danh sách của form, mảng JSON): ghi xong chúng có thể biến mất cùng form
 
     def keep():
         with open(EACH, "w", encoding="utf-8") as f:
@@ -660,8 +661,9 @@ def write_each(plan, dry=False):
                 keep()
                 stop = "the page of the record did not change" + (f"; the answer page still has buttons {ask[:6]}: perhaps one of them must be named as \"confirm\"" if ask else "")
             if not stop and it.get("expect"):                                # chữ có sẵn từ trước (một lựa chọn trong danh sách, một dòng lịch sử) không chứng minh gì: phải có thêm một chỗ
-                now, was = "\n".join(lines(p if p.status == 200 else q)).count(it["expect"]), "\n".join(old).count(it["expect"]) if p.status == 200 else 0
-                if now <= was:
+                a, b = "\n".join(lines(p if p.status == 200 else q)), "\n".join(old) if p.status == 200 else ""
+                now, was = a.count(it["expect"]), b.count(it["expect"])
+                if now <= was and offers(a).count(it["expect"]) <= offers(b).count(it["expect"]):
                     stop = f"the page changed, but {it['expect']!r} is " + ("not on it" if not now else "there no more often than before the write, so it does not show that the write did what you want")
             print(f"{n}/{len(todo)} {it['page']} {it.get('button') or it.get('post') or ''} {json.dumps(it.get('set') or it.get('json') or {}, ensure_ascii=False)} -> " + (" / ".join(new) if p.status == 200 else f"page now HTTP {p.status}")[:260])
             if stop:
@@ -1091,7 +1093,10 @@ class Tour:
                 if items and isinstance(items, list) and isinstance(items[0], dict):
                     total = next((v for k, v in j.items() if re.search(r"total|count", k, re.I) and isinstance(v, int)), None)
                     if any(k.lower().startswith("next") and j[k] for k in j) and (total or 9999) <= MID:
-                        items = self._all(o["url"])[0] or items
+                        more, ended = self._all(o["url"])
+                        items = more or items
+                        if not ended:
+                            self.notes.append(f"{o['url']}: the list goes on after the {len(items)} items seen here")
                     self.items[o["url"]] = items
             elif len(self.pages) >= PAGES:
                 self.full.append(o["url"])
