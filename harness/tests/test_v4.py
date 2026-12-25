@@ -83,6 +83,11 @@ class ModeTest(Base):
         box.screen = screen
         self.run_one([look, look, look, plan, act, act, reply("", [FINISH])], box, mode="e")
         self.assertEqual(drivers(self.gw), ["pro"] * 4 + ["swift"] * 3)
+        same = iter([1, 3, 4, 2])                                              # lần bấm thứ hai của model phụ không đổi gì: V Pro trở lại ngay
+        box = Box(card=SCREEN)
+        box.screen = lambda _: "\n".join([json.dumps({"log": "the screen did not change after these actions"})] * ((k := next(same, 9)) == 2) + [json.dumps({"shot": "final", "w": 1280, "h": 720, "b64": f"QUI{k:04d}"})])
+        self.run_one([plan, act, act, act, reply("", [FINISH])], box, name="t3", mode="e")
+        self.assertEqual(drivers(self.gw), ["pro", "pro", "swift", "pro", "pro"])
         self.run_one(self.steps(5), name="t2", mode="e")
         self.assertEqual(set(drivers(self.gw)), {"pro"})                     # không phải màn hình: V Pro lái hết
 

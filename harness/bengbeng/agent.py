@@ -655,6 +655,7 @@ class Run:
                 bad = "" if c["name"] == "finish" and not c["lost"] else self.went_wrong(c["name"], content, str(c["args"].get("command") or ""))
                 failed, broke, hard = failed or bool(bad), broke or (c["name"] if bad == "hard" else ""), hard or bad == "hard" or "has now been made three times" in str(content)[-400:]
                 hard = hard or c["name"] == "finish" and not end and ("examiner" in str(content) or "Problems found" in str(content))
+                hard = hard or helper and c["name"] == "gui" and any(re.search("screen did not change|screen is identical", p.get("text", "")) for p in content if isinstance(content, list))      # model phụ hay bấm lại đúng chỗ sai: đo thấy 17 trên 30 lần không đổi gì
                 if c is calls[-1]:
                     content = self.tag(content)
                 self.messages.append({"role": "tool", "tool_call_id": c["id"], "content": content, "_step": self.step, "_file": file})
