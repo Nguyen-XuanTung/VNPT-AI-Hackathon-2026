@@ -1,54 +1,42 @@
-# Image vòng 2 của đội BengBeng
+# bengbeng 4.0.0: gói vòng 2, Track 2 (The Builder)
 
-Image chứa Python 3.13, Harbor 0.27.0, Docker CLI và harness `bengbeng`. Không chứa kit, bộ đề, khóa API hay log của BTC.
+Harness cho Harbor 0.27.0. Lớp agent: `bengbeng.agent:HarnessAgent` (xem `submission.json`).
 
-## Nạp và tự kiểm tra (không cần mạng, không cần khóa)
+| Tệp | Nội dung |
+|---|---|
+| `submission.json` | Đường dẫn import của lớp agent |
+| `bengbeng/` | Mã harness, trùng từng byte với `/harness/bengbeng` trong image |
+| `Dockerfile`, `requirements.txt` | Cách dựng image; mọi thư viện được ghim phiên bản |
+| `bao_cao_ky_thuat.pdf` | Báo cáo kỹ thuật |
 
-```bash
-docker load -i bengbeng-track2-3.0.0.tar.gz
-docker run --rm --network none bengbeng-track2:3.0.0 selftest
-```
+## Dựng và tự kiểm
 
-`selftest` in phiên bản rồi chạy bộ kiểm thử với gateway giả. Kết thúc bằng `OK` là đạt.
-
-## Chạy với kit
-
-Harbor trong image điều khiển Docker của máy chạy, và Docker của máy đó phải thấy được đường dẫn của kit. Vì vậy gắn kit vào **đúng đường dẫn tuyệt đối mà nó có trên máy**:
+Trên Windows, chạy trong terminal WSL (Ubuntu), tại thư mục chứa tệp này:
 
 ```bash
-KIT=/duong/dan/tuyet/doi/kit      # thư mục có track2/, tasks/, track2.json và .env.team
-docker run --rm -it \
-  -v /var/run/docker.sock:/var/run/docker.sock \
-  -v "$KIT:$KIT" -w "$KIT" -e TMPDIR="$KIT/.tmp" \
-  bengbeng-track2:3.0.0 \
-  track2 batch run --batch-id b0001 --agent-import-path bengbeng.agent:HarnessAgent -n 1
+docker build --platform linux/amd64 -t bengbeng-harness:4.0.0 .
+docker run --rm --network none --read-only --user 65534:65534 \
+  --tmpfs /tmp:size=1g --tmpfs /work:size=1g -e HOME=/work \
+  --cap-drop ALL --security-opt no-new-privileges --memory 4g --cpus 2 \
+  -e LITELLM_LOCAL_MODEL_COST_MAP=True --entrypoint python bengbeng-harness:4.0.0 -c "
+import importlib, importlib.metadata, platform
+from harbor.agents.base import BaseAgent
+m, c = 'bengbeng.agent:HarnessAgent'.split(':')
+cls = getattr(importlib.import_module(m), c)
+assert issubclass(cls, BaseAgent)
+print('OK', platform.python_version(), 'harbor', importlib.metadata.version('harbor'))
+"
 ```
 
-`track2` đọc khóa, địa chỉ gateway và tên model từ `.env.team` trong kit như khi chạy trực tiếp. Tạo sẵn `$KIT/.tmp`. Giữ `-n 1`: bộ giữ nhịp gửi request nằm trong một tiến trình, và cấu hình này là cấu hình đã đo.
+Kết quả đúng: `OK 3.12.x harbor 0.27.0`.
 
-Harness chỉ dùng model V Pro. `VNPTAI_MODELS` phải có đúng một tên ứng với `v-pro` (dạng `<nhóm>/v-pro`); thiếu hoặc trùng thì lượt dừng ngay với `ModelConfigError` và không gửi request nào.
+## Cách hoạt động
 
-Thử trọn vòng với gateway giả trước khi dùng khóa thật (`docker/smoke.py` trong mã nguồn; không tốn token, chạy một đề ví dụ, điểm 0 là đúng vì model giả không làm bài):
+- WORKDIR là `/harness`, mã nằm ở `/harness/bengbeng`. Lúc chạy harness không cài thêm gì và không cần Docker socket.
+- Kết nối model lấy từ `model_connection` và `VNPTAI_MODELS` do BTC truyền vào. Vai của từng model được chọn theo tên, không theo thứ tự trong `VNPTAI_MODELS`.
+- Harness tác động lên môi trường task chỉ qua `exec` và `upload_file`; chỉ ghi vào thư mục log và thư mục tạm.
+- Ở nhiệm vụ màn hình, lệnh của model chạy trong một lồng chặn mạng và chặn thư mục riêng của chương trình trên màn hình: chỉ còn đường ảnh chụp, chuột và bàn phím.
+- Không cần đặt biến môi trường nào. Mặc định là giới hạn của vòng Private: mỗi phút 120.000, 100.000 và 80.000 token cho V Flash, V Swift và V Pro, 30 request và 5 request đồng thời dùng chung.
+- Trong image không có khóa, đề bài, log chạy hay công cụ của BTC.
 
-```bash
-docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$KIT:$KIT" -v "$PWD/docker/smoke.py:/smoke.py:ro" -w "$KIT" -e TMPDIR="$KIT/.tmp" \
-  bengbeng-track2:3.0.0 python /smoke.py "$KIT"
-```
-
-Nếu BTC gọi Harbor theo cách riêng, chỉ cần `PYTHONPATH` có `/opt/harness` (image đã đặt sẵn) và lớp agent `bengbeng.agent:HarnessAgent`. Có thể gọi thẳng `docker run ... bengbeng-track2:3.0.0 harbor run ...`.
-
-## Biến môi trường tùy chọn
-
-Mọi giá trị mặc định trong mã là cấu hình dự thi, không cần đặt gì.
-
-| Biến | Mặc định | Ý nghĩa |
-|---|---|---|
-| `HARNESS_RPM` | 8 | Nhịp khởi điểm: số request mỗi 62 giây của cả tiến trình |
-| `HARNESS_RPM_MAX` | 14 | Trần khi tự nới nhịp |
-| `HARNESS_TOKEN_CAP` | 0 (không đặt) | Trần token; chạm trần thì không gửi thêm request |
-
-## Dựng lại từ mã nguồn
-
-```bash
-docker build -f docker/Dockerfile -t bengbeng-track2:3.0.0 .
-```
+`bengbeng/box/openpyxl.pyz` gói openpyxl 3.1.5 và et_xmlfile 2.0.0 (giấy phép MIT, kèm tệp giấy phép bên trong) để đọc Excel trong container của task.
