@@ -221,11 +221,18 @@ def pick_model(short: str, names: list[str], given: str = "") -> str:
 
 
 def picture_tokens(url: str) -> int:
-    """Khoảng 1 token cho mỗi 1.024 điểm ảnh (API v1.2 mục 3.4); kích thước đọc từ đầu tệp PNG."""
+    """Khoảng 1 token cho mỗi 1.024 điểm ảnh (API v1.2 mục 3.4); kích thước đọc từ đầu tệp PNG hay JPEG."""
     try:
-        w, h = struct.unpack(">II", base64.b64decode(url.partition(",")[2][:32])[16:24])
+        b = base64.b64decode(url.partition(",")[2][:4000])
+        if b[:2] == b"\xff\xd8":                                             # JPEG: đi qua các đoạn tới đoạn SOF
+            i = 2
+            while not 0xC0 <= b[i + 1] <= 0xC3:
+                i += 2 + struct.unpack(">H", b[i + 2:i + 4])[0]
+            h, w = struct.unpack(">HH", b[i + 5:i + 9])
+        else:
+            w, h = struct.unpack(">II", b[16:24])
         return max(64, min(4000, w * h // 1024))
-    except (ValueError, struct.error):
+    except (ValueError, struct.error, IndexError):
         return 1000
 
 

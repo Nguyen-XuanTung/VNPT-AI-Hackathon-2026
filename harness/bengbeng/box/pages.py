@@ -6,6 +6,7 @@ hoặc {"path": ..., "crop": [x0, y0, x1, y1]} với tọa độ 0-1000; vùng c
 import base64, concurrent.futures as cf, json, os, re, subprocess as sp, struct, sys, tempfile
 
 MAXPX = 1_900_000
+HEAVY = 300_000                                                              # byte; ảnh PNG nặng hơn thế được gửi dạng JPEG
 
 
 def run(*a, **k):
@@ -88,7 +89,12 @@ def draw(job):
             return {"label": label, "error": r.stderr.decode()[:200] or "convert failed"}
         b = open(out, "rb").read()
         w, h = struct.unpack(">II", b[16:24])
-        return {"label": label, "w": w, "h": h, "b64": base64.b64encode(b).decode()}
+        kind = "png"
+        if len(b) > HEAVY:                                                   # trang scan có nhiễu hạt: PNG nặng 1,5 MB một trang, năm trang một lời gọi thì thời gian gửi lên bằng cả thời gian đọc
+            run("convert", out, "-sampling-factor", "4:4:4", "-quality", "88", t + "/o.jpg")
+            j = open(t + "/o.jpg", "rb").read() if os.path.exists(t + "/o.jpg") else b
+            b, kind = (j, "jpeg") if 0 < len(j) < len(b) * 0.6 else (b, kind)
+        return {"label": label, "w": w, "h": h, "kind": kind, "b64": base64.b64encode(b).decode()}
 
 
 def render(items):

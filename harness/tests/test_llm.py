@@ -279,6 +279,9 @@ class GateTest(unittest.TestCase):
         png = b"\x89PNG\r\n\x1a\n" + b"\0\0\0\rIHDR" + struct.pack(">II", 1280, 720) + b"\0" * 40
         self.assertEqual(llm.picture_tokens("data:image/png;base64," + base64.b64encode(png).decode()), 900)
         self.assertEqual(llm.picture_tokens("data:image/png;base64,AAAA"), 1000)
+        jpg = b"\xff\xd8\xff\xe0" + struct.pack(">H", 16) + b"JFIF" + bytes(10) + b"\xff\xdb" + struct.pack(">H", 67) + bytes(65) + b"\xff\xc0" + struct.pack(">HBHH", 17, 8, 960, 960) + bytes(10)
+        self.assertEqual(llm.picture_tokens("data:image/jpeg;base64," + base64.b64encode(jpg).decode()), 900)
+        self.assertEqual(llm.picture_tokens("data:image/jpeg;base64," + base64.b64encode(jpg[:30]).decode()), 1000)
 
 
 class ChatTest(unittest.TestCase):

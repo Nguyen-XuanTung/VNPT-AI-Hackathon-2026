@@ -271,7 +271,7 @@ class Run:
             d.mkdir(exist_ok=True)
             self.shots += 1
             (d / f"{self.shots:03d}.png").write_bytes(base64.b64decode(r["b64"]))
-        return {"type": "image_url", "image_url": {"url": "data:image/png;base64," + r["b64"]}}
+        return {"type": "image_url", "image_url": {"url": f"data:image/{r.get('kind', 'png')};base64," + r["b64"]}}
 
     # ---- khảo sát trang web ---------------------------------------------------------------------------------------
     async def tour(self, site: str) -> tuple[str, list, bool]:

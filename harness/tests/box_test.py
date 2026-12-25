@@ -445,6 +445,12 @@ class ToolsTest(unittest.TestCase):
         rows = [json.loads(x) for x in self.sh("python3", "/tmp/.hx/pages.py", "/tmp/w/i.json")[0].splitlines()]
         self.assertEqual(len(rows[0]["expect"]), 6)
         self.assertEqual([("error" in r) for r in rows[1:]], [False, False, True, False, True, False])
+        self.assertEqual(rows[1]["kind"], "png")
+        sp.run(["convert", "-size", "1240x1754", "xc:gray", "+noise", "Gaussian", "/tmp/w/hat.png"], check=True)                # trang scan có nhiễu hạt: gửi JPEG cho nhẹ
+        json.dump(["/tmp/w/hat.png"], open("/tmp/w/i.json", "w"))
+        r = json.loads(self.sh("python3", "/tmp/.hx/pages.py", "/tmp/w/i.json")[0].splitlines()[1])
+        self.assertEqual((r["kind"], base64.b64decode(r["b64"])[:2]), ("jpeg", b"\xff\xd8"))
+        self.assertLess(len(r["b64"]), os.path.getsize("/tmp/w/hat.png") * 0.6 * 4 / 3)
 
     def test_one_bad_page_does_not_lose_the_others(self):
         import pages
