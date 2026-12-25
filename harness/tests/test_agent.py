@@ -604,7 +604,7 @@ class FailureTest(Base):
             r = self.run_one([reply("", [FINISH])], Box(card={"card": "x", "scans": [f"/app/files/{i}.png" for i in range(7)], "gui": "", "site": ""}))
         self.assertIsNone(r.err)
         self.assertNotIn("NOT READ:", r.raw)
-        self.assertEqual({m for m, *_ in seen}, {"v-flash", "v-pro"})          # V Flash đọc; phần treo tới lần chia thứ hai thì V Pro đọc
+        self.assertEqual({m for m, *_ in seen}, {"v-flash", "v-swift", "v-pro"})      # V Flash đọc; treo thì V Swift, còn treo nữa thì V Pro
         self.assertEqual(sum(n for _, n, *_ in seen if n <= 2), 7, seen)
         self.assertTrue(all(c[0] >= 40 for _, _, c, _ in seen))
 

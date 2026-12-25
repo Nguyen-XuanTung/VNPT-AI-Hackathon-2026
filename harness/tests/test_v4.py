@@ -1,6 +1,7 @@
 """V4: chia việc cho ba model, màn hình không có lối tắt, chứng cứ cho người soát, đọc lại trang còn nghi ngờ."""
 import json
 import os
+import time
 import unittest
 from unittest import mock
 
@@ -198,11 +199,26 @@ class ReaderTest(Base):
                 return reply("\n".join(f"=== [{i + 1}]\n" + ("mã 1(?)3(?)" if i in (1, 3) else f"rõ {i}") for i in range(n)))
             return reply("=== [1]\nmã 123\n=== [2]\nmờ (?) (?) (?)")
         r = self.run_one([f], Box(card={"card": "x", "scans": [f"/app/files/{i}.png" for i in range(6)], "gui": "", "site": ""}))
-        self.assertEqual((r.err, seen), (None, [("flash", 6), ("pro", 2)]))
+        self.assertEqual((r.err, seen), (None, [("flash", 6), ("swift", 2)]))
         text = next(s["message"] for s in r.traj["steps"] if "TASK" in s["message"])
         self.assertIn("mã 123", text)
         self.assertEqual(text.count("mã 1(?)3(?)"), 1)
         self.assertNotIn("mờ", text)
+
+    def test_a_reader_that_hangs_is_replaced_at_once_and_the_batch_is_not_split(self):
+        seen = []
+
+        def f(body):
+            if body.get("tools"):
+                return reply("", [FINISH])
+            n = sum(p["type"] == "image_url" for p in body["messages"][1]["content"])
+            seen.append((body["model"].split("-")[-1], n))
+            time.sleep(0 if body["model"].endswith("swift") else 7)      # llm.chat() chờ ít nhất 5 giây
+            return reply("\n".join(f"=== [{i + 1}]\nrõ {i}" for i in range(n)))
+        with mock.patch.object(agent, "READ_CUT", 0.5):
+            r = self.run_one([f], Box(card={"card": "x", "scans": [f"/app/files/{i}.png" for i in range(4)], "gui": "", "site": ""}))
+        self.assertEqual((r.err, seen), (None, [("flash", 4), ("swift", 4)]))
+        self.assertIn("rõ 3", r.raw)
 
     def test_a_failed_second_reading_changes_nothing(self):
         def f(body):

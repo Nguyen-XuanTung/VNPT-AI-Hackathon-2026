@@ -31,6 +31,7 @@ STOP = 574.0             # sau mốc này không gọi model nữa
 SCOUT_TRIES = (("low", 4000, 35.0), ("low", 4000, 45.0))
 SCOUT_PART = 24
 SCOUT_UNTIL = 90.0       # quá mốc này không hỏi model chọn link để khảo sát nữa
+READ_CUT = 40.0          # lô trang ngắn nhất cũng được chờ từng này giây trước khi coi là treo
 READ_UNTIL = 300.0       # việc đọc trước các trang scan phải dừng ở mốc này, chừa thời gian cho phần làm bài
 AFTER_AUDIT = 55.0       # số giây phải còn lại sau khi người soát trả lời, để model kịp sửa; không đủ thì chỉ kiểm tra bằng mã
 AFTER_AGAIN = 95.0       # con số tương ứng cho lần soát thứ hai (lần đầu hỏng vì gateway, hoặc model đã sửa bài sau khi được soát)
@@ -39,9 +40,10 @@ LAST_CALL = 510.0        # từ đây chỉ còn chỗ cho một, hai lượt: l
 LATE = 520.0             # báo xong sau mốc này thì nhận luôn, trừ khi mã vừa thấy điều model chưa biết
 LAST_WORD = 545.0        # sau mốc này không còn chỗ cho một câu trả lời nữa: nhận bài với mọi điều đang có
 AUDIT_THINK = "low"      # đo trên các lượt đã chấm: mức medium hay tính nhẩm lại mọi dòng rồi bị cắt trước khi kết luận
+AUDIT_ROOM = {"swift": 16_000, "flash": 16_000}      # hai model nhỏ viết nhanh gấp đôi và rẻ hơn, nhưng nghĩ dài hơn: ở 8.500 token chúng bị cắt gần như mọi lần
 BOX = "/tmp/.hx"
 ENV = {"CURL_HOME": BOX, "PYTHONPATH": f"{BOX}:{BOX}/openpyxl.pyz", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUTF8": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1"}
-OUT_CAP = 7000           # ký tự tối đa của một kết quả lệnh
+OUT_CAP = 9500           # ký tự tối đa của một kết quả lệnh
 REPLY_CAP = 5000         # token tối đa của một câu trả lời, kể cả suy luận (đo được: 97% dưới 3.500); bị cắt thì nhắc và nới ở lần sau
 # Bậc rút gọn lịch sử: số bước gần nhất giữ nguyên kết quả dài, số tin nhắn có ảnh, ký tự của kết quả cũ, số bước giữ nguyên suy luận, ký tự của suy luận cũ hơn (bỏ hẳn thì model quên quyết định đã chốt), ký tự của tham số lệnh cũ.
 TRIMS = ((5, 3, 700, 4, 1100, 1200), (3, 2, 500, 2, 500, 800), (3, 2, 400, 1, 300, 600), (2, 1, 200, 1, 300, 500), (1, 1, 120, 1, 0, 400))
@@ -80,17 +82,18 @@ class HarnessAgent(BaseAgent):
     MODEL_CONNECTION = Terminus2.MODEL_CONNECTION
     capabilities = AgentCapabilities(base_url=True, atif=True)
 
-    def __init__(self, logs_dir: Path, model_name: str | None = None, *, mode: str = "a", main_model: str = "v-pro", think: str = "medium", gui_think: str = "", read_model: str = "", trim: str = "", notes: str = "", helper: str = "", lead: str = "2", audit_model: str = "", save_images: bool = False, **kw):
+    def __init__(self, logs_dir: Path, model_name: str | None = None, *, mode: str = "a", main_model: str = "v-pro", think: str = "medium", gui_think: str = "", read_model: str = "", trim: str = "", notes: str = "", helper: str = "", lead: str = "2", audit_model: str = "", read_again: str = "v-swift", save_images: bool = False, **kw):
         """`mode`: cách chia việc trong MODES; `read_model`, `trim` thay giá trị của nó. `gui_think`: mức suy luận cho các bước màn hình sau bước đầu, bỏ trống là dùng `think`.
         `helper`, `lead`: model lái thay và số bước V Pro lái trước khi giao, ở chế độ d; `audit_model`: người soát. `notes`: "1" thì người soát được xem cả lời của model lái (như V3), chỉ để đo."""
         super().__init__(logs_dir, model_name, **kw)
-        self.configure(str(mode).lower(), think, gui_think, read_model, str(trim), str(notes), main_model, helper, str(lead), audit_model)
+        self.configure(str(mode).lower(), think, gui_think, read_model, str(trim), str(notes), main_model, helper, str(lead), audit_model, read_again)
         self.save_images = str(save_images).lower() in ("1", "true", "yes")
 
-    def configure(self, mode: str = "a", think: str = "medium", gui_think: str = "", read_model: str = "", trim: str = "", notes: str = "", main_model: str = "v-pro", helper: str = "", lead: str = "2", audit_model: str = "") -> None:
+    def configure(self, mode: str = "a", think: str = "medium", gui_think: str = "", read_model: str = "", trim: str = "", notes: str = "", main_model: str = "v-pro", helper: str = "", lead: str = "2", audit_model: str = "", read_again: str = "v-swift") -> None:
         m = MODES[mode]
         self.mode, self.main_model, self.helper, self.think, self.gui_think = mode, main_model, helper or m["helper"], think, gui_think
         self.lead, self.audit_model = int(lead), audit_model or main_model
+        self.read_again = main_model if mode == "b" else read_again          # đo trên 15 trang scan mù: V Swift sai 1 chỗ như V Flash, V Pro sai 3
         self.read_model, self.trim, self.notes = read_model or m["read"], int(trim) if trim else m["trim"], notes in ("1", "true", "True")
 
     @staticmethod
@@ -345,14 +348,14 @@ class Run:
         if cur:
             batches.append(cur)
 
-        async def one(batch: list[dict], depth: int = 0, sure: bool = False) -> None:
+        async def one(batch: list[dict], depth: int = 0, sure: bool = False, hung: bool = False) -> None:
             text = (prompts.READ_ASK if ask else prompts.READ_ALL).replace("{n}", str(len(batch))).replace("{ask}", ask)
             parts = []
             for i, r in enumerate(batch, 1):
                 parts += [{"type": "text", "text": f"[{i}]"}, self.image_part(r)]
             msgs = [{"role": "system", "content": prompts.READER}, {"role": "user", "content": parts + [{"type": "text", "text": text}]}]
-            model = self.a.main_model if sure or depth >= 2 else self.a.read_model
-            cut = max(min(95, max(40, 15 + 5 * len(batch))), patience(530 * len(batch), 40, 95, kind_of(model)))      # đo V1: lô 10 trang ra 5.300 token trong 27 giây
+            model = self.a.main_model if depth >= 2 else self.a.read_again if sure or hung else self.a.read_model      # treo thì đổi model ngay, đừng xếp hàng lại đúng chỗ đang nghẽn
+            cut = max(min(95, max(READ_CUT, 15 + 5 * len(batch))), patience(530 * len(batch), READ_CUT, 95, kind_of(model))) if READ_CUT > 1 else READ_CUT      # đo V1: lô 10 trang ra 5.300 token trong 27 giây
             try:                                                                 # lô nhiều trang mà treo thì chia đôi, trang lẻ thì gửi lại
                 r = await self.llm.chat(model, msgs, deadline=deadline, max_tokens=14_000, temperature=0.1, role="reader", attempts=3,
                                         hang_cuts=(cut, 60, 95), timeout_tries=1 if len(batch) > 1 else 3)
@@ -364,7 +367,7 @@ class Run:
                 if isinstance(e, (OutOfTime, BudgetStop, openai.RateLimitError)) or len(batch) == 1 or depth and not slow:
                     return
                 r = None
-            got = {}
+            got, hung = {}, r is None and bool(failed) and "Timeout" in str(failed[-1])
             if r is not None:
                 self.traj.response(r, role="reader", think="off")
                 for m in re.finditer(r"^=== ?\[?(\d+)\]?[^\n]*\n(.*?)(?=^=== ?\[?\d+\]?|\Z)", (r.choices[0].message.content or "") + "\n", re.S | re.M):
@@ -379,12 +382,12 @@ class Run:
             res.update(got)
             miss = [b for b in batch if b["label"] not in got]
             if miss and depth < 3 and time.monotonic() < deadline - 40:
-                half = (len(miss) + 1) // 2 if len(miss) == len(batch) else len(miss)
-                await asyncio.gather(*[one(miss[i:i + half], depth + 1) for i in range(0, len(miss), half)])
+                half = (len(miss) + 1) // 2 if len(miss) == len(batch) and not (hung and depth == 0 and len(miss) <= 6) else len(miss)
+                await asyncio.gather(*[one(miss[i:i + half], depth + 1, hung=hung) for i in range(0, len(miss), half)])
 
         await asyncio.gather(*[one(b) for b in batches])
-        dim = [r for r in rows if "(?)" in res.get(r["label"], "")]              # người đọc tự nói là chưa chắc: V Pro đọc lại riêng những trang đó
-        if dim and self.a.read_model != self.a.main_model and len(dim) <= max(6, len(rows) // 3) and time.monotonic() < deadline - 60:
+        dim = [r for r in rows if "(?)" in res.get(r["label"], "")]              # người đọc tự nói là chưa chắc: một model khác đọc lại riêng những trang đó
+        if dim and self.a.read_model != self.a.read_again and len(dim) <= max(6, len(rows) // 3) and time.monotonic() < deadline - 60:
             await asyncio.gather(*[one(dim[i:i + 4], sure=True) for i in range(0, len(dim), 4)])
         stop = next((e for e in failed if isinstance(e, BudgetStop)), None)
         if stop or (failed and not any(r["label"] in res for r in rows)):
@@ -518,7 +521,7 @@ class Run:
         """Khảo sát bằng mã, đọc trước trang scan, dựng hai tin nhắn đầu."""
         self.traj.add("user", self.instruction)
         self.llm.resolve(self.a.main_model)                                  # tên model lái không rõ thì báo ngay, trước mọi request
-        for k, instead in (("read_model", self.a.main_model), ("helper", "")):      # thiếu model phụ thì V Pro làm thay, không bỏ cuộc
+        for k, instead in (("read_model", self.a.main_model), ("read_again", self.a.main_model), ("helper", "")):      # thiếu model phụ thì V Pro làm thay, không bỏ cuộc
             try:
                 if getattr(self.a, k):
                     self.llm.resolve(getattr(self.a, k))
@@ -901,7 +904,7 @@ class Run:
         shot = pics + ([{"type": "text", "text": "[screen now]"}, *shot] if shot and pics else shot)
         msgs = [{"role": "system", "content": prompts.AUDITOR}, {"role": "user", "content": [{"type": "text", "text": text}, *shot] if shot else text}]
         try:
-            r = await self.llm.chat(self.a.audit_model, msgs, deadline=self.deadline - 40, think=AUDIT_THINK, max_tokens=8500, role="auditor", attempts=2, hang_cuts=(min(85.0, max(30.0, STOP - 45 - self.elapsed)),), timeout_tries=1, least=25)
+            r = await self.llm.chat(self.a.audit_model, msgs, deadline=self.deadline - 40, think=AUDIT_THINK, max_tokens=AUDIT_ROOM.get(kind_of(self.a.audit_model), 8500), role="auditor", attempts=2, hang_cuts=(min(85.0, max(30.0, STOP - 45 - self.elapsed)),), timeout_tries=1, least=25)
         except (OutOfTime, ContextOverflow, EmptyReply, openai.APIError) as e:
             self.audited = f"failed:{type(e).__name__}"
             return ""
