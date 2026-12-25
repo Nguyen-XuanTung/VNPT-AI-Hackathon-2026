@@ -6,8 +6,8 @@ Chương trình điều khiển model VNPT AI làm một nhiệm vụ trong cont
 
 1. `setup()` chép các helper trong `bengbeng/box/` vào `/tmp/.hx` của container.
 2. `probe.py` khảo sát bằng mã: tệp trong `/app`, nội dung tài liệu, màn hình mà đề nêu. Với trang web, mã chỉ tự mở địa chỉ mà đề cho rồi liệt kê các link; V Pro chọn link nào được mở, vì một link GET cũng có thể là một thao tác. Mục để đóng được nêu tên cho model.
-3. Ảnh và trang scan được đọc trước bằng các lời gọi riêng. V Flash đọc; trang nào nó ghi là còn mờ thì V Pro đọc lại, chỉ lấy bản rõ hơn.
-4. Vòng lặp: model lái nhận đề cùng khảo sát, gọi tool (`bash`, `edit`, `view`, `read_pages`, `gui`, `finish`), harness chạy và trả kết quả. Lệnh bị cắt thì không chạy. Khi một lệnh hỏng hẳn, các lệnh ghi phía sau trong cùng câu trả lời chờ model đọc kết quả.
+3. Ảnh và trang scan được đọc trước bằng các lời gọi riêng. V Flash đọc; trang nào nó ghi là còn mờ thì V Swift đọc lại, chỉ lấy bản rõ hơn. Lời gọi đọc bị treo thì model khác nhận ngay: V Flash, V Swift, rồi V Pro.
+4. Vòng lặp: model lái nhận đề cùng khảo sát và danh sách tệp nháp chính nó vừa tạo, gọi tool (`bash`, `edit`, `view`, `read_pages`, `gui`, `finish`), harness chạy và trả kết quả. Lệnh bị cắt thì không chạy. Khi một lệnh hỏng hẳn, các lệnh ghi phía sau trong cùng câu trả lời chờ model đọc kết quả.
 5. Khi model gọi `finish`, mã kiểm tra trạng thái cuối và tách lỗi chắc chắn (JSON hỏng, tệp không mở được) khỏi sự kiện đúng hay sai tùy đề.
 6. Sau đó một lời gọi riêng (người soát, V Pro) tính lại từ đề và chứng cứ gốc: tệp nguồn, tệp kết quả, các lệnh ghi đã gửi, trang của từng bản ghi trước khi ghi, ảnh màn hình sau mỗi lần ghi. Người soát không nhận lời kể của model lái. `verdict.py` đọc lời soát thành sạch, có lỗi, chưa rõ.
 7. Từ giây 390 harness nhắc model làm nốt việc bắt buộc, từ giây 510 nhắc chốt bài, và ngừng gọi model ở giây 574.
@@ -21,11 +21,15 @@ Chọn bằng tham số `mode` của lớp agent (`--ak mode=a`):
 | `mode` | Lái | Đọc trang scan | Soát |
 |---|---|---|---|
 | `b` | V Pro | V Pro | V Pro |
-| `a` (mặc định) | V Pro | V Flash, trang mờ thì V Pro | V Pro |
-| `d` | V Pro 2 bước đầu, rồi V Swift; gặp trục trặc thì V Pro lái lại | V Flash | V Pro |
+| `a` (mặc định) | V Pro | V Flash, dự phòng V Swift rồi V Pro | V Pro |
+| `d` | V Pro 2 bước đầu, rồi V Swift; gặp trục trặc, hoặc một thao tác màn hình không làm gì thay đổi, thì V Pro lái lại | V Flash | V Pro |
 | `e` | như `a`; riêng việc màn hình thì V Swift lái sau khi V Pro viết xong danh sách việc | V Flash | V Pro |
 
 Vai được gán theo tên model, không theo thứ tự trong `VNPTAI_MODELS`. Thiếu V Flash hay V Swift thì V Pro làm thay.
+
+## Trang web
+
+Mã đăng nhập sẵn, đi hết các trang của một danh sách (đánh số hay theo con trỏ) và lưu từng bản ghi vào `/tmp/w/site.json`. Model ghi hàng loạt bằng `write_each(kế hoạch)`: mỗi mục gồm trang, nút, giá trị, nút xác nhận và chữ phải thấy sau khi ghi. Mã dừng ở mục đầu tiên không cho kết quả như đã nêu; `dry=True` chỉ in kế hoạch. Trang chi tiết hiện trong bản khảo sát được bỏ khỏi các lượt gửi sau, nội dung vẫn ở tệp.
 
 ## Màn hình
 
@@ -42,6 +46,8 @@ Vai được gán theo tên model, không theo thứ tự trong `VNPTAI_MODELS`.
 | `bengbeng/box/` | Helper chạy trong container: khảo sát, web, màn hình, trang scan, sửa tệp |
 
 ## Lỗi của gateway và cấu hình
+
+Trước khi đồng hồ của nhiệm vụ chạy, `setup()` chờ tới khi nối được gateway (tối đa 75 giây).
 
 Vòng Private không chạy lại lượt hỏng vì gateway, nên sau khi đã có ít nhất một lời gọi thành công thì không lỗi gateway nào làm lượt kết thúc bằng ngoại lệ. Harness gửi lại tới hết giờ; gặp 429 thì chờ sang phút đồng hồ kế tiếp. Hết giờ thì lượt dừng bình thường với trạng thái đang có, `outcome` ghi rõ lý do. Lỗi trong chính harness khi đã có việc làm xong cũng vậy: `outcome` là `crashed:<loại lỗi>`, vết lỗi nằm trong trajectory. Khóa hay quyền bị từ chối ngay lời gọi đầu, hoặc không xác định được tên V Pro, thì dừng ngay.
 
@@ -62,13 +68,13 @@ track2 batch run --batch-id <mã mới> --agent-import-path bengbeng.agent:Harne
 | `HARNESS_STREAM` | bật | `0`: nhận câu trả lời một cục |
 | `HARNESS_TOKEN_CAP` | 0 (không đặt) | Trần token; chạm trần thì không gửi thêm request |
 
-Tham số khác của lớp agent (`--ak tên=giá_trị`): `think` (mặc định `medium`), `gui_think`, `read_model`, `trim` (mức rút gọn lịch sử, 0 là như V3).
+Tham số khác của lớp agent (`--ak tên=giá_trị`): `think` (mặc định `medium`), `gui_think`, `read_model`, `read_again` (model đọc lại trang mờ, mặc định V Swift), `trim` (mức rút gọn lịch sử, 0 là như V3).
 
 ## Kiểm thử, không gọi gateway thật
 
 ```bash
 cd harness && for t in test_llm test_agent test_verdict test_v3 test_v4; do python -m unittest tests.$t; done
-for t in WebTest ToolsTest SiteV3Test ProbeV3Test X11V3Test CageV4Test PrivateV4Test BehindV4Test; do docker run --rm --network none -v "$PWD:/h:ro" <image env-base trong IMAGES.txt> bash /h/tests/box_test.sh $t; done
+for t in WebTest ToolsTest SiteV3Test ProbeV3Test X11V3Test CageV4Test PrivateV4Test BehindV4Test MadeV4Test; do docker run --rm --network none -v "$PWD:/h:ro" <image env-base trong IMAGES.txt> bash /h/tests/box_test.sh $t; done
 ```
 
 `tests/synth/make.py` và `tests/synth/scenes.py` sinh 10 đề tổng hợp tự viết kèm bộ chấm. Chạy thử bằng `track2 run -p <thư mục đề>`.
