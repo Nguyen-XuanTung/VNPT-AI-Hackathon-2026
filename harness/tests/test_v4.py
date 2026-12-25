@@ -292,6 +292,18 @@ class TrimTest(Base):
             self.assertTrue(all(f"KẾ HOẠCH {i}" in json.dumps(m, ensure_ascii=False) for i in range(12)))
         self.assertTrue(sizes[0] > sizes[1] > sizes[2], sizes)
 
+    def test_what_was_read_from_a_picture_outlives_the_picture(self):
+        """Ảnh cũ bị bỏ; điều đã đọc nằm giữa một đoạn suy luận dài vẫn phải còn, nếu không model nhớ mò rồi ghi sai."""
+        note, plain = "a" * 1800 + " TV-108 hết hạn 25/12/2026 " + "b" * 1800, "c" * 1800 + " GIỮA " + "d" * 1800
+        look = gui({"type": "click", "x": 1, "y": 1}, {"type": "shot"})
+        for m in ("a", "b", "e"):
+            r = self.run_one([reply("", [look], reasoning=note), reply("", [bash("in ra")], reasoning="ngắn"), reply("", [bash("x")], reasoning=plain)] + [reply("", [look], reasoning="z" * 9000)] * 6 + [reply("", [FINISH])], Box(card=SCREEN), name=m, mode=m)
+            self.assertIsNone(r.err)
+            old = [x for x in [b for b in self.gw.bodies if b.get("tools")][-1]["messages"] if x["role"] == "assistant"]
+            self.assertIn("TV-108 hết hạn 25/12/2026", old[0]["reasoning_content"])
+            self.assertNotIn("GIỮA", old[2].get("reasoning_content") or "")          # suy luận không dựa vào ảnh vẫn rút gọn như thường
+            self.assertTrue(5000 <= len(old[4]["reasoning_content"]) < 5100, len(old[4]["reasoning_content"]))
+
 
 if __name__ == "__main__":
     unittest.main()

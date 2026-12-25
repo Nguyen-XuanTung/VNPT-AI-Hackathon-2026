@@ -45,8 +45,9 @@ BOX = "/tmp/.hx"
 ENV = {"CURL_HOME": BOX, "PYTHONPATH": f"{BOX}:{BOX}/openpyxl.pyz", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUTF8": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1"}
 OUT_CAP = 9500           # ký tự tối đa của một kết quả lệnh
 REPLY_CAP = 5000         # token tối đa của một câu trả lời, kể cả suy luận (đo được: 97% dưới 3.500); bị cắt thì nhắc và nới ở lần sau
-# Bậc rút gọn lịch sử: số bước gần nhất giữ nguyên kết quả dài, số tin nhắn có ảnh, ký tự của kết quả cũ, số bước giữ nguyên suy luận, ký tự của suy luận cũ hơn (bỏ hẳn thì model quên quyết định đã chốt), ký tự của tham số lệnh cũ.
-TRIMS = ((5, 3, 700, 4, 1100, 1200), (3, 2, 500, 2, 500, 800), (3, 2, 400, 1, 300, 600), (2, 1, 200, 1, 300, 500), (1, 1, 120, 1, 0, 400))
+# Bậc rút gọn lịch sử: số bước gần nhất giữ nguyên kết quả dài, số tin nhắn có ảnh, ký tự của kết quả cũ, số bước giữ nguyên suy luận, ký tự của suy luận cũ hơn (bỏ hẳn thì model quên quyết định đã chốt), ký tự của tham số lệnh cũ, ký tự của suy luận cũ viết ngay sau khi xem ảnh.
+# Số cuối lớn hơn hẳn vì ảnh cũ bị bỏ khỏi lịch sử: điều đã đọc từ ảnh chỉ còn trong suy luận đó. Bỏ đi thì model nhớ mò (đo được: đọc đúng ngày hết hạn ở bước đầu, mười bảy bước sau nêu một ngày không hề có trên màn hình rồi ghi theo).
+TRIMS = ((5, 3, 700, 4, 1100, 1200, 5000), (3, 2, 500, 2, 500, 800, 5000), (3, 2, 400, 1, 300, 600, 3000), (2, 1, 200, 1, 300, 500, 1500), (1, 1, 120, 1, 0, 400, 800))
 FOLD_AFTER = 4           # từ bước sau bước này, các trang chi tiết của trang web (đã lưu trong tệp) được thay bằng một dòng: đo thấy chúng chiếm 15% mỗi lần gửi
 SOFT_CONTEXT = 44_000    # vượt mốc này thì chuyển sang bậc rút gọn mạnh hơn (hai trong ba model có 64K)
 NO_SWITCH = 90.0         # còn ít hơn từng này giây thì không đổi model lái nữa
@@ -453,9 +454,9 @@ class Run:
     # ---- lịch sử hội thoại ----------------------------------------------------------------------------------------
     def outgoing(self) -> list[dict]:
         """Bản gửi đi: giữ đề, khảo sát và các bước gần; ảnh cũ và kết quả dài đã cũ được thay bằng phần đầu và đường dẫn."""
-        for keep, imgs, cut, think, brief, args in TRIMS[self.a.trim:]:
+        for keep, imgs, cut, think, brief, args, seen in TRIMS[self.a.trim:]:
             pics = [i for i, m in enumerate(self.messages) if isinstance(m["content"], list) and any(p["type"] != "text" for p in m["content"])]
-            show, out = set(pics[-imgs:]), []
+            show, out, saw = set(pics[-imgs:]), [], False
             for i, m in enumerate(self.messages):
                 old = self.step - m.get("_step", self.step) >= keep
                 x = {k: v for k, v in m.items() if not k.startswith("_")}
@@ -468,9 +469,10 @@ class Run:
                 if x.get("reasoning_content") and m.get("_by", self.driver) != self.driver:      # suy luận của model khác không gửi sang
                     x.pop("reasoning_content")
                 if x.get("reasoning_content") and self.step - m.get("_step", self.step) > think:
-                    t = x.pop("reasoning_content")
-                    if brief:
-                        x["reasoning_content"] = t if len(t) <= brief else t[:brief * 2 // 3] + " ... " + t[-brief // 3:]
+                    t, room = x.pop("reasoning_content"), max(brief, seen) if saw else brief
+                    if room:
+                        x["reasoning_content"] = t if len(t) <= room else t[:room * 2 // 3] + " ... " + t[-room // 3:]
+                saw = i in pics or saw and m["role"] != "assistant"               # có ảnh trong các kết quả đến ngay trước câu trả lời kế tiếp
                 if old and x.get("tool_calls"):
                     x["tool_calls"] = [self._shorten(c, args) for c in x["tool_calls"]]
                 out.append(x)
