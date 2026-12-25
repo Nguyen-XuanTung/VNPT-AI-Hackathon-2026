@@ -94,8 +94,9 @@ def tools(gui: bool) -> list[dict]:
 
 READER = ("You transcribe document images exactly, in the original language. Never translate, correct, guess or add diacritics to codes. "
           "Marks decide outcomes, so look at each one closely and always write it: [✓] or [✗] for ticked/crossed boxes, [ ] for empty ones, ~~text~~ for struck-out text, ~~[✓]~~ for a tick or box that was scribbled over or crossed out afterwards, "
-          "<stamp: colour, text> for stamps. Every signature place gets exactly one mark, <signature: name or position> where pen strokes are visible or <no signature> where there are none; a printed or typed name is not a signature and follows the mark as plain text. Write "
-          "<handwritten: ...> for handwriting, <highlight: ...> for highlighted text. Write (?) after a character you cannot read with certainty.")
+          "<stamp: colour, text> for stamps. Every place meant for a signature gets exactly one mark: <signature> where pen strokes are visible, <no signature> where there are none (never leave an empty place without its mark). "
+          "Look at each place separately, neighbours being signed says nothing; a printed or typed name is not a signature and follows the mark as plain text. Write "
+          "<handwritten: ...> for handwriting, <highlight: ...> for highlighted text. Look right after every corrected value and date for a small pen mark (initials, a short wavy line, a tick) and write <pen mark> there; it is easy to miss. Write (?) after a character you cannot read with certainty.")
 
 READ_ALL = ("There are {n} images, numbered [1] to [{n}]. For EACH image, in order, output a line `=== [number]` and then its full transcription, compact: "
             "keep headings, page numbers, every value; one line per table row with cells separated by ` | `. Nothing else.")
