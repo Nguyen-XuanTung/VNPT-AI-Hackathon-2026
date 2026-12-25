@@ -247,15 +247,23 @@ def grew(a, c, spot):
 def unfold(b, spot, opened, W, H):
     """Mở danh sách thả xuống ở `spot`. Cú bấm trước (`opened`) có thể đang để mở một danh sách, của chính ô này hay ô khác: khi đó cú bấm đầu chỉ đóng nó, phải bấm thêm.
     Không dùng Escape để đóng: khi không có danh sách nào mở thì phím đó đóng cả hộp thoại đang làm."""
-    n, a = b.windows() if opened else 0, b.shot() if opened and b.name == "http" else None
-    b.click(*spot)
-    time.sleep(0.35)
-    if opened:
+    def press(n):
+        """Bấm rồi chờ danh sách hiện ra (là một cửa sổ mới): lúc máy bận, phím gửi sớm quá sẽ rơi vào ô còn đóng."""
+        b.click(*spot)
+        time.sleep(0.35)
         m = b.windows()
-        if m < n or m == n and (near(opened, spot, W, H) or a is not None and not grew(a, b.shot(), spot)):
-            time.sleep(0.3)
-            b.click(*spot)
-            time.sleep(0.35)
+        for _ in range(6):
+            if b.name == "http" or m > n or m < n and opened:
+                break
+            time.sleep(0.2)
+            m = b.windows()
+        return m
+    a = b.shot() if opened and b.name == "http" else None
+    n = b.windows()
+    m = press(n)
+    if opened and (m < n or m == n and (near(opened, spot, W, H) or a is not None and not grew(a, b.shot(), spot))):
+        time.sleep(0.3)
+        press(m)
 
 
 def main(acts):

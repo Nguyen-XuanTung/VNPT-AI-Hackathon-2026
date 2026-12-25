@@ -264,6 +264,11 @@ class ReaderTest(Base):
         self.assertEqual((r.err, seen), (None, ["flash", "swift", "pro"]))
         self.assertIn("rõ", r.raw)
 
+    def test_signatures_are_always_written_one_way(self):
+        f = lambda body: reply("", [FINISH]) if body.get("tools") else reply("=== [1]\nThủ kho <handwritten: signature> Lan | KCS <no signature> Trí | ghi tay <handwritten: 85>")
+        r = self.run_one([f], Box(card={"card": "x", "scans": ["/app/files/1.png"], "gui": "", "site": ""}))
+        self.assertIn("Thủ kho <signature> Lan | KCS <no signature> Trí | ghi tay <handwritten: 85>", next(s["message"] for s in r.traj["steps"] if "TASK" in s["message"]))
+
     def test_a_failed_second_reading_changes_nothing(self):
         def f(body):
             if body.get("tools"):

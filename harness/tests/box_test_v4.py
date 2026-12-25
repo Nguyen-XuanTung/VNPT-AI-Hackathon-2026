@@ -540,7 +540,7 @@ a = ttk.Combobox(d, values=['A1', 'A2', 'A3', 'A4'], state='readonly'); a.set('A
 b = ttk.Combobox(d, values=['B1', 'B2', 'B3', 'B4'], state='readonly'); b.set('B1'); b.place(x=20, y=200, width=200)
 k = ttk.Checkbutton(d); k.place(x=300, y=20)
 a.bind('<<ComboboxSelected>>', lambda e: log(a.get())); b.bind('<<ComboboxSelected>>', lambda e: log(b.get()))
-d.after(300, d.focus_force); open('/tmp/w/ready', 'w').close(); r.mainloop()
+r.update(); d.after(300, lambda: (d.focus_force(), d.update(), open('/tmp/w/ready', 'w').close())); r.mainloop()
 """
 
     def test_select_after_a_look_at_a_list(self):
@@ -558,7 +558,7 @@ d.after(300, d.focus_force); open('/tmp/w/ready', 'w').close(); r.mainloop()
                     with contextlib.suppress(FileNotFoundError):
                         os.remove(f)
                 run.append(sp.Popen([sys.executable, "-c", self.APP], env=env))
-                for _ in range(80):
+                for _ in range(200):
                     if os.path.exists("/tmp/w/ready"):
                         break
                     time.sleep(0.1)

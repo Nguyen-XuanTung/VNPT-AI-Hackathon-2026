@@ -362,9 +362,9 @@ class Run:
             msgs = [{"role": "system", "content": prompts.READER}, {"role": "user", "content": parts + [{"type": "text", "text": text}]}]
             model = self.a.main_model if depth >= 2 else self.a.read_again if sure or hung else self.a.read_model      # treo thì đổi model ngay, đừng xếp hàng lại đúng chỗ đang nghẽn
             cut = max(min(95, max(READ_CUT, 15 + 5 * len(batch))), patience(530 * len(batch), READ_CUT, 95, kind_of(model))) if READ_CUT > 1 else READ_CUT      # đo V1: lô 10 trang ra 5.300 token trong 27 giây
-            try:                                                                 # treo thì đổi model ngay, kể cả trang lẻ; chỉ model cuối cùng mới được gửi lại
+            try:                                                                 # treo thì đổi model ngay, kể cả trang lẻ: ba model, mỗi model một lần
                 r = await self.llm.chat(model, msgs, deadline=deadline, max_tokens=14_000, temperature=0.1, role="reader", attempts=3,
-                                        hang_cuts=(cut, 60, 95), timeout_tries=1 if len(batch) > 1 or depth < 2 else 3)
+                                        hang_cuts=(cut, 60, 95), timeout_tries=1)
             except ContextOverflow:
                 r = None
             except (OutOfTime, BudgetStop, EmptyReply, openai.APIError) as e:
@@ -378,7 +378,7 @@ class Run:
                 self.traj.response(r, role="reader", think="off")
                 for m in re.finditer(r"^=== ?\[?(\d+)\]?[^\n]*\n(.*?)(?=^=== ?\[?\d+\]?|\Z)", (r.choices[0].message.content or "") + "\n", re.S | re.M):
                     if 1 <= int(m[1]) <= len(batch) and m[2].strip():
-                        got.setdefault(batch[int(m[1]) - 1]["label"], m[2].strip())
+                        got.setdefault(batch[int(m[1]) - 1]["label"], re.sub(r"<handwritten: ?signature>", "<signature>", m[2].strip()))      # người đọc hay ghi hai kiểu: script tìm một kiểu sẽ sót kiểu kia
                 if r.choices[0].finish_reason == "length" and len(got) > 1:      # trang cuối bị cắt giữa chừng: đọc lại
                     got.popitem()
             if sure:                                                             # bản đọc lại chỉ thay bản cũ khi nó rõ hơn
