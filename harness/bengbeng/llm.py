@@ -163,6 +163,23 @@ _budget: Budget | None = None
 _speeds: dict[str, deque] = defaultdict(lambda: deque(maxlen=12))            # token ra mỗi giây của các câu trả lời gần nhất, theo model
 
 
+async def reach(url: str, seconds: float = 75.0, need: int = 3, quick: float = 1.5) -> float:
+    """Chờ đường tới gateway thông: `need` lần liền nối TCP được trong `quick` giây. Chỉ mở rồi đóng kết nối, không gửi request, không tốn token.
+    Gọi trước khi đồng hồ của lượt chạy, để một lúc mất mạng không ăn vào 600 giây làm bài. Trả số giây đã chờ; quá `seconds` thì thôi, lượt cứ bắt đầu."""
+    u, t0, good = httpx.URL(url), time.monotonic(), 0
+    if not u.host or any(os.environ.get(k) or os.environ.get(k.lower()) for k in ("HTTPS_PROXY", "HTTP_PROXY", "ALL_PROXY")):      # đi qua proxy thì nối thẳng không nói lên điều gì
+        return 0.0
+    while good < need and time.monotonic() - t0 < seconds:
+        try:
+            _, w = await asyncio.wait_for(asyncio.open_connection(u.host, u.port or (443 if u.scheme == "https" else 80)), quick)
+            w.close()
+            good += 1
+        except (OSError, asyncio.TimeoutError):
+            good = 0
+            await asyncio.sleep(1.0)
+    return round(time.monotonic() - t0, 1)
+
+
 def patience(tokens: int, low: float, high: float, kind: str = "pro") -> float:
     """Số giây đáng chờ một câu trả lời dài cỡ `tokens` trước khi coi là treo, theo tốc độ sinh chữ đo được gần đây (có đêm gateway chậm gấp đôi)."""
     v = sorted(_speeds[kind])

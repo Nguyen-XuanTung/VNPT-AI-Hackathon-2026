@@ -21,7 +21,7 @@ from harbor.agents.base import AgentCapabilities, BaseAgent
 from harbor.agents.terminus_2.terminus_2 import Terminus2
 
 from . import __version__, guard, prompts, verdict
-from .llm import LLM, BudgetStop, ContextOverflow, EmptyReply, ModelConfigError, OutOfTime, budget, estimate_tokens, kind_of, patience
+from .llm import LLM, BudgetStop, ContextOverflow, EmptyReply, ModelConfigError, OutOfTime, budget, estimate_tokens, kind_of, patience, reach
 from .trajectory import Trajectory
 
 LIMIT = 600.0            # giới hạn của BTC cho mỗi lượt
@@ -122,6 +122,8 @@ class HarnessAgent(BaseAgent):
                 raise RuntimeError(f"cannot install helpers: {r.stderr or r.stdout}")
         finally:
             tmp.unlink(missing_ok=True)
+        with contextlib.suppress(Exception):                                 # chỉ là đề phòng: không kiểm tra được thì cứ bắt đầu
+            self.waited = await reach(str(self.model_connection.resolved_base_url))
 
     async def run(self, instruction: str, environment, context) -> None:
         run = Run(self, instruction, environment, context)
@@ -196,7 +198,7 @@ class Run:
         t = self.traj.totals()
         self.context.n_input_tokens, self.context.n_output_tokens = t["prompt"], t["completion"]
         self.context.metadata = {"calls": t["calls"], "unverified_tokens": t["unverified"], "rejected_429": t["rejected_429"], "errors": t["errors"],
-                                 "seconds": round(self.elapsed, 1), "steps": self.step, "reviewed": self.reviewed, "audit": self.audited, "outcome": self.outcome, "verified": self.verified, "mode": self.a.mode + ("" if self.a.main_model == "v-pro" else ":" + self.a.main_model), "gui": self.gui, "cage": self.cage, "network_attempts": self.blocked,
+                                 "seconds": round(self.elapsed, 1), "steps": self.step, "reviewed": self.reviewed, "audit": self.audited, "outcome": self.outcome, "verified": self.verified, "mode": self.a.mode + ("" if self.a.main_model == "v-pro" else ":" + self.a.main_model), "gui": self.gui, "cage": self.cage, "network_attempts": self.blocked, "gateway_wait": getattr(self.a, "waited", None),
                                  "tokens": self.traj.by_model()}
 
     @property

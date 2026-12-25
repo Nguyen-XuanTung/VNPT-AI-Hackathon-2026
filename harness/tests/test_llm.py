@@ -589,3 +589,36 @@ class StreamTest(unittest.TestCase):
             r = self.call([raw(body, kind), reply("a")])
             self.assertEqual(r.choices[0].message.content, "a", body)
             self.gw.close()
+
+
+class ReachTest(unittest.TestCase):
+    """Chờ đường tới gateway trước khi đồng hồ của lượt chạy."""
+
+    def go(self, url, *results, seconds=5.0, env=None):
+        it, tried = iter(results), []
+
+        async def connect(host, port):
+            tried.append((host, port))
+            r = next(it, True)
+            if r is not True:
+                raise r
+            return None, mock.Mock()
+
+        async def main():
+            real = asyncio.sleep
+            with mock.patch.object(llm.asyncio, "open_connection", connect), mock.patch.object(llm.asyncio, "sleep", lambda s: real(0.01)):
+                return await llm.reach(url, seconds)
+        with mock.patch.dict(os.environ, env or {}):
+            return asyncio.run(main()), tried
+
+    def test_three_good_connections_in_a_row(self):
+        s, tried = self.go("https://gw.vn/v1")
+        self.assertEqual(tried, [("gw.vn", 443)] * 3)
+        self.assertLess(s, 1)
+        self.assertEqual(len(self.go("http://gw.vn:8080/v1", True, True, OSError(), True)[1]), 6)
+
+    def test_it_never_waits_longer_than_told_and_says_nothing_behind_a_proxy(self):
+        t = time.monotonic()
+        self.go("https://gw.vn", *[OSError()] * 10_000, seconds=0.4)
+        self.assertLess(time.monotonic() - t, 2)
+        self.assertEqual(self.go("https://gw.vn", env={"HTTPS_PROXY": "http://p"}), (0.0, []))
