@@ -6,6 +6,7 @@ import io
 import json
 import os
 import pickle
+import struct
 import subprocess as sp
 import sys
 import threading
@@ -487,10 +488,28 @@ class ToolsTest(unittest.TestCase):
         self.assertIn("box must be", r[2]["log"])
         self.assertEqual(r[-1]["shot"], "final")
 
+    def test_a_list_left_open_does_not_swallow_the_next_field(self):
+        """Cú bấm trước có thể đã mở một danh sách: `fill` bấm thêm một lần, `select` đóng danh sách rồi mới mở; các ô sau trong cùng lượt thì không."""
+        import gui
+        did = []
+
+        class Fake(gui.Http):
+            lag, shot = 0, staticmethod(lambda: struct.pack(">8xIIII", 0, 0, 1000, 1000))
+
+            def __init__(self): pass
+
+            def act(self, **b): did.append(b["type"] + "".join(b.get("keys", [])) + str(b.get("y", "")))
+        with mock.patch.object(gui, "backend", Fake), mock.patch.object(gui.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
+            gui.main([{"type": "fill", "x": 1, "y": 1, "text": "a"}, {"type": "fill", "x": 1, "y": 2, "text": "b"}, {"type": "select", "x": 1, "y": 3, "nth": 1},
+                      {"type": "click", "x": 1, "y": 4}, {"type": "select", "x": 1, "y": 5, "nth": 2}])
+        self.assertEqual(did, ["click1", "click1", "keyctrla", "type", "click2", "keyctrla", "type", "click3", "keyhome", "keyenter",
+                               "click4", "click5", "keyesc", "click5", "keyhome", "keydown", "keyenter"])
+
     def test_select_takes_the_nth_option_whatever_is_chosen_now(self):
         """Màn hình X11 thật với danh sách thả xuống của Tk: chọn theo thứ tự, không theo chỗ danh sách hiện ra."""
         import gui
         app = ("import tkinter as tk; from tkinter import ttk\nr = tk.Tk(); r.geometry('400x200+100+100'); c = ttk.Combobox(r, values=['một', 'hai', 'ba', 'bốn'], state='readonly'); c.set('ba'); c.place(x=20, y=20, width=200)\n"
+               "e = ttk.Combobox(r, values=['X', 'Y', 'Z'], state='readonly'); e.set('X'); e.place(x=20, y=150, width=200); e.bind('<<ComboboxSelected>>', lambda _: open('/tmp/w/chon2', 'a').write(e.get() + '\\n'))\n"
                "c.bind('<<ComboboxSelected>>', lambda e: open('/tmp/w/chon', 'a').write(c.get() + '\\n')); open('/tmp/w/san_sang', 'w').close(); r.mainloop()")
         env = {**os.environ, "DISPLAY": ":57"}
         run = [sp.Popen(["Xvfb", ":57", "-screen", "0", "1000x500x24"], stderr=sp.DEVNULL)]
@@ -507,6 +526,9 @@ class ToolsTest(unittest.TestCase):
                                env=env, capture_output=True, text=True)
             self.assertEqual(open("/tmp/w/chon", encoding="utf-8").read().split(), ["bốn", "một", "hai"], r.stdout[:300] + r.stderr[-300:])
             self.assertIn("1-based", r.stdout)
+            for acts in ([{"type": "click", "x": 200, "y": 260}], [{"type": "select", "x": 200, "y": 520, "nth": 3}]):      # danh sách trên còn mở khi chọn ở ô dưới
+                sp.run([sys.executable, "/tmp/.hx/gui.py", "/dev/stdin"], input=json.dumps(acts), env=env, capture_output=True, text=True)
+            self.assertEqual((open("/tmp/w/chon2", encoding="utf-8").read().split(), open("/tmp/w/chon", encoding="utf-8").read().split()[3:]), (["Z"], []))
         finally:
             for x in reversed(run):
                 x.kill()

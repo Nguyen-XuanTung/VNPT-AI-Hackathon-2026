@@ -225,6 +225,7 @@ def main(acts):
     before, acted = digest(seen), False
     px = lambda a, k="x", l="y": (min(W - 1, round(float(a[k]) * W / 1000)), min(H - 1, round(float(a[l]) * H / 1000)))
     shots, last, spot = 0, None, None
+    loose = True                                                             # có thể còn một danh sách thả xuống đang mở (do cú bấm trước): cú bấm kế tiếp chỉ đóng nó chứ không tới được ô cần bấm
     wrong = misplaced(acts, W, H)
     if wrong:
         print(json.dumps({"log": wrong}), flush=True)
@@ -240,6 +241,11 @@ def main(acts):
                 nth = int(a["nth"])
                 if not 1 <= nth <= 60:
                     raise ValueError("nth is the 1-based position of the option in the list, 1 to 60")
+                if loose:                                                    # không làm vậy thì các phím bên dưới rơi vào ô có danh sách đang mở lúc trước
+                    b.click(*px(a))
+                    time.sleep(0.35)
+                    b.key(["Escape"])
+                    time.sleep(0.15)
                 b.click(*px(a))                                              # mở danh sách rồi đi bằng phím: không phụ thuộc chỗ danh sách hiện ra
                 time.sleep(0.35)
                 if b.name == "x11":
@@ -247,6 +253,8 @@ def main(acts):
                 for k in ["Home", *["Down"] * (nth - 1), "Return"]:
                     b.key([k])
             elif t == "fill":
+                if loose and b.name == "http":                               # bên X11, clear() đã bấm hai lượt
+                    b.click(*px(a))
                 b.clear(*px(a), more=bool(str(a["text"])))
                 b.type(str(a["text"]))
             elif t == "type":
@@ -279,7 +287,7 @@ def main(acts):
             else:
                 raise RuntimeError("unknown type; use click, double_click, right_click, fill, select, type, key, scroll, drag, goto, wait, shot")
             if t not in ("wait", "shot", "screenshot"):
-                acted = True
+                acted, loose = True, t not in ("fill", "select", "goto")
                 time.sleep(b.lag * 0.6)
         except Exception as e:
             print(json.dumps({"log": f"action {i + 1} ({t}) FAILED: {e}; remaining actions skipped"}), flush=True)

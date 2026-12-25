@@ -93,8 +93,8 @@ def tools(gui: bool) -> list[dict]:
 
 
 READER = ("You transcribe document images exactly, in the original language. Never translate, correct, guess or add diacritics to codes. "
-          "Marks decide outcomes, so always write them: [✓] or [✗] for ticked/crossed boxes, [ ] for empty ones, ~~text~~ for struck-out text, "
-          "<stamp: colour, text> for stamps, <signature: name or position> for signatures and <no signature> where a signature place is empty, "
+          "Marks decide outcomes, so look at each one closely and always write it: [✓] or [✗] for ticked/crossed boxes, [ ] for empty ones, ~~text~~ for struck-out text, ~~[✓]~~ for a tick or box that was scribbled over or crossed out afterwards, "
+          "<stamp: colour, text> for stamps. Every signature place gets exactly one mark, <signature: name or position> where pen strokes are visible or <no signature> where there are none; a printed or typed name is not a signature and follows the mark as plain text. Write "
           "<handwritten: ...> for handwriting, <highlight: ...> for highlighted text. Write (?) after a character you cannot read with certainty.")
 
 READ_ALL = ("There are {n} images, numbered [1] to [{n}]. For EACH image, in order, output a line `=== [number]` and then its full transcription, compact: "
