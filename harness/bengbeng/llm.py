@@ -72,7 +72,7 @@ class Gate:
         self.minute, self.sent, self.used = None, 0, Counter()             # sổ của phút hiện tại
         self.active, self.side, self.last = 0, 0, -1e9
         self.pause, self.rejects, self.failures = defaultdict(float), Counter(), 0
-        self.queue: list[tuple[int, str]] = []
+        self.queue: list[tuple[int, str, bool]] = []
         self.seq = itertools.count()
 
     def _roll(self) -> None:
@@ -90,7 +90,7 @@ class Gate:
         return max(w, self.to_next_minute()) if self.sent >= self.rpm or self.used[kind] >= 0.97 * self.tpm[kind] else w
 
     async def acquire(self, kind: str, est: int, deadline: float, side: bool = False) -> dict:
-        me = (next(self.seq), kind)
+        me = (next(self.seq), kind, side)
         self.queue.append(me)
         try:
             while True:
@@ -98,7 +98,7 @@ class Gate:
                 if now >= deadline or now + w >= deadline:
                     raise OutOfTime()
                 if (w <= 0 and self.active < self.slots and not (side and self.side >= self.SIDE) and now - self.last >= self.GAP
-                        and not any(k == kind and n < me[0] for n, k in self.queue)):
+                        and not any(k == kind and n < me[0] and not (s and self.side >= self.SIDE) for n, k, s in self.queue)):
                     self.active, self.side, self.last, self.sent = self.active + 1, self.side + side, now, self.sent + 1
                     self.used[kind] += est
                     return {"kind": kind, "est": est, "minute": self.minute, "side": side, "at": self.active}
@@ -119,7 +119,7 @@ class Gate:
         self.rejects[kind] = self.failures = 0
 
     def rejected(self, kind: str, after: float | None, at: int = 0) -> str:
-        """Ghi nhận một lần 429, trả loại suy được."""
+        """Ghi nhận một lần 429, trả loại suy được. Hạn mức đặt lại mỗi phút, nên Retry-After dài hơn một phút (hay tính bằng mili giây) không được làm hết giờ của lượt."""
         self._roll()
         now = self.clock()
         why = "tpm" if self.used[kind] >= 0.6 * self.tpm[kind] else "rpm" if self.sent >= 0.8 * self.rpm else "slots" if at >= self.slots else "unknown"
@@ -127,7 +127,7 @@ class Gate:
             return why
         self.rejects[kind] += 1
         n = self.rejects[kind]
-        wait = after if after is not None else random.uniform(2, 4) if why == "slots" and n < 3 else min(10.0, self.to_next_minute()) if why == "unknown" and n < 2 else max(3.0, self.to_next_minute())
+        wait = min(after, 65.0) if after is not None else random.uniform(2, 4) if why == "slots" and n < 3 else min(10.0, self.to_next_minute()) if why == "unknown" and n < 2 else max(3.0, self.to_next_minute())
         wait += random.uniform(0.3, 1.5) + 15 * min(max(0, n - 2), 3)
         self.pause[kind] = now + wait
         if why == "rpm" or why == "unknown" and n > 1:                       # có thể là hạn mức chung: cả ba cùng chờ
@@ -256,6 +256,7 @@ class LLM:
 
     def __init__(self, base_url: str, api_key: str, task: str, on_call=None, model_id: str = ""):
         self.client = openai.AsyncOpenAI(base_url=base_url, api_key=api_key, max_retries=0, timeout=120)
+        self.secret = api_key or "\0"                    # khóa không bao giờ được vào nhật ký, kể cả khi gateway nhắc lại nó trong lời báo lỗi
         self.task, self.on_call = task, on_call or (lambda row: None)
         self.names, self.given = model_names(model_id), model_id.strip()
         self.good = 0                                    # số lời gọi đã thành công: khóa và tên model chắc chắn từng dùng được
@@ -284,6 +285,13 @@ class LLM:
         m.tool_calls = [t for t in m.tool_calls or [] if isinstance(getattr(getattr(t, "function", None), "name", None), str)] or None
         return r
 
+    @staticmethod
+    def _whole(s: str) -> bool:
+        try:
+            return isinstance(json.loads(s), dict)
+        except ValueError:
+            return False
+
     async def _once(self, body: dict, kind: str, cut: float, hangs: int, end: float, row: dict):
         """Gửi một lần. `cut`: giây chờ trọn câu trả lời khi chưa biết luồng có thật hay không. Quá mốc thì ném TimeoutError."""
         t0 = time.monotonic()
@@ -292,7 +300,7 @@ class LLM:
             return self._checked(await asyncio.wait_for(self.client.chat.completions.create(**body, stream=False, timeout=wait), cut))
         live = _live.get(kind)                                               # cổng trung gian có thể gom cả câu trả lời rồi mới chuyển: khi đó mẩu đầu đến cùng lúc với mẩu cuối
         first, quiet = (self.FIRST[min(hangs, len(self.FIRST) - 1)], self.QUIET) if live else (cut, cut)
-        end = min(end, t0 + (1.7 * cut if live else cut + 15))                # chữ có đến đều mà quá chậm thì cũng coi là treo: chừa giờ cho lần gửi lại
+        end = min(end, t0 + (1.7 * cut if live else cut + 25))                # chữ có đến đều mà quá chậm thì cũng coi là treo: chừa giờ cho lần gửi lại
         within = lambda aw, s: asyncio.wait_for(aw, max(0.1, min(s, end - time.monotonic())))
         s = await within(self.client.chat.completions.create(**body, stream=True, stream_options={"include_usage": True}, timeout=wait), first)
         try:
@@ -304,31 +312,43 @@ class LLM:
             why = None
             while True:
                 now = time.monotonic()
+                if now >= end and why is None:                               # các mẩu đến dồn dập cũng không được vượt mốc
+                    raise asyncio.TimeoutError()
                 try:
-                    c = await within(it.__anext__(), first - (now - t0) if not seen else self.QUIET if n >= 8 and last - seen > 2 else quiet)
+                    c = await within(it.__anext__(), 3 if why else first - (now - t0) if not seen else self.QUIET if n >= 8 and last - seen > 2 else quiet)
                 except StopAsyncIteration:
                     break
+                except Exception:
+                    if why:                                                  # câu trả lời đã trọn, chỉ phần đuôi (số token, [DONE]) bị mất
+                        break
+                    raise
                 now, n = time.monotonic(), n + 1
                 row["chunks"] = n
                 r.id, r.model, r.usage = getattr(c, "id", None) or r.id, getattr(c, "model", None) or r.model, getattr(c, "usage", None) or r.usage
                 for ch in (getattr(c, "choices", None) or [])[:1]:
                     d, why = ch.delta, ch.finish_reason or why
                     new = getattr(d, "tool_calls", None) or []
-                    if d is None or not (d.content or getattr(d, "reasoning_content", None) or new):
+                    idea = getattr(d, "reasoning_content", None) or getattr(d, "reasoning", None)      # có cổng đặt tên khác cho phần suy luận
+                    if d is None or not (d.content or idea or new):
                         continue
                     gap, seen, last = max(gap, now - last) if last else gap, seen or now, now
                     row["ttft"], row["gap"] = round(seen - t0, 2), round(gap, 2)
                     text.append(d.content or "")
-                    thought.append(getattr(d, "reasoning_content", None) or "")
+                    thought.append(idea if isinstance(idea, str) else "")
                     for t in new:
-                        f, at = t.function, t.index if isinstance(t.index, int) else len(calls) - 1
+                        f, end_call = t.function, calls[-1] if calls else None
+                        if isinstance(t.index, int):
+                            at = t.index
+                        else:                                                # cổng không đánh số: mã khác, hoặc có tên khi lệnh trước đã trọn, là lệnh mới
+                            fresh = end_call and (t.id != end_call.id if t.id and end_call.id else bool(f and f.name) and self._whole(end_call.function.arguments))
+                            at = end_call.index + bool(fresh) if end_call else 0
                         old = next((x for x in reversed(calls) if x.index == at), None)
                         if old is None or t.id and old.id and t.id != old.id:            # có cổng đánh số 0 cho mọi lệnh: mã lệnh mới là lệnh mới
                             old = NS(index=at, id=t.id, function=NS(name="", arguments=""))
                             calls.append(old)
                         old.id = old.id or t.id
                         if f is not None:
-                            old.function.name += f.name or ""
+                            old.function.name += f.name if f.name and f.name != old.function.name else ""      # có cổng lặp lại tên ở mọi mẩu
                             old.function.arguments += f.arguments or ""
             end_ = time.monotonic()
             if why is None:                                                  # luồng đứt giữa chừng: phần đã nhận không được dùng
@@ -362,9 +382,10 @@ class LLM:
         raise e
 
     async def chat(self, model: str, messages: list, *, deadline: float, tools: list | None = None, think: str = "off", max_tokens: int = 4096, temperature: float | None = None,
-                   tool_choice: str | None = None, role: str = "main", attempts: int | None = None, hang_cuts: tuple = (70.0, 110.0), timeout_tries: int | None = None):
+                   tool_choice: str | None = None, role: str = "main", attempts: int | None = None, hang_cuts: tuple = (70.0, 110.0), timeout_tries: int | None = None, least: float = 5.0):
         """`hang_cuts`: số giây chờ trọn câu trả lời ở lần gửi thứ nhất, thứ hai... tính theo số lần đã treo, dùng khi chưa biết luồng có thật; hết danh sách thì dùng số cuối.
-        `attempts`, `timeout_tries` giới hạn lỗi và treo, không giới hạn số lần bị 429: hạn mức đặt lại mỗi phút nên cứ chờ tới khi hết giờ của lượt."""
+        `attempts`, `timeout_tries` giới hạn lỗi và treo, không giới hạn số lần bị 429: hạn mức đặt lại mỗi phút nên cứ chờ tới khi hết giờ của lượt.
+        `least`: số giây ít nhất phải còn sau khi được gửi; không còn đủ thì thôi ngay (OutOfTime), khỏi tốn token cho một câu trả lời không kịp nhận."""
         name, kind = self.resolve(model), kind_of(model)
         body: dict = {"model": name, "messages": messages, "max_tokens": max_tokens, "temperature": temperature if temperature is not None else (0.6 if think != "off" else 0.2)}
         if kind == "pro":                                                    # cách bật suy luận theo loại model đã yêu cầu, không theo cách đội cấp key đặt tên
@@ -379,7 +400,7 @@ class LLM:
         while True:
             attempt += 1
             asked = time.monotonic()
-            seat = await g.acquire(kind, guess, deadline - 5, side=role in ("reader", "scout"))
+            seat = await g.acquire(kind, guess, deadline - max(5.0, least), side=role in ("reader", "scout"))
             t0, u, sure, unsure, wrong = time.monotonic(), None, 0, guess, None
             row = {"ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), "role": role, "model": name, "think": think, "attempt": attempt, "profile": g.profile,
                    "minute": g.used[kind], "est": guess, "wait": round(t0 - asked, 2)}
@@ -400,7 +421,7 @@ class LLM:
                 what, code = self._what(e)
                 wrong = e
                 unsure = 0 if what in ("refused", "context") else guess      # 429, 5xx, treo: gateway không nói có trừ quota không
-                row |= {"status": code, "error": f"{type(e).__name__}: {e}"[:300], "sec": round(time.monotonic() - t0, 2), "unverified_tokens": unsure}
+                row |= {"status": code, "error": f"{type(e).__name__}: {e}".replace(self.secret, "***")[:300], "sec": round(time.monotonic() - t0, 2), "unverified_tokens": unsure}
             finally:
                 bud.settle(ticket, sure, unsure)
                 g.release(seat, u.prompt_tokens if u else 0, u.completion_tokens if u else 0, refused=wrong is not None and what in ("429", "refused", "context"))

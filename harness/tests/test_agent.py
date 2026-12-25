@@ -514,6 +514,23 @@ class FailureTest(Base):
                 self.assertIn("ghi tệp", box.scripts)
                 self.assertTrue(r.ctx.metadata["outcome"] == name or name is None and r.ctx.metadata["outcome"].startswith("gateway:"), r.ctx.metadata["outcome"])
 
+    def test_a_burst_of_500_is_waited_out(self):
+        """HTTP 500 trong vài giây, từ lời gọi đầu tiên hay giữa chừng, không được làm mất lượt."""
+        for i, before in enumerate((0, 1)):
+            t = [None]
+
+            def f(body):
+                k = sum(m["role"] == "assistant" for m in body["messages"])
+                if k >= before:
+                    t[0] = t[0] or time.monotonic()
+                    if time.monotonic() - t[0] < 8:
+                        return error(500)
+                return reply("", [("bash", {"command": f"ghi {k}"})] if k < 2 else [FINISH])
+            box = Box()
+            with mock.patch.object(llm.Gate, "failed", lambda s: None), mock.patch.object(llm.LLM, "_backoff", staticmethod(lambda n, d: asyncio.sleep(0.8))):
+                r = self.run_one([f], box, name=f"b{i}")
+            self.assertEqual((r.err, r.ctx.metadata["outcome"], [x for x in box.scripts if x.startswith("ghi")]), (None, "finished", ["ghi 0", "ghi 1"]))
+
     def short(self, bad, box):
         with mock.patch.object(agent, "STOP", 12.0):
             return self.run_one([reply("", [("bash", {"command": "ghi tệp"})]), bad], box, name="g")

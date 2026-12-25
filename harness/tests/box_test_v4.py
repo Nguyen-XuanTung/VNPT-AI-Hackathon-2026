@@ -1,4 +1,5 @@
 """V4, trong image nền của BTC: lệnh của model ở nhiệm vụ màn hình không có mạng và không mở được tệp riêng của phần mềm."""
+import base64
 import contextlib
 import io
 import json
@@ -18,9 +19,10 @@ import probe
 CFG = "/tmp/.hx/cage.json"
 
 
-def cage(cmd, **kw):
+def cage(cmd, hide=("/opt/kho",), **kw):
     open("/tmp/.hx/c1.sh", "w").write(cmd)
-    r = sp.run(["python3", "/tmp/.hx/cage.py", "bash", "/tmp/.hx/c1.sh"], capture_output=True, text=True, timeout=90, cwd="/tmp", **kw)
+    cfg = "cfg=" + base64.b64encode(json.dumps({"net": False, "hide": list(hide)}).encode()).decode()
+    r = sp.run(["python3", "/tmp/.hx/cage.py", cfg, "bash", "/tmp/.hx/c1.sh"], capture_output=True, text=True, timeout=90, cwd="/tmp", **kw)
     return r.returncode, r.stdout + r.stderr
 
 
@@ -33,7 +35,6 @@ class CageV4Test(unittest.TestCase):
         open("/opt/kho/anh/a.txt", "w").write("bí mật")
         open("/opt/khac.txt", "w").write("công khai")
         open("/app/files/a.txt", "w").write("công khai")
-        json.dump({"net": False, "hide": ["/opt/kho"]}, open(CFG, "w"))
         cls.srv = socket.create_server(("127.0.0.1", 0))
         cls.port, cls.hits = cls.srv.getsockname()[1], []
 
@@ -51,7 +52,6 @@ class CageV4Test(unittest.TestCase):
     def tearDownClass(cls):
         cls.srv.close()
         shutil.rmtree("/opt/kho", ignore_errors=True)
-        os.remove(CFG)
 
     def test_no_road_to_the_network(self):
         p = self.port
@@ -92,6 +92,29 @@ rm -r /app/output/d /app/output/x.xlsx; ps aux > /dev/null; exit 7""", env={**os
         for x in ("công khai", "3", "5"):
             self.assertIn(x, out)
 
+    def test_the_model_cannot_open_its_own_cage(self):
+        cage("echo '{\"net\": true, \"hide\": []}' > /tmp/.hx/cage.json")
+        rc, out = cage(f"cat /opt/kho/data.json; exec 3<>/dev/tcp/127.0.0.1/{self.port}")
+        self.assertNotIn("bí mật", out)
+        self.assertNotEqual(rc, 0)
+        with contextlib.suppress(FileNotFoundError):
+            os.remove(CFG)
+
+    def test_a_file_of_the_program_in_tmp_does_not_close_tmp(self):
+        open("/tmp/kho.db", "w").write("bí mật")
+        rc, out = cage("f=$(mktemp) && echo a > $f && cat > /tmp/x1 <<'X'\n" + "b" * 100_000 + "\nX\nwc -c < /tmp/x1", hide=("/tmp/kho.db", "/opt/kho"))
+        self.assertEqual((rc, out.strip()), (0, "100001"))
+        self.assertEqual(cage("cat /tmp/kho.db", hide=("/tmp/kho.db",))[0], 126)
+        os.remove("/tmp/kho.db")
+
+    def test_a_hidden_place_in_the_home_folder_leaves_office_work(self):
+        os.makedirs("/root/.config/kho", exist_ok=True)
+        try:
+            rc, out = cage("mkdir -p /tmp/w && cd /tmp/w && echo 'xin,chao' > h.csv && soffice --headless --convert-to pdf h.csv > /dev/null 2>&1; pdftotext h.pdf -", hide=("/root/.config/kho",))
+            self.assertIn("xin", out)
+        finally:
+            shutil.rmtree("/root/.config/kho")
+
     def test_x11_socket_still_answers(self):
         with contextlib.suppress(FileNotFoundError):
             os.remove("/tmp/s.sock")
@@ -102,10 +125,14 @@ rm -r /app/output/d /app/output/x.xlsx; ps aux > /dev/null; exit 7""", env={**os
         s.close()
 
     def test_a_kernel_without_these_features_falls_back_to_reading_the_command(self):
-        code = "import sys; sys.argv=['cage.py']; import cage; cage.no_network=lambda: False; cage.hide=lambda p: False; cage.main(['bash','/tmp/.hx/c2.sh'])"
-        for c, ran in (("curl http://a/", False), ("cat /opt/kho/data.json", False), ("echo chạy được", True), ("python3 -c 'import requests'", False)):
+        code = "import sys; import cage; cage.no_network=lambda: False; cage.hide=lambda p: False; cage.main([sys.argv.pop(), 'bash','/tmp/.hx/c2.sh'])"
+        os.makedirs("/tmp/w", exist_ok=True)
+        open("/tmp/w/giau.py", "w").write("import socket")                   # mã được ghi ra tệp ở lượt trước
+        open("/tmp/w/chay.sh", "w").write("python3 /tmp/w/giau.py")
+        cfg = "cfg=" + base64.b64encode(json.dumps({"net": False, "hide": ["/opt/kho"]}).encode()).decode()
+        for c, ran in (("curl http://a/", False), ("cat /opt/kho/data.json", False), ("echo chạy được", True), ("python3 -c 'import requests'", False), ("python3 /tmp/w/giau.py", False), ("cd /tmp/w && bash chay.sh", False)):
             open("/tmp/.hx/c2.sh", "w").write(c)
-            r = sp.run(["python3", "-c", code], capture_output=True, text=True, cwd="/tmp/.hx")
+            r = sp.run(["python3", "-c", code, cfg], capture_output=True, text=True, cwd="/tmp/.hx")
             self.assertEqual((r.returncode == 126, "not run" in r.stdout), (not ran, not ran), (c, r.stdout, r.stderr))
 
 
@@ -164,7 +191,7 @@ class BehindV4Test(unittest.TestCase):
                 w.submit(w.get(f"/phieu/{k}").forms[0], {"ly_do": "đủ"})
                 w.get(f"/phieu/{k}")
         t = w.behind()
-        a, b = t.split("PAGES OF THE SAME KIND THAT WERE READ AND NOT WRITTEN:")
+        a, b = t.split("PAGES OF THE SAME KIND THAT WERE READ, WITH NO WRITE RECORDED:")
         self.assertEqual(re.findall(r"^\[(\S+)\]", a, re.M), ["/phieu/P-102", "/phieu/P-105"])
         self.assertEqual(sorted(re.findall(r"^\[(\S+)\]", b, re.M)), [f"/phieu/P-{i}" for i in (101, 103, 104, 106)])
         self.assertEqual((a.count("Chờ duyệt"), a.count("Đã duyệt"), a.count("đã rút lại")), (1, 0, 2))      # trạng thái trước khi ghi, không phải sau; dòng giống nhau ở mọi trang nêu một lần
@@ -173,6 +200,24 @@ class BehindV4Test(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             probe.check()
         self.assertIn("PAGES OF THE RECORDS", json.loads(out.getvalue())["behind"])
+
+    def test_numbers_that_only_look_alike(self):
+        """Mã phiên bản trong địa chỉ và con số trong dữ liệu gửi không được nối nhầm lệnh ghi sang bản ghi khác."""
+        w, t = self.w, time.time()
+
+        def put(url, data, status=200):
+            with open("/tmp/.hx/seen.jsonl", "w") as f:
+                f.writelines(json.dumps({"ts": t + i / 10, "url": f"/api/v1/phieu/{i}", "text": f"phiếu {i}"}) + "\n" for i in (3, 7, 8, 9))
+            with open("/tmp/.hx/writes.jsonl", "w") as f:
+                f.write(json.dumps({"id": "a", "url": url, "data": data, "status": status, "msg": "", "ts": t + 5}) + "\n")
+            x = w.behind()
+            f = lambda a: re.findall(r"^\[/api/v1/phieu/(\d)\]", (x.split(a)[1].split("PAGES")[0] if a in x else ""), re.M)
+            return f("WRITTEN TO, as they were before the write:"), f("it can be a coincidence):"), f("NO WRITE RECORDED:")
+        self.assertEqual(put("http://a/api/v1/phieu/7/duyet", {}), (["7"], [], ["3", "8", "9"]))
+        self.assertEqual(put("http://a/api/v1/phieu/7/duyet", {"so_ngay": 3}), (["7"], [], ["8", "9"]))
+        self.assertEqual(put("http://a/api/v1/duyet", {"id": 7}), ([], ["7"], ["3", "8", "9"]))
+        self.assertEqual(put("http://a/api/v1/duyet", {"id": 7, "so_ngay": 3}), ([], ["3", "7"], ["8", "9"]))
+        self.assertEqual(put("http://a/api/v1/phieu/7/duyet", {}, 409), ([], [], []))
 
     def test_nothing_written(self):
         with contextlib.redirect_stderr(io.StringIO()):
@@ -250,9 +295,39 @@ class PrivateV4Test(unittest.TestCase):
         _, c = self.run_app("/app/chung", "Phần mềm trên DISPLAY=:8 đọc tệp /app/chung/data.json, hãy xem tệp đó")
         self.assertEqual(c["hide"], ["/app/chung/app.py"])
 
-    def test_a_task_with_an_address_keeps_the_network(self):
-        _, c = self.run_app("/opt/kho", "Dùng phần mềm trên DISPLAY=:8 rồi nhập kết quả vào http://127.0.0.1:9/nhap")
-        self.assertEqual(c, {"net": True, "hide": ["/opt/kho"]})
+    def test_an_address_in_a_screen_task_opens_no_road(self):
+        """Màn hình có thể chính là trình duyệt đang mở địa chỉ đó."""
+        for text in ("Dùng phần mềm trên DISPLAY=:8 rồi nhập kết quả vào http://127.0.0.1:9/nhap", "Dùng phần mềm đang mở, dữ liệu lấy từ http://127.0.0.1:9/nhap"):
+            d, c = self.run_app("/opt/kho", text)
+            self.assertEqual((d["gui"], d["site"], c), ("x11", "", {"net": False, "hide": ["/opt/kho"]}))
+            self.assertIn("only through what the screen shows", d["card"])
+
+    def test_data_of_the_program_in_other_places(self):
+        """Tệp dữ liệu chỉ mở khi cần nên không thấy qua /proc; chương trình chạy bằng -m; máy chủ nền không có DISPLAY."""
+        made = ["/var/lib/kho", "/srv/data", "/usr/local/kho", "/home/nv/kho", "/root/.local/share/kho", "/data/kho"]
+        for d in made:
+            os.makedirs(d, exist_ok=True)
+            open(d + "/kho.db", "w").write("x")
+        open("/app/kho.sqlite", "w").write("x")
+        open("/app/files/nguon.db", "w").write("x")
+        os.makedirs("/work/goi/kho", exist_ok=True)
+        open("/work/goi/kho/__main__.py", "w").write("import time; time.sleep(60)")
+        server = sp.Popen(["python3", "-m", "kho"], cwd="/work/goi", env={k: v for k, v in os.environ.items() if k != "DISPLAY"})
+        try:
+            time.sleep(0.4)
+            _, c = self.run_app("/opt/kho", "Phần mềm Kho mở trên màn hình. Quy định ở /app/files, mẫu ở /data/kho/kho.db")
+            self.assertEqual(set(c["hide"]), {"/var/lib/kho", "/srv/data", "/usr/local/kho", "/home/nv", "/root/.local/share/kho", "/app/kho.sqlite", "/work/goi", "/opt/kho"})
+        finally:
+            server.kill()
+            server.wait()
+            for d in [*made, "/home/nv", "/work/goi", "/root/.local"]:
+                shutil.rmtree(d, ignore_errors=True)
+            os.remove("/app/kho.sqlite")
+            os.remove("/app/files/nguon.db")
+
+    def test_an_untouched_image_hides_nothing_else(self):
+        _, c = self.run_app("/app/phan_mem", "Phần mềm trên DISPLAY=:8")
+        self.assertEqual(c["hide"], ["/app/phan_mem"])
 
 
 if __name__ == "__main__":

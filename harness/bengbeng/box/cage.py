@@ -1,12 +1,12 @@
-"""Chạy lệnh của model trong nhiệm vụ màn hình: cage.py <lệnh> [tham số...], cấu hình ở /tmp/.hx/cage.json {"net": bool, "hide": [đường dẫn]}.
+"""Chạy lệnh của model trong nhiệm vụ màn hình: cage.py cfg=<base64 của {"net": bool, "hide": [đường dẫn]}> <lệnh> [tham số...]. Cấu hình đi theo dòng lệnh của harness, vì tệp trong container thì model sửa được.
 
 Đề loại này chỉ được làm qua ảnh chụp, chuột và bàn phím. Lời dặn không đủ chắc, nên lệnh của model bị chặn ở mức tiến trình:
 không mở được kết nối mạng (seccomp từ chối socket IPv4, IPv6) và không đọc, ghi được tệp riêng của phần mềm trên màn hình (Landlock).
 Chỉ tiến trình này và con của nó bị giới hạn; không đụng tới phần mềm, container hay máy chủ. Nhân không hỗ trợ thì soát chữ của lệnh thay thế.
 """
-import ctypes, json, os, re, sys
+import base64, ctypes, json, os, re, sys
 
-CFG, LOG = "/tmp/.hx/cage.json", "/tmp/.hx/cage.log"
+LOG = "/tmp/.hx/cage.log"
 SAY = "[not run: in a screen task the shell has no network and no access to the files of the program on the screen; use the gui tool for everything that program shows or changes]"
 NET = re.compile(r"\b(?:curl|wget|nc|ncat|telnet|ssh|requests|urllib\d?|httpx|aiohttp|http\.client|socket|playwright|selenium)\b|/dev/(?:tcp|udp)/")
 libc = ctypes.CDLL(None, use_errno=True)
@@ -64,23 +64,32 @@ def hide(paths):
 
 
 def main(cmd):
-    try:
-        cfg = json.load(open(CFG))
-    except (OSError, ValueError):
-        cfg = {"net": False, "hide": []}
-    text = " ".join(cmd)
-    for p in cmd:
-        if os.path.isfile(p) and os.path.getsize(p) < 2_000_000:
-            text += "\n" + open(p, encoding="utf-8", errors="replace").read()
+    cfg = {"net": False, "hide": []}
+    if cmd[0].startswith("cfg="):
+        cfg, cmd = json.loads(base64.b64decode(cmd[0][4:])), cmd[1:]
+    text, seen = " ".join(cmd), set()
+    for _ in range(3):                                                         # cả các script mà lệnh gọi tới, vì model hay ghi mã vào tệp trước rồi mới chạy
+        near = [os.getcwd(), "/tmp/w", *re.findall(r"\bcd\s+([\w./-]+)", text)]
+        for p in {os.path.join(d, x) for x in [*cmd, *re.findall(r"[\w./-]+\.(?:py|sh|pl|js|rb)\b", text)] for d in near} - seen:
+            seen.add(p)
+            if os.path.isfile(p) and os.path.getsize(p) < 2_000_000:
+                text += "\n" + open(p, encoding="utf-8", errors="replace").read()
+    # Giấu một mục nằm ngay trong /tmp bằng Landlock thì cả /tmp hết tạo được tệp mới: chỗ đó chỉ soát chữ của lệnh.
+    soft = [p for p in cfg.get("hide") or [] if os.path.dirname(p) == "/tmp"]
+    hard = [p for p in cfg.get("hide") or [] if p not in soft]
+    env = dict(os.environ)
+    if any(p.startswith("/root/") for p in hard):                              # thư mục nhà cũng vậy: LibreOffice cần một nơi ghi được
+        env["HOME"] = "/tmp/w/.home"
+        os.makedirs(env["HOME"], exist_ok=True)
     log = open(LOG, "a")                                                       # mở trước khi bị giới hạn
     libc.prctl(38, 1, 0, 0, 0)
-    did = {"hide": hide(cfg["hide"]) if cfg.get("hide") else None, "net": None if cfg.get("net") else no_network()}
+    did = {"hide": hide(hard) if hard else None, "net": None if cfg.get("net") else no_network()}
     log.write(json.dumps(did) + "\n")
     log.close()
-    if did["net"] is False and NET.search(text) or did["hide"] is False and any(p in text for p in cfg["hide"]):
+    if did["net"] is False and NET.search(text) or any(p in text for p in (soft if did["hide"] is not False else soft + hard)):
         print(SAY)
         sys.exit(126)
-    os.execvp(cmd[0], cmd)
+    os.execvpe(cmd[0], cmd, env)
 
 
 if __name__ == "__main__":

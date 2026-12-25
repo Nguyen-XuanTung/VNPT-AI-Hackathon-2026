@@ -1130,40 +1130,57 @@ if __name__ == "__main__":
 
 
 def behind(room=16_000):
-    """Chứng cứ gốc cho các lệnh ghi: trang của đúng bản ghi đó như nó hiện ra trước khi ghi, và trang cùng loại của những bản ghi không bị ghi. Mã trong địa chỉ hay trong dữ liệu gửi nối lệnh ghi với trang."""
+    """Chứng cứ gốc cho các lệnh ghi: trang của đúng bản ghi đó như nó hiện ra trước khi ghi, và trang cùng loại của những bản ghi không bị ghi.
+    Nối chắc khi địa chỉ ghi và địa chỉ trang có cùng cặp (loại, mã), ví dụ /phieu/7/duyet và /phieu/7. Chỉ có mã trùng (mã nằm trong dữ liệu gửi) thì nêu là "có thể", và không trang nào có mã
+    xuất hiện trong một lệnh ghi được kể là không bị ghi."""
     try:
         seen = [json.loads(x) for x in open(SEEN, encoding="utf-8") if x.strip()]
     except (OSError, ValueError):
         return ""
-    writes = _ledger()
-    ids = lambda u: set(re.findall(r"[\w.-]*\d[\w.-]*", urllib.parse.unquote(re.sub(r"^https?://[^/]+", "", u))))
-    shape = lambda u: re.sub(r"[\w.-]*\d[\w.-]*", "#", urllib.parse.unquote(u))
-    before, kinds, order = {}, set(), []
+    writes = [w for w in _ledger() if w["status"] is None or w["status"] < 400 or w["status"] >= 500]          # lệnh bị từ chối thì chưa ghi gì
+    code = r"[\w.-]*\d[\w.-]*"
+    parts = lambda u: [x for x in re.split(r"[/?&=#]", urllib.parse.unquote(re.sub(r"^https?://[^/]+", "", u))) if x]
+    pairs = lambda u: {(a, b) for a, b in zip(["", *parts(u)], parts(u)) if re.fullmatch(code, b) and not re.fullmatch(r"v\d+", b) and not re.fullmatch(rf"{PAGE_KEY}|{SIZE_KEY}|start|offset", a, re.I)}
+    shape = lambda u: re.sub(code, "#", urllib.parse.unquote(u))
+    everywhere = set.intersection(*[pairs(p["url"]) for p in seen]) if len({p["url"] for p in seen}) > 1 else set()
+    own = lambda u: pairs(u) - everywhere
+    before, maybe, kinds, touched = {}, {}, set(), set()
     for w in writes:
-        keys, t = ids(w["url"]), w.get("ts") or 1e12
-        if not keys and isinstance(w.get("data"), dict):
-            keys = {str(v) for v in w["data"].values() if isinstance(v, (str, int)) and re.fullmatch(r"[\w.-]*\d[\w.-]*", str(v)) and len(str(v)) < 30}
-        hit = next((p for p in reversed(seen) if p["ts"] < t and "#" in shape(p["url"]) and keys & ids(p["url"])), None) or next((p for p in reversed(seen) if p["ts"] < t and any(len(k) > 3 and k in p["text"][:300] for k in keys)), None)
-        if hit and hit["url"] not in before:
-            before[hit["url"]] = hit["text"]
-            kinds.add(shape(hit["url"]))
-            order.append(hit["url"])
+        t, mine, sent = w.get("ts") or 1e12, own(w["url"]), w.get("data")
+        keys = {b for _, b in mine}
+        if isinstance(sent, dict):
+            keys |= {str(v) for x in sent.values() for v in (x if isinstance(x, list) else [x]) if isinstance(v, (str, int)) and re.fullmatch(code, str(v)) and len(str(v)) < 30}
+        touched |= keys
+        old = {p["url"]: p for p in seen if p["ts"] < t and own(p["url"])}                                       # bản mới nhất trước khi ghi của từng địa chỉ
+        best = max((len(mine & own(u)) for u in old), default=0)
+        if best:
+            hit = [u for u in old if len(mine & own(u)) == best and len(own(u)) == best] or [u for u in old if len(mine & own(u)) == best]
+            before.update({u: old[u]["text"] for u in hit[:3] if u not in before})
+        else:
+            hit = [u for u in old if keys & {b for _, b in own(u)}]
+            maybe.update({u: old[u]["text"] for u in hit[:6] if u not in maybe})
+        kinds |= {shape(u) for u in hit}
+    maybe = {u: t for u, t in maybe.items() if u not in before}
+    order = list(before)
     first = min((w.get("ts") or 1e12 for w in writes), default=1e12)
     others = {}
     for p in seen:
-        if p["url"] not in before and p["ts"] < first and (shape(p["url"]) in kinds if kinds else "#" in shape(p["url"])):
+        if p["url"] not in before and p["ts"] < first and own(p["url"]) and not touched & {b for _, b in own(p["url"])} and (shape(p["url"]) in kinds if kinds else True):
             others[p["url"]] = p["text"]
-    bare = [set(t.split("\n")) for t in [*before.values(), *others.values()]]
+    bare = [set(t.split("\n")) for t in [*before.values(), *maybe.values(), *others.values()]]
     common = set.intersection(*bare) if len(bare) > 2 else set()              # thanh điều hướng, chân trang lặp ở mọi trang
 
     def show(u, t, cap):
         t = " / ".join(re.sub(r"\]\([^)]*\)", "]", l).strip() for l in t.split("\n") if l.strip() and l not in common)
         return f"[{u}] " + (t if len(t) <= cap else t[:cap * 2 // 3] + " ... " + t[-cap // 3:])
-    out = ["LINES THAT ALL THESE PAGES SHARE: " + " / ".join(l.strip() for l in ([*before.values(), *others.values()][0]).split("\n") if l in common and l.strip())[:700]] if common else []
+    out = ["LINES THAT ALL THESE PAGES SHARE: " + " / ".join(l.strip() for l in ([*before.values(), *maybe.values(), *others.values()][0]).split("\n") if l in common and l.strip())[:700]] if common else []
     if order:
         cap = max(250, min(1500, room * 2 // 3 // len(order)))
-        out += ["PAGES OF THE RECORDS THAT WERE WRITTEN, as they were before the write:"] + [show(u, before[u], cap) for u in order[:60]]
+        out += ["PAGES OF THE RECORDS THAT WERE WRITTEN TO, as they were before the write:"] + [show(u, before[u], cap) for u in order[:60]]
+    if maybe:
+        cap = max(250, min(1200, room // 3 // len(maybe)))
+        out += ["PAGES THAT A WRITE MAY CONCERN (a code in the data sent also stands in their address; it can be a coincidence):"] + [show(u, t, cap) for u, t in list(maybe.items())[:40]]
     if others and len(others) <= 80:
         cap = max(120, min(900, room // 3 // len(others)))
-        out += ["PAGES OF THE SAME KIND THAT WERE READ AND NOT WRITTEN:" if order else "PAGES OF SINGLE RECORDS THAT WERE READ:"] + [show(u, t, cap) for u, t in others.items()]
+        out += ["PAGES OF THE SAME KIND THAT WERE READ, WITH NO WRITE RECORDED:" if writes else "PAGES OF SINGLE RECORDS THAT WERE READ:"] + [show(u, t, cap) for u, t in others.items()]
     return "\n".join(out)[:room + 4000]

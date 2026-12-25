@@ -24,9 +24,10 @@ def error(status, message="mock", headers=None):
     return {"_status": status, "_headers": headers or {}, "error": {"message": message, "code": status}}
 
 
-def sse(d, stop=None, stall=None, gap=0.0, whole=False, same_index=False):
-    """Câu trả lời `d` dạng luồng. `stop`: cắt kết nối sau chừng ấy mẩu; `stall`: (mẩu thứ mấy, im bao nhiêu giây); `whole`: trả JSON trọn dù được hỏi theo luồng; `same_index`: đánh số 0 cho mọi lệnh."""
-    return {**d, "_sse": {"stop": stop, "stall": stall, "gap": gap, "whole": whole, "same_index": same_index}}
+def sse(d, stop=None, stall=None, gap=0.0, whole=False, same_index=False, shape=None):
+    """Câu trả lời `d` dạng luồng. `stop`: cắt kết nối sau chừng ấy mẩu; `stall`: (mẩu thứ mấy, im bao nhiêu giây); `whole`: trả JSON trọn dù được hỏi theo luồng; `same_index`: đánh số 0 cho mọi lệnh;
+    `shape`: hàm sửa từng mẩu trước khi gửi, để giả các cổng có cách viết riêng."""
+    return {**d, "_sse": {"stop": stop, "stall": stall, "gap": gap, "whole": whole, "same_index": same_index, "shape": shape}}
 
 
 def chunks(d, same_index=False):
@@ -94,6 +95,7 @@ class Gateway:
                             if how.get("stall") and how["stall"][0] == n:
                                 time.sleep(how["stall"][1])
                             time.sleep(how.get("gap") or 0)
+                            c = (how.get("shape") or (lambda c: c))(c)
                             self.wfile.write(b"data: " + json.dumps(c, ensure_ascii=False).encode() + b"\n\n")
                             self.wfile.flush()
                         self.wfile.write(b"data: [DONE]\n\n")

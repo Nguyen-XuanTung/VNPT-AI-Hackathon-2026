@@ -169,6 +169,7 @@ class Run:
         self.film: list[tuple[str, str]] = []            # chứng cứ thô cho người soát: (bước, ảnh) sau mỗi lần đổi màn hình
         self.deeds: list[str] = []                       # các thao tác màn hình đã làm, đúng như đã gửi
         self.cage: list[str] = []                        # giới hạn đã áp dụng cho lệnh của model ở nhiệm vụ màn hình
+        self.locked = f"python3 {BOX}/cage.py "           # tiền tố giam lệnh của model ở nhiệm vụ màn hình
         self.blocked = 0                                 # số lần model thử gọi mạng từ bash trong nhiệm vụ màn hình
         self.pro_until, self.rescues, self.plan = 2, [], 0          # chế độ d, e: V Pro lái tới hết bước này; các bước phải gọi V Pro trở lại; bước đã có danh sách việc
         self.screens: list[tuple[int, str]] = []         # (bước, băm) của màn hình sau mỗi lần thao tác, để nhận ra việc đi vòng
@@ -212,7 +213,7 @@ class Run:
             finally:
                 p.unlink(missing_ok=True)
             put = "true"
-        cmd = (f"{put}; timeout -k 3 {t} {'' if own or not self.gui else f'python3 {BOX}/cage.py '}bash /tmp/.hx/c{n}.sh > /tmp/w/o{n}.txt 2>&1 < /dev/null; rc=$?; "
+        cmd = (f"{put}; timeout -k 3 {t} {'' if own or not self.gui else self.locked}bash /tmp/.hx/c{n}.sh > /tmp/w/o{n}.txt 2>&1 < /dev/null; rc=$?; "
                f"python3 {BOX}/clip.py /tmp/w/o{n}.txt {cap}; [ $rc -eq 124 ] && echo; [ $rc -eq 124 ] && echo '[TIMEOUT after {t}s]'; exit $rc")
         try:
             r = await self.env.exec(cmd, cwd="/app", env=ENV, timeout_sec=t + 20)
@@ -509,6 +510,7 @@ class Run:
                                   f"python3 {BOX}/probe.py /tmp/.hx/task.md", 80)
         info = rows[-1] if rows else {"card": "(survey failed; explore with bash)", "scans": [], "gui": "", "site": ""}
         self.gui, first, card, scans = info["gui"], [], info["card"], info["scans"]
+        self.locked = f"python3 {BOX}/cage.py cfg={base64.b64encode(json.dumps(info.get('cage') or {'net': False, 'hide': []}).encode()).decode()} "
         if info["site"]:
             text, more, self.web = await self.tour(info["site"])
             card, scans = card + "\n" + text, scans + more
@@ -566,10 +568,10 @@ class Run:
                 code = getattr(e, "status_code", None)
                 refused = code in (401, 403, 404) or code == 400 and bool(CONFIG.search(str(e)))      # khóa, quyền, tên model hay địa chỉ sai
                 # llm.chat() đã tự chờ và gửi lại. Ở đây chỉ quyết định có hỏi lại từ đầu không: chưa gọi được lần nào mà đã bị từ chối quyền, hay hết hạn mức của ngày, thì gửi lại vô ích.
-                if not isinstance(e, openai.RateLimitError) and (self.llm.good or not refused) and broken <= (2 if code and code <= 500 else 4) and self.elapsed < STOP - 30:
+                if not isinstance(e, openai.RateLimitError) and (self.llm.good or not refused) and broken <= (2 if code and code < 500 else 10) and self.elapsed < STOP - 30:
                     if broken == 2:                                          # có thể do nội dung request: lần đầu gửi lại nguyên vẹn, lần sau gửi bản gọn hơn
                         self.slim()
-                    if code and (400 < code < 500 or refused):
+                    if code and (400 < code <= 500 or refused):
                         await self.llm._backoff(broken + 1, self.deadline)
                     continue
                 self.outcome = f"gateway:{type(e).__name__}"
@@ -755,8 +757,10 @@ class Run:
                 self.raw = self.raw or self.web and guard.direct_http(cmd)
                 self.touched += bool((self.gui or self.raw) and not guard.reads_only(cmd))
                 if self.gui == "x11" and re.search(r"\bxdotool\b|\bimport\s+-window|\bscrot\b|\bxwd\b", cmd):       # vừa chạm màn hình bằng lệnh: trả luôn ảnh, khỏi tốn một lượt mở ảnh
+                    self.deeds.append(f"step {self.step}: from bash: " + " ; ".join(l.strip() for l in cmd.split("\n") if "xdotool" in l)[:600])
                     shot = await self.look()
                     if isinstance(shot, dict):
+                        self.film.append((f"step {self.step}, bash", self.last_shot))
                         return [{"type": "text", "text": text + "\n[screen now]"}, shot], file, False
                     text += shot
                 return text, file, False
@@ -877,7 +881,7 @@ class Run:
         shot = pics + ([{"type": "text", "text": "[screen now]"}, *shot] if shot and pics else shot)
         msgs = [{"role": "system", "content": prompts.AUDITOR}, {"role": "user", "content": [{"type": "text", "text": text}, *shot] if shot else text}]
         try:
-            r = await self.llm.chat(self.a.main_model, msgs, deadline=self.deadline - 40, think=AUDIT_THINK, max_tokens=8500, role="auditor", attempts=2, hang_cuts=(min(85.0, max(30.0, STOP - 45 - self.elapsed)),), timeout_tries=1)
+            r = await self.llm.chat(self.a.main_model, msgs, deadline=self.deadline - 40, think=AUDIT_THINK, max_tokens=8500, role="auditor", attempts=2, hang_cuts=(min(85.0, max(30.0, STOP - 45 - self.elapsed)),), timeout_tries=1, least=25)
         except (OutOfTime, ContextOverflow, EmptyReply, openai.APIError) as e:
             self.audited = f"failed:{type(e).__name__}"
             return ""

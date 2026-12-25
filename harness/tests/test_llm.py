@@ -96,6 +96,28 @@ class GateTest(unittest.TestCase):
         self.assertLessEqual(max(n for (_, k), n in per.items() if k == "pro"), 80_000)
         self.assertLessEqual(max(n for (_, k), n in per.items() if k == "swift"), 100_000)
 
+    def test_a_waiting_reader_does_not_hold_the_main_work(self):
+        f, g = self.make()
+
+        async def go():
+            seats = [await g.acquire("pro", 100, 1e9, True) for _ in range(g.SIDE)]
+            fifth = asyncio.ensure_future(g.acquire("pro", 100, 1e9, True))
+            for _ in range(8):
+                await f.sleep(0.25)
+            t = f.t
+            g.release(await g.acquire("pro", 100, f.t + 30), 100, 10)
+            self.assertLess(f.t - t, 3)
+            self.assertFalse(fifth.done())
+            g.release(seats[0], 100, 10)
+            g.release(await fifth, 100, 10)
+        asyncio.run(go())
+
+    def test_a_very_long_retry_after_is_one_minute_at_most(self):
+        f, g = self.make()
+        for after in (3600.0, 60000.0):
+            g.rejected("pro", after)
+            self.assertLess(g.pause["pro"] - g.clock(), 70)
+
     def test_one_model_out_of_tokens_does_not_hold_the_others(self):
         f, g = self.make()
         g._roll()
@@ -284,7 +306,7 @@ class ChatTest(unittest.TestCase):
         self.gw, self.rows = Gateway(script), []
 
         async def go():
-            c = self.c = llm.LLM(self.gw.url, "k", "t", self.rows.append)
+            c = self.c = llm.LLM(self.gw.url, "khoa-thu", "t", self.rows.append)
             try:
                 return await c.chat("v-pro", MSG, deadline=time.monotonic() + seconds, **kw)
             finally:
@@ -359,7 +381,7 @@ class ChatTest(unittest.TestCase):
         self.gw, self.rows = Gateway([("slow", 3, reply("x"))]), []
 
         async def go():
-            c = llm.LLM(self.gw.url, "k", "t", self.rows.append)
+            c = llm.LLM(self.gw.url, "khoa-thu", "t", self.rows.append)
             t = asyncio.create_task(c.chat("v-pro", MSG, deadline=time.monotonic() + 30))
             await asyncio.sleep(0.6)
             t.cancel()
@@ -463,6 +485,66 @@ class StreamTest(unittest.TestCase):
         self.assertEqual(len(self.gw.bodies), 2 if self.rows[0]["status"] is None else 1)
         self.assertGreater(sum(x.get("unverified_tokens") or 0 for x in self.rows), 0)
         self.assertIsNotNone(r.choices[0].message)
+
+    def test_a_lost_tail_does_not_cost_a_finished_reply(self):
+        n = len(chunks(self.two()))
+        for kw in ({"stop": n - 1}, {"stall": (n - 1, 9)}):
+            t = time.monotonic()
+            r = self.call([self.two(**kw), reply("lần hai")])
+            self.assertEqual(([c.function.name for c in r.choices[0].message.tool_calls], len(self.gw.bodies)), (["bash", "finish"], 1))
+            self.assertLess(time.monotonic() - t, 6)
+            self.assertGreater(self.rows[0]["unverified_tokens"], 0)
+            self.gw.close()
+
+    def test_calls_without_numbers_and_with_repeated_names(self):
+        def calls(c):
+            return [t for x in c["choices"] for t in x["delta"].get("tool_calls") or []]
+
+        def bare(c):                                                         # không đánh số, chỉ mẩu đầu của mỗi lệnh có mã
+            for t in calls(c):
+                t.pop("index")
+            return c
+
+        def nameless(c):                                                     # không đánh số, không mã
+            for t in calls(bare(c) if calls(c) and "index" in calls(c)[0] else c):
+                t.pop("id", None)
+            return c
+        ids = {}
+
+        def chatty(c):                                                       # mẩu nào cũng nhắc lại mã và tên
+            for t in calls(c):
+                ids[t["index"]] = (t.get("id"), t["function"].get("name")) if t.get("id") else ids[t["index"]]
+                t["id"], t["function"]["name"] = ids[t["index"]]
+            return c
+        for shape in (bare, nameless, chatty):
+            r = self.call([self.two(shape=shape)])
+            m = r.choices[0].message
+            self.assertEqual([t.function.name for t in m.tool_calls], ["bash", "finish"], shape.__name__)
+            self.assertEqual(json.loads(m.tool_calls[0].function.arguments)["command"], "echo 'xin chào' " + "x" * 300)
+            self.assertEqual(json.loads(m.tool_calls[1].function.arguments), {"summary": "xong"})
+            self.gw.close()
+
+    def test_reasoning_under_another_name_counts_as_progress(self):
+        def other(c):
+            for x in c["choices"]:
+                if "reasoning_content" in x["delta"]:
+                    x["delta"]["reasoning"] = x["delta"].pop("reasoning_content")
+            return c
+        with mock.patch.object(llm.LLM, "FIRST", (1.0, 1.0)):
+            llm._live["pro"] = True
+            r = self.call([sse(reply("xong", reasoning="nghĩ " * 1200), gap=0.12, shape=other)], hang_cuts=(60,))
+        self.assertEqual((r.choices[0].message.reasoning_content, len(self.rows)), ("nghĩ " * 1200, 1))
+
+    def test_pieces_that_never_pause_still_obey_the_clock(self):
+        llm._live["pro"] = True
+        t = time.monotonic()
+        r = self.call([sse(reply("x" * 40 * 500), gap=0.04), reply("lần hai")], hang_cuts=(1.0,))
+        self.assertEqual(r.choices[0].message.content, "lần hai")
+        self.assertLess(time.monotonic() - t, 13)
+
+    def test_the_key_never_reaches_the_log(self):
+        self.call([error(503, "bad upstream for khoa-thu"), reply("a")])
+        self.assertNotIn("khoa-thu", json.dumps(self.rows))
 
     def test_a_gateway_that_ignores_stream(self):
         r = self.call([self.two(whole=True)])

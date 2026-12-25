@@ -4,7 +4,7 @@ Trang web được khảo sát ở các lần gọi riêng (`site`), nên trang 
 
 Chỉ xem /app và dịch vụ mà đề nêu. Lưu hash tệp nguồn để kiểm tra cuối bài.
 """
-import codecs, collections, glob, hashlib, html, json, os, re, shutil, subprocess as sp, sys, time, unicodedata, zipfile
+import codecs, collections, contextlib, glob, hashlib, html, json, os, re, shutil, subprocess as sp, sys, time, unicodedata, zipfile
 
 sys.path.insert(0, "/tmp/.hx")
 SKIP = {".session", ".gui_token"}
@@ -32,42 +32,72 @@ def walk(root="/app"):
 
 SYSTEM = ("/usr", "/lib", "/lib64", "/bin", "/sbin", "/etc", "/proc", "/sys", "/dev", "/run", "/var", "/tmp/.hx", "/tmp/w")
 COMMON = {"/", "/root", "/home", "/app", "/app/files", "/app/output", "/app/data", "/tmp", "/opt", "/srv", "/mnt", "/data", "/work"}
+SHELF = ("/opt", "/srv", "/home", "/data", "/mnt", "/media", "/usr/local", "/usr/local/share", "/usr/local/lib", "/usr/games", "/usr/share/games", "/var", "/var/lib", "/var/opt", "/var/local",
+         "/var/cache", "/var/www", "/root", "/root/.config", "/root/.local", "/root/.local/share", "/root/.local/state")
+STOCK = set("bin etc games include lib man sbin share src ca-certificates fonts pkgconfig backups cache local lock log mail opt run spool tmp www state adduser apt debconf dpkg fontconfig ghostscript "
+            "ldconfig libreoffice misc openbox pam python shells.state systemd ucf vim xfonts xkb dbus polkit-1 .bashrc .profile .wget-hsts .cache .config .local .npm .pki .bash_history .python_history .mozilla".split())
+DATA = re.compile(r"\.(db|sqlite3?|db3)(-\w+)?$")
 
 
-def private(display, instr):
-    """Thư mục mã và dữ liệu của các chương trình đang vẽ lên màn hình X11 này, tìm qua /proc. Thứ mà đề nêu tên thì không bao giờ giấu; thư mục dùng chung thì chỉ giấu đúng tệp."""
+def private(instr):
+    """Mã và dữ liệu của phần mềm trên màn hình X11 này. Hai nguồn: mọi thứ nằm ở những nơi mà image nền để trống (/opt, /srv, /var/lib...), và chỗ của các tiến trình đang chạy, tìm qua /proc.
+    Thứ mà đề nêu tên thì không giấu, trừ đúng tệp chương trình và tệp cơ sở dữ liệu của tiến trình đang chạy; thư mục dùng chung thì chỉ giấu đúng tệp."""
     named = {x.rstrip(".,;:/") for x in re.findall(r"/[\w.-]+(?:/[\w.-]+)*", instr)}
     system = lambda p: any(p == s or p.startswith(s + "/") for s in SYSTEM)
-    told = lambda p: any(n == p or n.startswith(p + "/") or n not in COMMON and p.startswith(n + "/") for n in named)
+    given = lambda p: any(n == p or n not in COMMON and p.startswith(n + "/") for n in named)
+    inside = lambda p: any(n.startswith(p + "/") for n in named)
     hide, mine = set(), os.getpid()
 
     def add(d, f=""):
         """Giấu cả thư mục `d` nếu được, không thì chỉ tệp `f`."""
         d = os.path.realpath(d)
-        if not system(d) and d not in COMMON and not told(d):
+        if not system(d) and d not in COMMON and not given(d) and not inside(d):
             hide.add(d)
-        elif f and os.path.isfile(f := os.path.realpath(f)) and not system(f) and not told(f):
+        elif f and os.path.isfile(f := os.path.realpath(f)) and not system(f) and f not in named:
             hide.add(f)
+
+    def shelf(d, stock):
+        with contextlib.suppress(OSError):
+            for n in os.listdir(d):
+                p = os.path.join(d, n)
+                if p in SHELF or os.path.islink(p) or stock and (n in STOCK or n.startswith(("python3", "libpython"))) or given(p):
+                    continue
+                if inside(p):
+                    shelf(p, False)
+                else:
+                    hide.add(p)
+    for d in SHELF:
+        if not given(d):
+            shelf(d, True)
+    for p in walk():
+        if DATA.search(p) and not p.startswith("/app/files/") and p not in named:
+            hide.add(p)
     for pid in filter(str.isdigit, os.listdir("/proc")):
         q = f"/proc/{pid}/"
         try:
-            env = dict(x.split("=", 1) for x in open(q + "environ", encoding="utf8", errors="replace").read().split("\0") if "=" in x)
             args = [x for x in open(q + "cmdline", encoding="utf8", errors="replace").read().split("\0") if x]
-            if int(pid) == mine or not args or env.get("DISPLAY", "").split(".")[0] != display or args[0].rsplit("/", 1)[-1] in ("bash", "sh", "dash", "Xvfb", "Xorg", "sleep", "tini", "xdotool") and len(args) < 2:
+            if int(pid) == mine or not args or any("/tmp/.hx/" in a for a in args) or args[0].rsplit("/", 1)[-1] in ("bash", "sh", "dash", "Xvfb", "Xorg", "sleep", "tini", "xdotool") and len(args) < 2:
                 continue
+            env = dict(x.split("=", 1) for x in open(q + "environ", encoding="utf8", errors="replace").read().split("\0") if "=" in x)
             cwd, homes = os.readlink(q + "cwd"), []
             for a in args[:6]:
                 f = os.path.join(cwd, a)
                 if os.path.isfile(f) and not system(os.path.realpath(f)) and (re.search(r"\.(py|pyz|pyw|js|jar|rb|pl|tcl|sh|AppImage)$", a) or a == args[0]):
                     add(os.path.dirname(f), f)
                     homes.append(os.path.dirname(os.path.realpath(f)))
+            if "-m" in args[:5]:                                             # python3 -m ten_goi
+                name = args[args.index("-m") + 1].split(".")[0]
+                for base in [cwd, *env.get("PYTHONPATH", "").split(":")]:
+                    if base and (os.path.isdir(f"{base}/{name}") or os.path.isfile(f"{base}/{name}.py")):
+                        add(base, f"{base}/{name}.py")
+                        homes.append(base)
             if homes and cwd not in homes and any(re.search(r"\.(db|sqlite3?|db3|json|dat)$", x) for x in os.listdir(cwd)):
                 add(cwd)
             for fd in os.listdir(q + "fd"):
                 f = os.readlink(q + "fd/" + fd)
-                if re.search(r"\.(db|sqlite3?|db3)(-\w+)?$", f) and os.path.isfile(f):
+                if DATA.search(f) and os.path.isfile(f):
                     add(os.path.dirname(f), f)
-        except (OSError, ValueError):                                        # tiến trình vừa thoát
+        except (OSError, ValueError, IndexError):                            # tiến trình vừa thoát
             continue
     return sorted(h for h in hide if not any(h.startswith(o + "/") for o in hide))
 
@@ -325,7 +355,7 @@ def windows(display, wait):
 def main(instr):
     os.makedirs("/tmp/w", exist_ok=True)
     os.makedirs("/app/output", exist_ok=True)
-    files, out, scans, gui, site = walk(), [], [], "", ""
+    files, out, scans, gui, site, cfg = walk(), [], [], "", "", None
     urls = [u.rstrip(".,;:)`'\"") for u in re.findall(r"https?://[A-Za-z0-9_.-]+(?::\d+)?[^\s`)\]*,;\"'<>]*", instr)]
     sess = [p for p in files if re.search(r"session|cookie", os.path.basename(p), re.I) and os.path.getsize(p) < 4000]
     good = [p for p in sess if re.fullmatch(r"[^\s=;]+=[^\r\n]+", open(p, encoding="utf-8", errors="replace").read().strip())]
@@ -337,12 +367,12 @@ def main(instr):
             err = screen({"kind": "http", "base": base, "token_file": tok})
             if not err:
                 gui = "http"
-                json.dump({"net": False, "hide": []}, open("/tmp/.hx/cage.json", "w"))
+                cfg = {"net": False, "hide": []}
                 break
             out.append(f"(screen service {base}: {err})")
     socks = [":" + p.rsplit("X", 1)[1] for p in sorted(glob.glob("/tmp/.X11-unix/X*"))]
     asked = re.search(r"\bDISPLAY\b|\bxdotool\b|\bX11\b|màn hình", unicodedata.normalize("NFC", instr), re.I)
-    if not gui and not good and (socks and not urls or asked):
+    if not gui and not good and (socks or asked):
         named = re.search(r"DISPLAY\s*=?\s*[\"'`]?(:\d+)", instr)
         disp = named[1] if named else socks[0] if len(socks) == 1 else os.environ.get("DISPLAY", "")
         err = screen({"kind": "x11", "display": disp})
@@ -353,12 +383,14 @@ def main(instr):
         if there or asked and not err:
             gui = "x11"
             try:
-                hide = private(disp or ":99", instr)
+                hide = private(instr)
             except Exception as ex:
                 hide = []
                 out.append(f"(could not look at the program on the screen: {type(ex).__name__})")
-            json.dump({"net": bool(urls), "hide": hide}, open("/tmp/.hx/cage.json", "w"))
+            cfg = {"net": False, "hide": hide}                                # kể cả khi đề nêu một địa chỉ: màn hình có thể chính là trình duyệt đang mở địa chỉ đó
+            json.dump(cfg, open("/tmp/.hx/cage.json", "w"))
             files = walk()
+            out += [f"(this is a screen task: {urls[0]} can be reached only through what the screen shows; the shell has no network)"] if urls else []
             out += [] if there else ["(the X11 display answers but shows no application window yet; the program may still be starting: look again before acting)"]
         elif err and (socks or asked and asked[0].lower() != "màn hình"):
             out.append(f"(X11 display not ready: {err})")
@@ -388,7 +420,7 @@ def main(instr):
             out.append(f"The task names several addresses; only {site} is surveyed below. config(base, cookie) switches the `web` module to another one.")
     outs = sorted({x.rstrip(".,;:/") for x in re.findall(r"/app/output/[\w./<>-]*", instr)} - {"/app/output"})
     json.dump(docs, open("/tmp/.hx/docs.json", "w"))
-    tell = lambda more: print(json.dumps({"card": "\n".join(out + more), "scans": scans, "gui": gui, "site": site, "outputs": outs}, ensure_ascii=False), flush=True)
+    tell = lambda more: print(json.dumps({"card": "\n".join(out + more), "scans": scans, "gui": gui, "site": site, "outputs": outs, "cage": cfg}, ensure_ascii=False), flush=True)
     tell(["(reading the files took too long; open them yourself)"])          # đọc tệp mà quá giờ thì màn hình và trang web vẫn còn
     end, kept, room = time.time() + 15, 0, 40_000_000
     os.makedirs("/tmp/.hx/orig", exist_ok=True)

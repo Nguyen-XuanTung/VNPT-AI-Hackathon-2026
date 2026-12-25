@@ -94,10 +94,23 @@ class ScreenTest(Base):
             self.run_one([reply("", [bash("cat a"), ("edit", {"path": "/tmp/w/a", "edits": [{"old": "1", "new": "2"}], "then": "cat b"}), ("view", {"items": ["/app/a.png"]}), gui(CLICK)]), reply("", [FINISH])], box, name=card["gui"])
             for s, c in zip(box.scripts, box.cmds):
                 mine = "gui.py" in s or "probe.py" in s
-                self.assertEqual("cage.py bash" in c, not mine, s[:80])
+                self.assertEqual("cage.py cfg=" in c, not mine, s[:80])
         box = Box()
         self.run_one([reply("", [bash("curl http://x")]), reply("", [FINISH])], box, name="web")
         self.assertFalse(any("cage.py" in c for c in box.cmds))
+
+    def test_screen_work_done_from_bash_reaches_the_examiner(self):
+        n = [0]
+
+        def screen(_):
+            n[0] += 1
+            return json.dumps({"shot": "final", "w": 1280, "h": 720, "b64": f"QUJ{n[0]:04d}"})
+        box = Box(card=X11)
+        box.screen = screen
+        self.run_one([reply("", [gui(CLICK)]), reply("", [bash("export A=1\nxdotool mousemove 5 5 click 1 type HS-03")]), reply("", [FINISH])], box)
+        seen = json.dumps(self.gw.bodies[-1]["messages"], ensure_ascii=False)
+        self.assertIn("from bash: xdotool mousemove 5 5 click 1 type HS-03", seen)
+        self.assertIn("[screen after step 2, bash]", seen)
 
     def test_a_try_to_reach_the_program_is_answered_and_counted(self):
         r = self.run_one([reply("", [bash("curl -s http://desk:8000/api")]), reply("", [FINISH])], Box(card=SCREEN))
