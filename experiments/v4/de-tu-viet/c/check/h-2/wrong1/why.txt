@@ -1,0 +1,1 @@
+M26-321: lấy mẫu 14/11, nhận 15/11 nhưng áp dụng giới hạn độ đục mới 5,0; công văn 31 tính theo thời điểm lấy mẫu.

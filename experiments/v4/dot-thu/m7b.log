@@ -1,0 +1,15 @@
+mã <repo>\runs\v4_dev\snap\25233129
+P t4-m7-A-f-3b 1.0 finished failed:cut 380.1 s, W 460485 tok {'v-pro': 112950, 'v-flash': 8685} 429 4 lỗi 0  cả vòng 473s, mạng xấu 0/12
+P t4-m7-E-g-1 1.0 finished  558.0 s, W 1039572 tok {'v-pro': 259893} 429 6 lỗi 0  cả vòng 652s, mạng xấu 0/16
+P t4-m7-A-g-1 1.0 finished ok 513.4 s, W 856096 tok {'v-pro': 214024} 429 2 lỗi 0  cả vòng 587s, mạng xấu 0/0
+P t4-m7-D-f-1 1.0 finished failed:cut 251.7 s, W 347031 tok {'v-pro': 65022, 'v-swift': 39129, 'v-flash': 8685} 429 0 lỗi 0  cả vòng 323s, mạng xấu 0/8
+P t4-m7-A-f-1 1.0 finished failed:cut 246.3 s, W 419021 tok {'v-pro': 102584, 'v-flash': 8685} 429 1 lỗi 0  cả vòng 319s, mạng xấu 0/8
+P t4-m7-D-f-2 1.0 finished failed:APIConnectionError 553.6 s, W 989166 tok {'v-pro': 73848, 'v-swift': 346887} 429 0 lỗi 1  cả vòng 680s, mạng xấu 0/17
+P t4-m7-A-f-2 1.0 finished failed:cut 475.1 s, W 931581 tok {'v-pro': 230724, 'v-flash': 8685} 429 0 lỗi 0  cả vòng 511s, mạng xấu 0/15
+P t4-m7-B-w-2 1.0 finished failed:cut 479.0 s, W 1185044 tok {'v-pro': 296261} 429 0 lỗi 0  cả vòng 526s, mạng xấu 0/14
+P t4-m7-D-x-1 0.2 out_of_time  574.0 s, W 640524 tok {'v-pro': 103880, 'v-swift': 112502} 429 0 lỗi 2  cả vòng 634s, mạng xấu 3/17
+P t4-m7-A-x-1 1.0 out_of_time  574.1 s, W 1220100 tok {'v-pro': 305025} 429 0 lỗi 1  cả vòng 642s, mạng xấu 2/17
+P t4-m7-B-s-1 1.0 out_of_time doubts 570.7 s, W 1364300 tok {'v-pro': 341075} 429 0 lỗi 6  cả vòng 648s, mạng xấu 0/18
+P t4-m7-D-s-1 1.0 finished ok 413.6 s, W 656813 tok {'v-flash': 32415, 'v-pro': 136275, 'v-swift': 39649} 429 0 lỗi 1  cả vòng 515s, mạng xấu 0/14
+P t4-m7-B-g-2 1.0 finished failed:APIConnectionError 332.9 s, W 523648 tok {'v-pro': 130912} 429 0 lỗi 2  cả vòng 413s, mạng xấu 0/11
+XONG

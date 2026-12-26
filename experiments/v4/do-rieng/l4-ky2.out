@@ -1,0 +1,5 @@
+rc=0
+lần 0: ô trống thấy 13/14, ô có ký đúng 32/32, 32 giây {"goi": 7, "vao": 68864, "ra": 3635, "giay": 22.0, "ttft": [0.93, 0.92, 1.02, null, 1.13, 1.71, 1.87], "gap": [0.13, 0.07, 0.48, null, 0.21, 0.07, 0.41], "loi": 1}
+   lệch: [('m0_2.jpg', 'đáp', [True, True, False], 'kiểm', [True, True, True], 'dấu', [True, True, True]), ('m2_0.jpg', 'đáp', [False, False, True], 'kiểm', [False, False, True], 'dấu', [True, True])]
+lần 1: ô trống thấy 13/14, ô có ký đúng 32/32, 10 giây {"goi": 6, "vao": 68864, "ra": 3746, "giay": 4.8, "ttft": [0.67, 1.03, 0.64, 1.2, 1.69, 2.34], "gap": [0.05, 0.05, 0.37, 0.06, 0.04, 0.67], "loi": 0}
+   lệch: [('m0_2.jpg', 'đáp', [True, True, False], 'kiểm', [True, True, True], 'dấu', [True, True, True])]

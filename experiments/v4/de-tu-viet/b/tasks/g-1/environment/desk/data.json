@@ -1,0 +1,246 @@
+{
+ "ten": "Sổ tạm ứng Nam Sông",
+ "rows": [
+  {
+   "ma": "TU-2601",
+   "ten": "Trần Văn Hùng",
+   "phong": "Phòng Kinh doanh",
+   "loai": "Công tác phí",
+   "tien": 8400000,
+   "ngay": "14/12/2026",
+   "di": "21/12/2026",
+   "qd": "118/QĐ-CT",
+   "no": 3000000,
+   "ls": [
+    "14/12/2026 Trần Văn Hùng lập và gửi đề nghị",
+    "15/12/2026 Trưởng phòng đã xác nhận kế hoạch đi"
+   ],
+   "nd": "Gặp đại lý tại Cần Thơ",
+   "tt": "Chờ duyệt"
+  },
+  {
+   "ma": "TU-2602",
+   "ten": "Nguyễn Thị Oanh",
+   "phong": "Phòng Marketing",
+   "loai": "Tiếp khách",
+   "tien": 4200000,
+   "ngay": "14/12/2026",
+   "di": "18/12/2026",
+   "qd": "Không yêu cầu",
+   "no": 0,
+   "ls": [
+    "14/12/2026 Nguyễn Thị Oanh lập và gửi đề nghị"
+   ],
+   "nd": "Tiếp đoàn nhà tài trợ",
+   "tt": "Chờ duyệt"
+  },
+  {
+   "ma": "TU-2603",
+   "ten": "Bùi Thị Lan",
+   "phong": "Phòng Kinh doanh",
+   "loai": "Công tác phí",
+   "tien": 7600000,
+   "ngay": "14/12/2026",
+   "di": "22/12/2026",
+   "qd": "121/QĐ-CT",
+   "no": 0,
+   "ls": [
+    "14/12/2026 Bùi Thị Lan lập và gửi đề nghị",
+    "16/12/2026 Kế toán trưởng đã DUYỆT phiếu (ký bản giấy, phần mềm chưa đồng bộ)"
+   ],
+   "nd": "Hội thảo khách hàng tại Huế",
+   "tt": "Chờ duyệt"
+  },
+  {
+   "ma": "TU-2604",
+   "ten": "Lê Thị Mai",
+   "phong": "Phòng Kinh doanh",
+   "loai": "Công tác phí",
+   "tien": 15000000,
+   "ngay": "15/12/2026",
+   "di": "28/12/2026",
+   "qd": "126/QĐ-CT",
+   "no": 0,
+   "ls": [
+    "15/12/2026 Lê Thị Mai lập và gửi đề nghị",
+    "16/12/2026 Trả lại để ghi rõ lịch trình",
+    "17/12/2026 Lê Thị Mai đã bổ sung và gửi lại"
+   ],
+   "nd": "Triển lãm ngành tại Hà Nội",
+   "tt": "Chờ duyệt"
+  },
+  {
+   "ma": "TU-2605",
+   "ten": "Đinh Công Phúc",
+   "phong": "Phòng Kỹ thuật hiện trường",
+   "loai": "Mua sắm",
+   "tien": 12300000,
+   "ngay": "15/12/2026",
+   "di": "23/12/2026",
+   "qd": "Không yêu cầu",
+   "no": 0,
+   "ls": [
+    "15/12/2026 Đinh Công Phúc lập và gửi đề nghị"
+   ],
+   "nd": "Mua đồng hồ đo tại công trường",
+   "tt": "Chờ duyệt"
+  },
+  {
+   "ma": "TU-2606",
+   "ten": "Trần Văn Hưng",
+   "phong": "Phòng Kỹ thuật hiện trường",
+   "loai": "Công tác phí",
+   "tien": 6200000,
+   "ngay": "15/12/2026",
+   "di": "22/12/2026",
+   "qd": "127/QĐ-CT",
+   "no": 2500000,
+   "ls": [
+    "15/12/2026 Trần Văn Hưng lập và gửi đề nghị",
+    "16/12/2026 Trưởng phòng đã xác nhận kế hoạch đi"
+   ],
+   "nd": "Bảo trì định kỳ trạm Vĩnh Long",
+   "tt": "Chờ duyệt"
+  },
+  {
+   "ma": "TU-2607",
+   "ten": "Phạm Quốc Bảo",
+   "phong": "Phòng Kinh doanh",
+   "loai": "Công tác phí",
+   "tien": 5100000,
+   "ngay": "16/12/2026",
+   "di": "24/12/2026",
+   "qd": "Chưa có",
+   "no": 0,
+   "ls": [
+    "16/12/2026 Phạm Quốc Bảo lập và gửi đề nghị",
+    "17/12/2026 Trưởng phòng đã đồng ý miệng"
+   ],
+   "nd": "Khảo sát thị trường Đà Lạt",
+   "tt": "Chờ duyệt"
+  },
+  {
+   "ma": "TU-2608",
+   "ten": "Hoàng Minh Tú",
+   "phong": "Phòng Marketing",
+   "loai": "Công tác phí",
+   "tien": 18500000,
+   "ngay": "16/12/2026",
+   "di": "29/12/2026",
+   "qd": "130/QĐ-CT",
+   "no": 0,
+   "ls": [
+    "16/12/2026 Hoàng Minh Tú lập và gửi đề nghị"
+   ],
+   "nd": "Tổ chức roadshow tại Đà Nẵng",
+   "tt": "Chờ duyệt"
+  },
+  {
+   "ma": "TU-2609",
+   "ten": "Vũ Đức Long",
+   "phong": "Phòng Kỹ thuật hiện trường",
+   "loai": "Công tác phí",
+   "tien": 9800000,
+   "ngay": "19/12/2026",
+   "di": "18/12/2026",
+   "qd": "133/QĐ-CT",
+   "no": 4000000,
+   "ls": [
+    "19/12/2026 Vũ Đức Long lập và gửi đề nghị",
+    "19/12/2026 Trực vận hành ghi nhận mã sự cố SC-0917 (đứt cáp trạm Bến Tre)"
+   ],
+   "nd": "Khắc phục sự cố trạm Bến Tre",
+   "tt": "Chờ duyệt"
+  },
+  {
+   "ma": "TU-2610",
+   "ten": "Phan Thị Thu",
+   "phong": "Phòng Kế toán",
+   "loai": "Đào tạo",
+   "tien": 3500000,
+   "ngay": "17/12/2026",
+   "di": "05/01/2027",
+   "qd": "Không yêu cầu",
+   "no": 0,
+   "ls": [
+    "17/12/2026 Phan Thị Thu lập và gửi đề nghị"
+   ],
+   "nd": "Lớp cập nhật chế độ kế toán",
+   "tt": "Chờ duyệt"
+  },
+  {
+   "ma": "TU-2611",
+   "ten": "Đỗ Thanh Tâm",
+   "phong": "Phòng Kinh doanh",
+   "loai": "Công tác phí",
+   "tien": 4700000,
+   "ngay": "18/12/2026",
+   "di": "16/12/2026",
+   "qd": "134/QĐ-CT",
+   "no": 0,
+   "ls": [
+    "18/12/2026 Đỗ Thanh Tâm lập và gửi đề nghị"
+   ],
+   "nd": "Ký hợp đồng tại Mỹ Tho",
+   "tt": "Chờ duyệt"
+  },
+  {
+   "ma": "TU-2612",
+   "ten": "Ngô Văn Sơn",
+   "phong": "Phòng Kỹ thuật hiện trường",
+   "loai": "Công tác phí",
+   "tien": 6900000,
+   "ngay": "18/12/2026",
+   "di": "30/12/2026",
+   "qd": "136/QĐ-CT",
+   "no": 0,
+   "ls": [
+    "18/12/2026 Ngô Văn Sơn lập và gửi đề nghị",
+    "21/12/2026 Ngô Văn Sơn RÚT đề nghị do hoãn chuyến đi"
+   ],
+   "nd": "Nghiệm thu tuyến Gò Công",
+   "tt": "Chờ duyệt"
+  },
+  {
+   "ma": "TU-2613",
+   "ten": "Lý Gia Hân",
+   "phong": "Phòng Marketing",
+   "loai": "Mua sắm",
+   "tien": 2100000,
+   "ngay": "18/12/2026",
+   "di": "24/12/2026",
+   "qd": "Không yêu cầu",
+   "no": 1000000,
+   "ls": [
+    "18/12/2026 Lý Gia Hân lập và gửi đề nghị"
+   ],
+   "nd": "In ấn phẩm sự kiện",
+   "tt": "Chờ duyệt"
+  },
+  {
+   "ma": "TU-2614",
+   "ten": "Tạ Minh Khoa",
+   "phong": "Phòng Kinh doanh",
+   "loai": "Tiếp khách",
+   "tien": 16000000,
+   "ngay": "21/12/2026",
+   "di": "26/12/2026",
+   "qd": "Không yêu cầu",
+   "no": 0,
+   "ls": [
+    "21/12/2026 Tạ Minh Khoa lập và gửi đề nghị"
+   ],
+   "nd": "Tri ân khách hàng cuối năm",
+   "tt": "Chờ duyệt"
+  }
+ ],
+ "lydo": [
+  "Vượt định mức công tác phí",
+  "Thiếu quyết định cử đi",
+  "Sai loại chi",
+  "Còn tạm ứng cũ chưa hoàn",
+  "Trùng đề nghị",
+  "Nộp sau ngày khởi hành",
+  "Lý do khác"
+ ]
+}

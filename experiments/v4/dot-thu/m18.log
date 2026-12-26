@@ -1,0 +1,6 @@
+mã <repo>\runs\v4_dev\snap\26072648
+P t4-m18-A-x-1 0.1 out_of_time  571.0 s, W 1221348 tok {'v-pro': 305337} 429 6 lỗi 0  cả vòng 610s, mạng xấu 0/17
+P t4-m18-A-f-1 1.0 finished failed:cut 257.9 s, W 411365 tok {'v-pro': 100670, 'v-flash': 8685} 429 2 lỗi 0  cả vòng 295s, mạng xấu 0/8
+P t4-m18-A-x-1b 1.0 finished failed:cut 495.8 s, W 892943 tok {'v-pro': 217527, 'v-flash': 22835} 429 6 lỗi 2  cả vòng 533s, mạng xấu 0/14
+XONG
+HET

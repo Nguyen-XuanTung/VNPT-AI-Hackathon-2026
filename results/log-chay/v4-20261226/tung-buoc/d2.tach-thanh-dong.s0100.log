@@ -1,0 +1,18 @@
+d2.tach-thanh-dong.s0100
+kết thúc: finished | 64 giây | người soát: ok | trạng thái: checked
+lời gọi được 6 | 429 0 | treo, lỗi 1 | token 36,089
+
+    0.5s        ! model chính: treo hoặc mất kết nối sau 4 giây, lần thử 1
+    7.7s  model chính: vào 2,631 ra 139 token, suy luận 92 ký tự
+                → bash(python; 246 ký tự) ⇒ 1,188 ký tự
+   18.8s  model chính: vào 3,529 ra 2,449 token, suy luận 4,390 ký tự
+                → bash(python; 2511 ký tự) ⇒ 2,961 ký tự
+   31.8s  model chính: vào 7,489 ra 353 token, suy luận 220 ký tự
+                → bash(python; 725 ký tự) ⇒ 195 ký tự  [exit 1; lỗi Python AttributeError]
+   39.7s  model chính: vào 7,508 ra 290 token, suy luận 82 ký tự
+                → bash(python; 733 ký tự) ⇒ 169 ký tự
+   42.4s  model chính: vào 4,538 ra 248 token, suy luận 201 ký tự
+                → finish ⇒ 28 ký tự
+   42.9s        = báo xong lần 1; kết quả soát tới lúc này: none
+   63.9s  người soát: vào 2,910 ra 4,005 token, suy luận 8,986 ký tự
+   63.9s        = chấp nhận bài: checked

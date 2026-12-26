@@ -1,0 +1,1 @@
+HP-2058: bài này ra [HOAN 4667000], đúng là [không ghi]; lỗi: tin ô Trạng thái thay vì dòng nhật ký mới nhất (Quy định, Điều 2)

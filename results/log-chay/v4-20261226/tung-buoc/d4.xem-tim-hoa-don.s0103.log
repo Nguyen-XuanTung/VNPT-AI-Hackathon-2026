@@ -1,0 +1,40 @@
+d4.xem-tim-hoa-don.s0103
+kết thúc: finished | 189 giây | người soát: ok | trạng thái: checked
+lời gọi được 16 | 429 0 | treo, lỗi 2 | token 147,702
+
+    6.5s  model chính: vào 4,780 ra 204 token, suy luận 627 ký tự
+                → gui(click, shot) ⇒ 84 ký tự
+   10.7s  model chính: vào 6,019 ra 150 token, suy luận 245 ký tự
+                → gui(click, shot) ⇒ 85 ký tự
+   16.4s  model chính: vào 6,246 ra 108 token, suy luận 83 ký tự
+                → gui(click, shot) ⇒ 85 ký tự
+   27.4s  model chính: vào 6,410 ra 278 token, suy luận 447 ký tự
+                → gui(click×2, scroll, shot) ⇒ 451 ký tự
+   30.4s        ! model chính: treo hoặc mất kết nối sau 23 giây, lần thử 1
+   56.8s  model chính: vào 6,834 ra 183 token, suy luận 365 ký tự
+                → gui(scroll, shot) ⇒ 85 ký tự
+   62.9s  model chính: vào 7,073 ra 306 token, suy luận 821 ký tự
+                → gui(drag, shot) ⇒ 189 ký tự
+   71.3s  model chính: vào 7,460 ra 412 token, suy luận 1,158 ký tự
+                → gui(click, shot) ⇒ 85 ký tự
+   84.5s  model chính: vào 7,928 ra 842 token, suy luận 1,830 ký tự
+                → bash(lệnh thường; 369 ký tự) ⇒ 945 ký tự
+   92.3s  model chính: vào 9,335 ra 439 token, suy luận 741 ký tự
+                → bash(lệnh thường; 91 ký tự) ⇒ 2 ký tự
+                → view(2 mục) ⇒ 69 ký tự
+  101.9s  model chính: vào 11,367 ra 311 token, suy luận 845 ký tự
+                → view(1 mục) ⇒ 47 ký tự
+  108.3s  model chính: vào 11,658 ra 472 token, suy luận 711 ký tự
+                → gui(fill×4, shot) ⇒ 86 ký tự
+  126.8s  model chính: vào 10,526 ra 623 token, suy luận 1,402 ký tự
+                → gui(click, key×5, type×4, shot) ⇒ 86 ký tự
+  141.4s  model chính: vào 11,267 ra 827 token, suy luận 2,305 ký tự
+                → gui(click, key×2, type, shot) ⇒ 86 ký tự
+  147.6s        ! model chính: treo hoặc mất kết nối sau 23 giây, lần thử 1
+  174.4s  model chính: vào 12,151 ra 164 token, suy luận 224 ký tự
+                → gui(click, shot) ⇒ 86 ký tự
+  181.8s  model chính: vào 12,372 ra 351 token, suy luận 320 ký tự
+                → finish ⇒ 29 ký tự
+  182.0s        = báo xong lần 1; kết quả soát tới lúc này: none
+  189.3s  người soát: vào 10,235 ra 371 token, suy luận 1,032 ký tự
+  189.3s        = chấp nhận bài: checked

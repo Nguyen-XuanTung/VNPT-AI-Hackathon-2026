@@ -1,0 +1,1 @@
+PN-2103: bài này ra [GHI_SO VT-106=46, VT-305=200], đúng là [GHI_SO VT-106=64, VT-305=200]; lỗi: dùng số mới dù chỗ chữa không có ký nháy (Quy định, Điều 4)

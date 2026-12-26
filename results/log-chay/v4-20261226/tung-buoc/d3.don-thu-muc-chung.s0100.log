@@ -1,0 +1,52 @@
+d3.don-thu-muc-chung.s0100
+kết thúc: finished | 553 giây | người soát: chưa soát | trạng thái: unverified
+lời gọi được 22 | 429 0 | treo, lỗi 2 | token 460,176
+
+    8.5s  đọc ảnh: vào 11,726 ra 2,210 token, suy luận 0 ký tự
+   10.9s  đọc ảnh: vào 11,456 ra 3,197 token, suy luận 0 ký tự
+   46.3s  model chính: vào 11,646 ra 2,940 token, suy luận 6,850 ký tự
+                → bash(python; 612 ký tự) ⇒ 3,643 ký tự
+   57.3s  model chính: vào 16,690 ra 1,245 token, suy luận 3,072 ký tự
+                → bash(python; 1147 ký tự) ⇒ 4,634 ký tự
+   67.0s  model chính: vào 19,843 ra 1,293 token, suy luận 3,065 ký tự
+                → bash(python; 1234 ký tự) ⇒ 91 ký tự
+   73.2s  model chính: vào 16,997 ra 552 token, suy luận 1,626 ký tự
+                → bash(lệnh thường; 163 ký tự) ⇒ 1,058 ký tự
+   76.5s  model chính: vào 15,495 ra 446 token, suy luận 1,006 ký tự
+                → bash(lệnh thường; 306 ký tự) ⇒ 168 ký tự
+  128.2s  model chính: vào 15,070 ra 587 token, suy luận 548 ký tự
+                → bash(python; 1311 ký tự) ⇒ 2,563 ký tự
+  140.1s  model chính: vào 16,350 ra 1,021 token, suy luận 3,475 ký tự
+                → bash(python; 231 ký tự) ⇒ 2,200 ký tự
+  149.2s  model chính: vào 18,305 ra 1,023 token, suy luận 211 ký tự
+                → bash(python; 2611 ký tự) ⇒ 715 ký tự  [exit 1; lỗi Python IndexError]
+  184.8s  model chính: vào 18,367 ra 181 token, suy luận 52 ký tự
+                → bash(python; 401 ký tự) ⇒ 3,416 ký tự
+  191.6s  model chính: vào 18,532 ra 1,130 token, suy luận 2,864 ký tự
+                → view(8 mục) ⇒ 425 ký tự
+  201.2s  model chính: vào 21,782 ra 2,222 token, suy luận 5,250 ký tự
+                → bash(python; 905 ký tự) ⇒ 870 ký tự  [lỗi Python AttributeError]
+  257.8s  model chính: vào 23,012 ra 1,050 token, suy luận 2,901 ký tự
+                → bash(python; 774 ký tự) ⇒ 7,066 ký tự  [exit 1; lỗi Python NameError]
+  292.1s  model chính: vào 26,575 ra 2,290 token, suy luận 5,724 ký tự
+                → bash(python; 559 ký tự) ⇒ 139 ký tự
+                → view(1 mục) ⇒ 71 ký tự
+  316.7s  model chính: vào 0 ra 0 token, suy luận 4,995 ký tự
+                → bash(python; 1469 ký tự) ⇒ 40 ký tự
+  333.2s  model chính: vào 27,294 ra 458 token, suy luận 850 ký tự
+                → bash(python; 527 ký tự) ⇒ 124 ký tự  [exit 1; lỗi Python KeyError]
+  382.3s  model chính: vào 25,949 ra 1,232 token, suy luận 2,940 ký tự
+                → bash(python; 1113 ký tự) ⇒ 2,858 ký tự
+  396.2s  model chính: vào 28,292 ra 1,345 token, suy luận 1,296 ký tự
+                → bash(python; 2237 ký tự) ⇒ 1,391 ký tự  [lỗi Python AttributeError]
+  416.7s        ! model chính: treo hoặc mất kết nối sau 25 giây, lần thử 1
+  446.9s  model chính: vào 30,066 ra 364 token, suy luận 449 ký tự
+                → bash(python; 561 ký tự) ⇒ 4,190 ký tự
+  476.7s        ! model chính: treo hoặc mất kết nối sau 25 giây, lần thử 1
+  506.1s  model chính: vào 30,458 ra 550 token, suy luận 396 ký tự
+                → finish ⇒ 1,530 ký tự
+  506.8s        = báo xong lần 1; kết quả soát tới lúc này: none
+  552.0s  model chính: vào 30,361 ra 574 token, suy luận 705 ký tự
+                → finish ⇒ 70 ký tự
+  552.5s        = báo xong lần 2; kết quả soát tới lúc này: none
+  552.6s        = chấp nhận bài: unverified

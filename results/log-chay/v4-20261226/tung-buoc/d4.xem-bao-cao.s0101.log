@@ -1,0 +1,22 @@
+d4.xem-bao-cao.s0101
+kết thúc: finished | 135 giây | người soát: ok | trạng thái: checked
+lời gọi được 8 | 429 0 | treo, lỗi 2 | token 64,495
+
+   34.8s  model chính: vào 4,511 ra 1,263 token, suy luận 2,894 ký tự
+                → bash(xdotool; 360 ký tự) ⇒ 491 ký tự
+   46.4s  model chính: vào 7,063 ra 276 token, suy luận 633 ký tự
+                → read_pages(4 mục) ⇒ 6,745 ký tự
+   55.8s  đọc ảnh: vào 4,462 ra 1,823 token, suy luận 0 ký tự
+   61.9s  model chính: vào 9,222 ra 932 token, suy luận 1,398 ký tự
+                → bash(python; 339 ký tự) ⇒ 98 ký tự
+   62.1s        ! model chính: treo hoặc mất kết nối sau 24 giây, lần thử 1
+   90.9s  model chính: vào 10,254 ra 259 token, suy luận 191 ký tự
+                → gui(fill×3, shot) ⇒ 85 ký tự
+   96.1s        ! model chính: treo hoặc mất kết nối sau 22 giây, lần thử 1
+  121.0s  model chính: vào 9,435 ra 107 token, suy luận 126 ký tự
+                → gui(click, shot) ⇒ 86 ký tự
+  128.8s  model chính: vào 9,187 ra 506 token, suy luận 238 ký tự
+                → finish ⇒ 29 ký tự
+  129.0s        = báo xong lần 1; kết quả soát tới lúc này: none
+  135.2s  người soát: vào 4,880 ra 315 token, suy luận 1,295 ký tự
+  135.2s        = chấp nhận bài: checked

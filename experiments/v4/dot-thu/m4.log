@@ -1,0 +1,5 @@
+mã <repo>\runs\v4_dev\snap\25210014
+P t4-m4-D-f-2 1.0 finished  573.1 s, W 1382294 tok {'v-pro': 283120, 'v-swift': 124907} 429 2 lỗi 0  cả vòng 628s, mạng xấu 1/17
+P t4-m4-E-g-2 1.0 finished ok 392.2 s, W 709576 tok {'v-pro': 115347, 'v-swift': 124094} 429 3 lỗi 0  cả vòng 455s, mạng xấu 1/12
+P t4-m4-A-s-1 0.0238 out_of_time  574.0 s, W 574684 tok {'v-flash': 10652, 'v-swift': 21352, 'v-pro': 130332} 429 2 lỗi 8  cả vòng 639s, mạng xấu 4/16
+XONG

@@ -1,0 +1,103 @@
+{
+ "ghi": {
+  "YC-1185": [
+   "DUYET",
+   "7 chỗ",
+   ""
+  ],
+  "YC-1186": [
+   "DUYET",
+   "bán tải",
+   ""
+  ],
+  "YC-1188": [
+   "DUYET",
+   "5 chỗ",
+   ""
+  ],
+  "YC-1190": [
+   "TU_CHOI",
+   "",
+   "KHONG_CO_XE"
+  ],
+  "YC-1192": [
+   "DUYET",
+   "16 chỗ",
+   ""
+  ],
+  "YC-1193": [
+   "TU_CHOI",
+   "",
+   "CU_LY_NGAN"
+  ],
+  "YC-1194": [
+   "TU_CHOI",
+   "",
+   "CU_LY_NGAN"
+  ],
+  "YC-1195": [
+   "DUYET",
+   "5 chỗ",
+   ""
+  ],
+  "YC-1196": [
+   "DUYET",
+   "5 chỗ",
+   ""
+  ],
+  "YC-1199": [
+   "CHUYEN_GD",
+   "",
+   ""
+  ],
+  "YC-1200": [
+   "DUYET",
+   "5 chỗ",
+   ""
+  ],
+  "YC-1201": [
+   "CHUYEN_GD",
+   "",
+   ""
+  ],
+  "YC-1202": [
+   "TU_CHOI",
+   "",
+   "HET_DINH_MUC"
+  ],
+  "YC-1203": [
+   "DUYET",
+   "5 chỗ",
+   ""
+  ],
+  "YC-1204": [
+   "DUYET",
+   "5 chỗ",
+   ""
+  ],
+  "YC-1207": [
+   "TU_CHOI",
+   "",
+   "GUI_MUON"
+  ],
+  "YC-1208": [
+   "DUYET",
+   "7 chỗ",
+   ""
+  ],
+  "YC-1210": [
+   "DUYET",
+   "5 chỗ",
+   ""
+  ],
+  "YC-1211": [
+   "TU_CHOI",
+   "",
+   "GUI_MUON"
+  ]
+ },
+ "nguon": {
+  "quy_che_su_dung_xe.pdf": "3f9de883eeebc36287dee5d440daeb91e28d480f495783f9e5c3d4f0a29638fc",
+  "thong_bao_sua_doi_112.docx": "1a0fb799b9c760c394f1a08dcb11ae7659a5ee744c85815bcd66c8b8e481cf84"
+ }
+}

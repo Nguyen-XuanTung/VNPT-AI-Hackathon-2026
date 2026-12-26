@@ -1,0 +1,6 @@
+mã <repo>\runs\v4_dev\snap\25212928
+P t4-m5-A-g-2 1.0 finished ok 263.7 s, W 395872 tok {'v-pro': 98968} 429 0 lỗi 0  cả vòng 359s, mạng xấu 1/9
+P t4-m5-E-g-2 1.0 finished ok 382.3 s, W 620416 tok {'v-pro': 141611, 'v-swift': 26986} 429 1 lỗi 0  cả vòng 530s, mạng xấu 1/13
+P t4-m5-D-s-1 0.432 out_of_time  566.1 s, W 887222 tok {'v-flash': 21530, 'v-swift': 240294, 'v-pro': 96276} 429 0 lỗi 3  cả vòng 728s, mạng xấu 12/16
+P t4-m5-A-w-1 1.0 finished failed:APIConnectionError 556.6 s, W 1376420 tok {'v-pro': 344105} 429 4 lỗi 1  cả vòng 661s, mạng xấu 2/16
+XONG

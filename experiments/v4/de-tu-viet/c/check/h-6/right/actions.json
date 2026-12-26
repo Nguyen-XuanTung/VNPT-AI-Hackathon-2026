@@ -1,0 +1,128 @@
+[
+ {
+  "path": "/lo/KL-1004/phieu",
+  "page": "/lo/KL-1004",
+  "form": {
+   "thong_bao": "TB-118",
+   "hinh_thuc": "HUY",
+   "so_luong": "250"
+  }
+ },
+ {
+  "path": "/lo/KL-1015/phieu",
+  "page": "/lo/KL-1015",
+  "form": {
+   "thong_bao": "TB-121",
+   "hinh_thuc": "TRA_NCC",
+   "so_luong": "1200"
+  }
+ },
+ {
+  "path": "/lo/KL-1016/phieu",
+  "page": "/lo/KL-1016",
+  "form": {
+   "thong_bao": "TB-118",
+   "hinh_thuc": "HUY",
+   "so_luong": "700"
+  }
+ },
+ {
+  "path": "/lo/KL-1020/phieu",
+  "page": "/lo/KL-1020",
+  "form": {
+   "thong_bao": "TB-118",
+   "hinh_thuc": "HUY",
+   "so_luong": "2400"
+  }
+ },
+ {
+  "path": "/lo/KL-1023/phieu",
+  "page": "/lo/KL-1023",
+  "form": {
+   "thong_bao": "TB-121",
+   "hinh_thuc": "HUY",
+   "so_luong": "9"
+  }
+ },
+ {
+  "path": "/lo/KL-1024/phieu",
+  "page": "/lo/KL-1024",
+  "form": {
+   "thong_bao": "TB-118",
+   "hinh_thuc": "HUY",
+   "so_luong": "1100"
+  }
+ },
+ {
+  "path": "/lo/KL-1025/phieu",
+  "page": "/lo/KL-1025",
+  "form": {
+   "thong_bao": "TB-121",
+   "hinh_thuc": "TRA_NCC",
+   "so_luong": "140"
+  }
+ },
+ {
+  "path": "/lo/KL-1030/phieu",
+  "page": "/lo/KL-1030",
+  "form": {
+   "thong_bao": "TB-121",
+   "hinh_thuc": "HUY",
+   "so_luong": "66"
+  }
+ },
+ {
+  "path": "/lo/KL-1036/phieu",
+  "page": "/lo/KL-1036",
+  "form": {
+   "thong_bao": "TB-125",
+   "hinh_thuc": "BIET_TRU",
+   "so_luong": "600"
+  }
+ },
+ {
+  "path": "/lo/KL-1037/phieu",
+  "page": "/lo/KL-1037",
+  "form": {
+   "thong_bao": "TB-125",
+   "hinh_thuc": "BIET_TRU",
+   "so_luong": "140"
+  }
+ },
+ {
+  "path": "/lo/KL-1045/phieu",
+  "page": "/lo/KL-1045",
+  "form": {
+   "thong_bao": "TB-125",
+   "hinh_thuc": "BIET_TRU",
+   "so_luong": "400"
+  }
+ },
+ {
+  "path": "/lo/KL-1052/phieu",
+  "page": "/lo/KL-1052",
+  "form": {
+   "thong_bao": "TB-118",
+   "hinh_thuc": "HUY",
+   "so_luong": "340"
+  }
+ },
+ {
+  "path": "/lo/KL-1055/phieu",
+  "page": "/lo/KL-1055",
+  "form": {
+   "thong_bao": "TB-121",
+   "hinh_thuc": "HUY",
+   "so_luong": "14"
+  }
+ },
+ {
+  "path": "/lo/KL-1055/phieu",
+  "page": "/lo/KL-1055",
+  "form": {
+   "thong_bao": "TB-121",
+   "hinh_thuc": "TRA_NCC",
+   "so_luong": "240"
+  }
+ }
+]

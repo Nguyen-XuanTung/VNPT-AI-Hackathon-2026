@@ -1,0 +1,25 @@
+d3.don-thu-muc-chung.s0102
+kết thúc: finished | 188 giây | người soát: ok | trạng thái: checked
+lời gọi được 9 | 429 0 | treo, lỗi 0 | token 131,422
+
+    3.4s  đọc ảnh: vào 2,007 ra 990 token, suy luận 0 ký tự
+   35.1s  model chính: vào 7,839 ra 3,838 token, suy luận 8,907 ký tự
+                → bash(lệnh thường; 414 ký tự) ⇒ 2,604 ký tự
+                → bash(lệnh thường; 508 ký tự) ⇒ 21 ký tự
+   40.4s  model chính: vào 13,307 ra 464 token, suy luận 268 ký tự
+                → view(5 mục) ⇒ 321 ký tự
+                → view(5 mục) ⇒ 312 ký tự
+   52.4s  model chính: vào 0 ra 0 token, suy luận 849 ký tự
+                → view(4 mục) ⇒ 240 ký tự
+                → view(4 mục) ⇒ 221 ký tự
+   79.4s  model chính: vào 14,972 ra 5,000 token, suy luận 7,227 ký tự | BỊ CẮT
+                → bash(lệnh thường; 0 ký tự) ⇒ 183 ký tự  [KHÔNG CHẠY]
+  108.6s  model chính: vào 18,160 ra 1,030 token, suy luận 498 ký tự
+                → bash(python; 2547 ký tự) ⇒ 5,080 ký tự
+  122.0s  model chính: vào 22,175 ra 859 token, suy luận 601 ký tự
+                → bash(python; 1701 ký tự) ⇒ 2,189 ký tự
+  131.5s  model chính: vào 23,071 ra 1,233 token, suy luận 1,500 ký tự
+                → finish ⇒ 29 ký tự
+  132.0s        = báo xong lần 1; kết quả soát tới lúc này: none
+  188.5s  người soát: vào 10,974 ra 5,503 token, suy luận 11,834 ký tự
+  188.5s        = chấp nhận bài: checked

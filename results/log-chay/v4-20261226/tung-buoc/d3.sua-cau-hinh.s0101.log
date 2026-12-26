@@ -1,0 +1,18 @@
+d3.sua-cau-hinh.s0101
+kết thúc: finished | 124 giây | người soát: ok | trạng thái: checked
+lời gọi được 9 | 429 0 | treo, lỗi 0 | token 127,676
+
+    4.9s  đọc ảnh: vào 1,419 ra 517 token, suy luận 0 ký tự
+   11.4s  đọc ảnh: vào 11,591 ra 3,170 token, suy luận 0 ký tự
+   12.3s  đọc ảnh: vào 11,751 ra 3,963 token, suy luận 0 ký tự
+   12.9s  đọc ảnh: vào 11,591 ra 3,187 token, suy luận 0 ký tự
+   14.7s  đọc ảnh: vào 891 ra 2 token, suy luận 0 ký tự
+   47.0s  model chính: vào 12,858 ra 2,773 token, suy luận 7,641 ký tự
+                → bash(python; 967 ký tự) ⇒ 6,691 ký tự
+   79.2s  model chính: vào 18,355 ra 3,487 token, suy luận 8,481 ký tự
+                → bash(python; 2079 ký tự) ⇒ 2,270 ký tự
+   85.4s  model chính: vào 22,847 ra 654 token, suy luận 919 ký tự
+                → finish ⇒ 29 ký tự
+   86.1s        = báo xong lần 1; kết quả soát tới lúc này: none
+  124.1s  người soát: vào 12,345 ra 6,275 token, suy luận 16,523 ký tự
+  124.1s        = chấp nhận bài: checked

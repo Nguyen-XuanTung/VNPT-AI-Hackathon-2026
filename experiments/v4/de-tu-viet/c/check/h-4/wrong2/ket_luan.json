@@ -1,0 +1,68 @@
+[
+ {
+  "ma_binh": "B-014",
+  "bien_ban": "BB-201",
+  "can_thuc_te": 12.3,
+  "ket_luan": "DAT"
+ },
+ {
+  "ma_binh": "B-015",
+  "bien_ban": "BB-202",
+  "can_thuc_te": 16.3,
+  "ket_luan": "NAP_LAI"
+ },
+ {
+  "ma_binh": "B-016",
+  "bien_ban": "BB-203",
+  "can_thuc_te": 11.0,
+  "ket_luan": "DAT"
+ },
+ {
+  "ma_binh": "B-018",
+  "bien_ban": "BB-205",
+  "can_thuc_te": 6.7,
+  "ket_luan": "NAP_LAI"
+ },
+ {
+  "ma_binh": "B-019",
+  "bien_ban": "BB-206",
+  "can_thuc_te": 12.4,
+  "ket_luan": "BO_SUNG"
+ },
+ {
+  "ma_binh": "B-020",
+  "bien_ban": "BB-207",
+  "can_thuc_te": 16.7,
+  "ket_luan": "DAT"
+ },
+ {
+  "ma_binh": "B-021",
+  "bien_ban": null,
+  "can_thuc_te": null,
+  "ket_luan": "KIEM_TRA_LAI"
+ },
+ {
+  "ma_binh": "B-022",
+  "bien_ban": null,
+  "can_thuc_te": null,
+  "ket_luan": "KIEM_TRA_LAI"
+ },
+ {
+  "ma_binh": "B-023",
+  "bien_ban": "BB-213",
+  "can_thuc_te": 6.8,
+  "ket_luan": "DAT"
+ },
+ {
+  "ma_binh": "B-024",
+  "bien_ban": "BB-212",
+  "can_thuc_te": 12.2,
+  "ket_luan": "DAT"
+ },
+ {
+  "ma_binh": "B-025",
+  "bien_ban": "BB-215",
+  "can_thuc_te": 16.4,
+  "ket_luan": "THAY"
+ }
+]

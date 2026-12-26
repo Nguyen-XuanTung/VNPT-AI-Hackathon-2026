@@ -1,0 +1,4 @@
+P t4-m21-A-h-4 runs/v4_blind/c/tasks h-4 mode=a
+P t4-m21-A-s-1 runs/v4_blind/a/tasks s-1 mode=a
+P t4-m21-A-h-4b runs/v4_blind/c/tasks h-4 mode=a
+P t4-m21-A-s-1b runs/v4_blind/a/tasks s-1 mode=a

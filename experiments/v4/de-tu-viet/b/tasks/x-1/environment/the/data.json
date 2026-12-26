@@ -1,0 +1,164 @@
+{
+ "rows": [
+  {
+   "ma": "TV-101",
+   "ten": "Nguyễn Văn Minh",
+   "bp": "Kho vận",
+   "hh": "30/11/2026",
+   "quet": "27/11/2026",
+   "tt": "Đang hoạt động",
+   "gc": "",
+   "ls": [
+    "01/12/2024  Cấp thẻ",
+    "20/11/2026  Nhân sự thông báo không tái ký hợp đồng"
+   ]
+  },
+  {
+   "ma": "TV-102",
+   "ten": "Nguyễn Văn Mính",
+   "bp": "Kho vận",
+   "hh": "30/11/2027",
+   "quet": "24/12/2026",
+   "tt": "Đang hoạt động",
+   "gc": "",
+   "ls": [
+    "01/12/2025  Cấp thẻ"
+   ]
+  },
+  {
+   "ma": "TV-103",
+   "ten": "Lê Thị Hoa",
+   "bp": "Kế toán",
+   "hh": "31/08/2027",
+   "quet": "25/09/2026",
+   "tt": "Đang hoạt động",
+   "gc": "",
+   "ls": [
+    "05/09/2023  Cấp thẻ",
+    "25/09/2026  Đổi ảnh thẻ"
+   ]
+  },
+  {
+   "ma": "TV-104",
+   "ten": "Trần Thu Hà",
+   "bp": "Kinh doanh",
+   "hh": "30/06/2027",
+   "quet": "26/09/2026",
+   "tt": "Đang hoạt động",
+   "gc": "",
+   "ls": [
+    "01/07/2024  Cấp thẻ"
+   ]
+  },
+  {
+   "ma": "TV-105",
+   "ten": "Phạm Thị Ngọc",
+   "bp": "Nhân sự",
+   "hh": "31/12/2027",
+   "quet": "01/06/2026",
+   "tt": "Đang hoạt động",
+   "gc": "",
+   "ls": [
+    "10/01/2022  Cấp thẻ",
+    "02/06/2026  Bắt đầu nghỉ thai sản, dự kiến đi làm lại 02/01/2027"
+   ]
+  },
+  {
+   "ma": "TV-106",
+   "ten": "Đặng Quốc Huy",
+   "bp": "Kỹ thuật",
+   "hh": "15/05/2027",
+   "quet": "17/12/2026",
+   "tt": "Đang hoạt động",
+   "gc": "",
+   "ls": [
+    "16/05/2025  Cấp thẻ",
+    "18/12/2026  Chủ thẻ báo mất thẻ"
+   ]
+  },
+  {
+   "ma": "TV-107",
+   "ten": "Võ Minh Khang",
+   "bp": "Kỹ thuật",
+   "hh": "28/02/2028",
+   "quet": "23/12/2026",
+   "tt": "Đang hoạt động",
+   "gc": "",
+   "ls": [
+    "01/03/2025  Cấp thẻ",
+    "02/12/2026  Chủ thẻ báo mất thẻ",
+    "05/12/2026  Đã tìm thấy thẻ, chủ thẻ xác nhận"
+   ]
+  },
+  {
+   "ma": "TV-108",
+   "ten": "Bùi Gia Bảo",
+   "bp": "Marketing",
+   "hh": "25/12/2026",
+   "quet": "24/12/2026",
+   "tt": "Đang hoạt động",
+   "gc": "",
+   "ls": [
+    "26/12/2025  Cấp thẻ"
+   ]
+  },
+  {
+   "ma": "TV-109",
+   "ten": "Hồ Thanh Tùng",
+   "bp": "Kho vận",
+   "hh": "31/07/2026",
+   "quet": "30/07/2026",
+   "tt": "Thu hồi",
+   "gc": "",
+   "ls": [
+    "01/08/2023  Cấp thẻ",
+    "01/08/2026  Thu hồi thẻ"
+   ]
+  },
+  {
+   "ma": "TV-110",
+   "ten": "Dương Thị Yến",
+   "bp": "Hành chính",
+   "hh": "15/09/2026",
+   "quet": "10/09/2026",
+   "tt": "Đang hoạt động",
+   "gc": "",
+   "ls": [
+    "16/09/2024  Cấp thẻ",
+    "15/09/2026  Hết thời hạn hợp đồng"
+   ]
+  },
+  {
+   "ma": "TV-111",
+   "ten": "Đỗ Văn Lợi",
+   "bp": "Kinh doanh",
+   "hh": "31/10/2026",
+   "quet": "22/12/2026",
+   "tt": "Đang hoạt động",
+   "gc": "",
+   "ls": [
+    "01/11/2024  Cấp thẻ",
+    "28/10/2026  Đã ký phụ lục gia hạn hợp đồng đến 31/10/2027"
+   ]
+  },
+  {
+   "ma": "TV-112",
+   "ten": "Mai Anh Thư",
+   "bp": "Kế toán",
+   "hh": "31/03/2028",
+   "quet": "24/12/2026",
+   "tt": "Đang hoạt động",
+   "gc": "",
+   "ls": [
+    "01/04/2025  Cấp thẻ"
+   ]
+  }
+ ],
+ "tt": [
+  "Đang hoạt động",
+  "Tạm khóa",
+  "Khóa",
+  "Thu hồi",
+  "Chờ cấp lại"
+ ]
+}

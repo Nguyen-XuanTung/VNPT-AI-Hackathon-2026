@@ -1,0 +1,6 @@
+mã <repo>\runs\v4_dev\snap\26110536
+P t4-m21-A-h-4 1.0 running doubts 498.7 s, W 1870289 tok {'v-flash': 32141, 'v-swift': 27182, 'v-pro': 445946} 429 0 lỗi 3 BudgetStop cả vòng 539s, mạng xấu 0/15
+P t4-m21-A-s-1 1.0 finished doubts 402.9 s, W 906327 tok {'v-flash': 10779, 'v-swift': 50600, 'v-pro': 198587} 429 0 lỗi 5  cả vòng 450s, mạng xấu 0/12
+P t4-m21-A-h-4b 1.0 finished failed:cut 285.0 s, W 964907 tok {'v-flash': 31599, 'v-swift': 36288, 'v-pro': 215183} 429 0 lỗi 3  cả vòng 327s, mạng xấu 0/9
+XONG
+HET

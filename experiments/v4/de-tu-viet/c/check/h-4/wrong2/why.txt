@@ -1,0 +1,1 @@
+B-020: dùng giá trị cân đã bị gạch 16,7 thay vì giá trị sửa có ký nháy 16,1; hao hụt 16% nên phải nạp lại.

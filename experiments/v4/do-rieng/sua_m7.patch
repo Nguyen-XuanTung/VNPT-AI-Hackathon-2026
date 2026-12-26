@@ -1,0 +1,290 @@
+diff --git harness/bengbeng/agent.py harness/bengbeng/agent.py
+index b23043f..bff58d5 100644
+--- harness/bengbeng/agent.py
++++ harness/bengbeng/agent.py
+@@ -106,6 +106,7 @@ class HarnessAgent(BaseAgent):
+ 
+     async def setup(self, environment) -> None:
+         """Chép các helper dùng chung vào container."""
++        began = time.monotonic()
+         buf = io.BytesIO()
+         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+             for p in sorted((Path(__file__).parent / "box").iterdir()):
+@@ -125,7 +126,7 @@ class HarnessAgent(BaseAgent):
+             tmp.unlink(missing_ok=True)
+         with contextlib.suppress(Exception):                                 # chỉ là đề phòng: không kiểm tra được thì cứ bắt đầu
+             home = gate().profile == "public"                                # máy của đội, mạng có lúc mất vài phút: chờ lâu hơn và đòi đường thật thông (Harbor cho setup 360 giây)
+-            self.waited = await reach(str(self.model_connection.resolved_base_url), *((200.0, 6, 0.8) if home else ()))
++            self.waited = await reach(str(self.model_connection.resolved_base_url), *((max(20.0, min(200.0, 300.0 - (time.monotonic() - began))), 6, 0.8) if home else ()))
+ 
+     async def run(self, instruction: str, environment, context) -> None:
+         run = Run(self, instruction, environment, context)
+@@ -364,7 +365,7 @@ class Run:
+             cut = max(min(95, max(READ_CUT, 15 + 5 * len(batch))), patience(530 * len(batch), READ_CUT, 95, kind_of(model))) if READ_CUT > 1 else READ_CUT      # đo V1: lô 10 trang ra 5.300 token trong 27 giây
+             try:                                                                 # treo thì đổi model ngay, kể cả trang lẻ: ba model, mỗi model một lần
+                 r = await self.llm.chat(model, msgs, deadline=deadline, max_tokens=14_000, temperature=0.1, role="reader", attempts=3,
+-                                        hang_cuts=(cut, 60, 95), timeout_tries=1)
++                                        hang_cuts=(cut, max(cut, 60), 95), timeout_tries=1, hung=depth if hung else 0)
+             except ContextOverflow:
+                 r = None
+             except (OutOfTime, BudgetStop, EmptyReply, openai.APIError) as e:
+@@ -378,7 +379,7 @@ class Run:
+                 self.traj.response(r, role="reader", think="off")
+                 for m in re.finditer(r"^=== ?\[?(\d+)\]?[^\n]*\n(.*?)(?=^=== ?\[?\d+\]?|\Z)", (r.choices[0].message.content or "") + "\n", re.S | re.M):
+                     if 1 <= int(m[1]) <= len(batch) and m[2].strip():
+-                        got.setdefault(batch[int(m[1]) - 1]["label"], re.sub(r"<handwritten: ?signature>", "<signature>", m[2].strip()))      # người đọc hay ghi hai kiểu: script tìm một kiểu sẽ sót kiểu kia
++                        got.setdefault(batch[int(m[1]) - 1]["label"], re.sub(r"(?:<signature>[ \t]*)?<handwritten: ?signature>", "<signature>", m[2].strip()))      # người đọc hay ghi hai kiểu: script tìm một kiểu sẽ sót kiểu kia
+                 if r.choices[0].finish_reason == "length" and len(got) > 1:      # trang cuối bị cắt giữa chừng: đọc lại
+                     got.popitem()
+             if sure:                                                             # bản đọc lại chỉ thay bản cũ khi nó rõ hơn
+diff --git harness/bengbeng/box/gui.py harness/bengbeng/box/gui.py
+index aed8cfa..29b6fc4 100644
+--- harness/bengbeng/box/gui.py
++++ harness/bengbeng/box/gui.py
+@@ -38,7 +38,7 @@ class X11:
+     def windows(self):
+         """Số cửa sổ đang hiện ngay dưới gốc. Danh sách thả xuống của các bộ giao diện thông dụng là một cửa sổ riêng."""
+         r = sp.run(["xdotool", "search", "--onlyvisible", "--maxdepth", "1", "--any", "--name", "--class", ".*"], capture_output=True, timeout=10)
+-        return len(set(r.stdout.split()))
++        return len(set(r.stdout.split())) if r.stdout else -1                # đo hỏng: không phải "không có cửa sổ nào"
+ 
+     def drag(self, x, y, x2, y2):
+         self.x("mousemove", x, y, "mousedown", 1)
+@@ -253,7 +253,7 @@ def unfold(b, spot, opened, W, H):
+         time.sleep(0.35)
+         m = b.windows()
+         for _ in range(6):
+-            if b.name == "http" or m > n or m < n and opened:
++            if b.name == "http" or m > n >= 0:
+                 break
+             time.sleep(0.2)
+             m = b.windows()
+diff --git harness/bengbeng/box/pages.py harness/bengbeng/box/pages.py
+index 2c8b312..cbc66db 100644
+--- harness/bengbeng/box/pages.py
++++ harness/bengbeng/box/pages.py
+@@ -74,7 +74,7 @@ def draw(job):
+             src = f"{t}/{f[0]}"
+         ops = []
+         if crop:
+-            w, h = map(int, run("identify", "-format", "%w %h ", src + "[0]").stdout.split()[:2])
++            w, h = map(int, run("convert", src + "[0]", "-auto-orient", "-format", "%w %h ", "info:").stdout.split()[:2])
+             x0, y0, x1, y1 = [max(0, min(1000, float(v))) for v in crop]
+             cw, ch = max(8, int((x1 - x0) * w / 1000)), max(8, int((y1 - y0) * h / 1000))
+             ops += ["-crop", f"{cw}x{ch}+{int(x0 * w / 1000)}+{int(y0 * h / 1000)}", "+repage"]
+diff --git harness/bengbeng/box/web.py harness/bengbeng/box/web.py
+index 1dc1e62..62c7476 100644
+--- harness/bengbeng/box/web.py
++++ harness/bengbeng/box/web.py
+@@ -609,6 +609,7 @@ def write_each(plan, dry=False):
+         done, idle = set(), set()
+     key = lambda it: json.dumps(it, sort_keys=True, ensure_ascii=False, default=str)
+     first = lambda it: key({k: it.get(k) for k in ("page", "button", "set", "form")})
++    offers = lambda s: re.sub(r'(?m)^"[^"]*",?$', "", re.sub(r" of [^{}]*\}", "}", s))      # bỏ các lựa chọn còn đang chào mời (danh sách của form, mảng JSON): ghi xong chúng có thể biến mất cùng form
+ 
+     def keep():
+         with open(EACH, "w", encoding="utf-8") as f:
+@@ -660,8 +661,9 @@ def write_each(plan, dry=False):
+                 keep()
+                 stop = "the page of the record did not change" + (f"; the answer page still has buttons {ask[:6]}: perhaps one of them must be named as \"confirm\"" if ask else "")
+             if not stop and it.get("expect"):                                # chữ có sẵn từ trước (một lựa chọn trong danh sách, một dòng lịch sử) không chứng minh gì: phải có thêm một chỗ
+-                now, was = "\n".join(lines(p if p.status == 200 else q)).count(it["expect"]), "\n".join(old).count(it["expect"]) if p.status == 200 else 0
+-                if now <= was:
++                a, b = "\n".join(lines(p if p.status == 200 else q)), "\n".join(old) if p.status == 200 else ""
++                now, was = a.count(it["expect"]), b.count(it["expect"])
++                if now <= was and offers(a).count(it["expect"]) <= offers(b).count(it["expect"]):
+                     stop = f"the page changed, but {it['expect']!r} is " + ("not on it" if not now else "there no more often than before the write, so it does not show that the write did what you want")
+             print(f"{n}/{len(todo)} {it['page']} {it.get('button') or it.get('post') or ''} {json.dumps(it.get('set') or it.get('json') or {}, ensure_ascii=False)} -> " + (" / ".join(new) if p.status == 200 else f"page now HTTP {p.status}")[:260])
+             if stop:
+@@ -1091,7 +1093,10 @@ class Tour:
+                 if items and isinstance(items, list) and isinstance(items[0], dict):
+                     total = next((v for k, v in j.items() if re.search(r"total|count", k, re.I) and isinstance(v, int)), None)
+                     if any(k.lower().startswith("next") and j[k] for k in j) and (total or 9999) <= MID:
+-                        items = self._all(o["url"])[0] or items
++                        more, ended = self._all(o["url"])
++                        items = more or items
++                        if not ended:
++                            self.notes.append(f"{o['url']}: the list goes on after the {len(items)} items seen here")
+                     self.items[o["url"]] = items
+             elif len(self.pages) >= PAGES:
+                 self.full.append(o["url"])
+diff --git harness/bengbeng/llm.py harness/bengbeng/llm.py
+index 3e88b45..ebddad0 100644
+--- harness/bengbeng/llm.py
++++ harness/bengbeng/llm.py
+@@ -424,7 +424,7 @@ class LLM:
+         raise e
+ 
+     async def chat(self, model: str, messages: list, *, deadline: float, tools: list | None = None, think: str = "off", max_tokens: int = 4096, temperature: float | None = None,
+-                   tool_choice: str | None = None, role: str = "main", attempts: int | None = None, hang_cuts: tuple = (70.0, 110.0), timeout_tries: int | None = None, least: float = 5.0):
++                   tool_choice: str | None = None, role: str = "main", attempts: int | None = None, hang_cuts: tuple = (70.0, 110.0), timeout_tries: int | None = None, least: float = 5.0, hung: int = 0):
+         """`hang_cuts`: số giây chờ trọn câu trả lời ở lần gửi thứ nhất, thứ hai... tính theo số lần đã treo, dùng khi chưa biết luồng có thật; hết danh sách thì dùng số cuối.
+         `attempts`, `timeout_tries` giới hạn lỗi và treo, không giới hạn số lần bị 429: hạn mức đặt lại mỗi phút nên cứ chờ tới khi hết giờ của lượt.
+         `least`: số giây ít nhất phải còn sau khi được gửi; không còn đủ thì thôi ngay (OutOfTime), khỏi tốn token cho một câu trả lời không kịp nhận."""
+@@ -438,7 +438,8 @@ class LLM:
+         if tools:
+             body["tools"], body["tool_choice"] = tools, tool_choice or "auto"
+         g, bud, guess = gate(), budget(), estimate_tokens(messages, tools)
+-        refused = other = attempt = hangs = 0
++        refused = other = attempt = 0
++        hangs = hung                                                         # việc này đã treo mấy lần ở lời gọi trước (model khác): chờ lâu hơn, đừng cắt mãi ở mốc đầu
+         while True:
+             attempt += 1
+             asked = time.monotonic()
+@@ -457,16 +458,17 @@ class LLM:
+                 u = r.usage
+                 sure, unsure = (u.prompt_tokens + u.completion_tokens, 0) if u else (0, guess)
+             except asyncio.CancelledError:                                   # Harbor ngắt lượt khi đang chờ: request đã gửi, coi như đã tốn
++                unsure += row.get("chunks") or 0
+                 self.on_call(row | {"status": None, "error": "Cancelled", "sec": round(time.monotonic() - t0, 2), "unverified_tokens": unsure})
+                 raise
+             except Exception as e:
+                 what, code = self._what(e)
+                 wrong = e
+-                unsure = 0 if what in ("refused", "context") else guess      # 429, 5xx, treo: gateway không nói có trừ quota không
++                unsure = 0 if what in ("refused", "context") else guess + (row.get("chunks") or 0)      # 429, 5xx, treo: gateway không nói có trừ quota không; mỗi mẩu đã nhận là ít nhất một token
+                 row |= {"status": code, "error": f"{type(e).__name__}: {e}".replace(self.secret, "***")[:300], "sec": round(time.monotonic() - t0, 2), "unverified_tokens": unsure}
+             finally:
+                 bud.settle(ticket, sure, unsure)
+-                g.release(seat, u.prompt_tokens if u else 0, u.completion_tokens if u else 0, refused=wrong is not None and what in ("429", "refused", "context"))
++                g.release(seat, u.prompt_tokens if u else 0, u.completion_tokens if u else row.get("chunks") or 0, refused=wrong is not None and what in ("429", "refused", "context"))
+             if wrong is None:
+                 self.good, self.last = self.good + 1, None
+                 g.ok(kind)
+diff --git harness/tests/box_test_v4.py harness/tests/box_test_v4.py
+index 8200a84..f3265c5 100644
+--- harness/tests/box_test_v4.py
++++ harness/tests/box_test_v4.py
+@@ -457,6 +457,15 @@ class Desk(BaseHTTPRequestHandler):
+                 self.called.append(self.path)
+             k = 114 + len(self.called)
+             return self.page(table(k, 5, "ve", "A") + f"<a href='/quay?goi=A-{k}'>Tiếp</a>")
++        if self.path == "/j/7":
++            b = json.dumps({"status": "Đã duyệt", "allowed": []} if "7" in self.state else {"status": "Chờ duyệt", "allowed": ["Đã duyệt"]}).encode()
++            self.send_response(200)
++            self.send_header("Content-Type", "application/json")
++            self.send_header("Content-Length", str(len(b)))
++            self.end_headers()
++            return self.wfile.write(b)
++        if self.path == "/p/9" and "9" in self.state:                        # ghi xong thì form cùng danh sách lựa chọn biến mất
++            return self.page(f"<p>Trạng thái: {self.state['9']}</p>")
+         if m := re.match(r"/p/(\d)$", self.path):
+             return self.page(f"<p>Trạng thái: {self.state.get(m[1], 'Chờ duyệt')}</p><form method=post action='/p/{m[1]}/x'><select name=tt><option>Chờ duyệt</option><option>Đã duyệt</option></select><button>Lưu</button></form>")
+         self.page("<a href='/ds'>Danh sách phiếu</a><a href='/quay'>Quầy tiếp dân</a>")
+@@ -464,10 +473,27 @@ class Desk(BaseHTTPRequestHandler):
+     def do_POST(self):
+         self.rfile.read(int(self.headers["Content-Length"]))
+         self.posts.append(self.path)
+-        self.state[self.path.split("/")[2]] = "Đã duyệt" if self.path.startswith("/p/9") else "Chờ duyệt cấp 2"
++        self.state[self.path.split("/")[2]] = "Đã duyệt" if self.path.startswith(("/p/9", "/p/8")) else "Chờ duyệt cấp 2"
+         self.page("Đã ghi nhận")
+ 
+ 
++class SmallV4Test(unittest.TestCase):
++    def test_a_turned_photo_is_cropped_the_way_it_is_seen(self):
++        import pages
++        sp.run(["convert", "-size", "400x200", "xc:white", "-orient", "RightTop", "/tmp/w/xoay.tiff"], check=True)
++        r = pages.draw(("/tmp/w/xoay.tiff", None, [0, 0, 1000, 500], None))
++        self.assertAlmostEqual(r["w"] / r["h"], 1.0, delta=0.02)             # nhìn thấy 200x400, nửa trên là 200x200
++
++    def test_a_list_that_shows_late_is_not_clicked_shut(self):
++        import gui
++        for seen, clicks in (((2, 1, 1, 2), 1), ((2, 1, 1, 1, 1, 1, 1, 1, 2), 2), ((1, -1, -1, 2), 1), ((1, 2), 1)):
++            b = mock.Mock(**{"name": "x11"})
++            b.name, b.windows = "x11", mock.Mock(side_effect=[*seen, *[seen[-1]] * 9])
++            with mock.patch.object(gui.time, "sleep"):
++                gui.unfold(b, (300, 250), (300, 100) if seen[0] == 2 else None, 1280, 800)
++            self.assertEqual(b.click.call_count, clicks, seen)
++
++
+ class DeskV4Test(unittest.TestCase):
+     @classmethod
+     def setUpClass(cls):
+@@ -500,9 +526,15 @@ class DeskV4Test(unittest.TestCase):
+ 
+     def test_a_plan_given_as_a_generator(self):
+         with contextlib.redirect_stdout(io.StringIO()):
+-            self.assertTrue(self.w.write_each(x for x in self.plan(9)))
++            self.assertTrue(self.w.write_each(x for x in self.plan(8)))
+         self.assertEqual(len(Desk.posts), 1)
+ 
++    def test_the_options_that_leave_with_the_form_are_not_missed(self):
++        out = io.StringIO()
++        with contextlib.redirect_stdout(out):
++            self.assertTrue(self.w.write_each([*self.plan(9), {"page": "/j/7", "post": "/j/7", "json": {"x": 1}, "expect": "Đã duyệt"}]), out.getvalue())
++        self.assertEqual(len(Desk.posts), 2)
++
+     def test_next_customer_is_not_a_next_page(self):
+         with contextlib.redirect_stderr(io.StringIO()):
+             self.assertEqual(len(self.w.crawl("/quay", limit=20)), 5)
+diff --git harness/tests/test_llm.py harness/tests/test_llm.py
+index d22c4ce..1a82bcf 100644
+--- harness/tests/test_llm.py
++++ harness/tests/test_llm.py
+@@ -484,6 +484,12 @@ class StreamTest(unittest.TestCase):
+             self.assertGreater(self.rows[0]["unverified_tokens"], 0)
+             self.gw.close()
+ 
++    def test_what_was_received_before_a_cut_is_counted(self):
++        self.call([self.two(stop=8), reply("lần hai")])
++        self.assertEqual(self.rows[0]["unverified_tokens"], self.rows[0]["est"] + self.rows[0]["chunks"])
++        self.assertGreater(self.rows[0]["chunks"], 0)
++        self.assertEqual(sum(llm.gate().used.values()), self.rows[0]["unverified_tokens"] + 110)
++
+     def test_usage_lost_at_the_end_keeps_the_reply_and_marks_the_tokens(self):
+         r = self.call([self.two(stop=len(chunks(self.two())) - 1)])
+         self.assertEqual(len(self.gw.bodies), 2 if self.rows[0]["status"] is None else 1)
+diff --git harness/tests/test_v4.py harness/tests/test_v4.py
+index 602ec70..0ba4500 100644
+--- harness/tests/test_v4.py
++++ harness/tests/test_v4.py
+@@ -203,11 +203,11 @@ class ScreenTest(Base):
+ class SetupTest(unittest.TestCase):
+     def test_a_home_line_is_given_more_time_before_the_clock_starts(self):
+         """Khối này nuốt mọi lỗi, nên phải thấy tận mắt là nó có chạy."""
+-        for profile, want in (("public", (200.0, 6, 0.8)), ("private", ())):
++        for profile, want in (("public", (200, 6, 0.8)), ("private", ())):
+             asked = []
+ 
+             async def reach(url, *a):
+-                asked.append((url, a))
++                asked.append((url, tuple(map(lambda v: v if v < 1 else round(v), a))))
+                 return 1.5
+             with tempfile.TemporaryDirectory() as t, mock.patch.object(agent, "reach", reach), mock.patch.object(agent, "gate", lambda: mock.Mock(profile=profile)), \
+                     mock.patch.object(agent.HarnessAgent, "model_connection", mock.Mock(resolved_base_url="https://gw.vn/v1"), create=True):
+@@ -250,22 +250,22 @@ class ReaderTest(Base):
+         self.assertEqual((r.err, seen), (None, [("flash", 4), ("swift", 4)]))
+         self.assertIn("rõ 3", r.raw)
+ 
+-    def test_a_single_page_moves_on_to_another_model_too(self):
+-        seen = []
+-
+-        def f(body):
+-            if body.get("tools"):
+-                return reply("", [FINISH])
+-            seen.append(body["model"].split("-")[-1])
+-            time.sleep(0 if body["model"].endswith("pro") else 7)
+-            return reply("=== [1]\nrõ")
+-        with mock.patch.object(agent, "READ_CUT", 0.5):
+-            r = self.run_one([f], Box(card={"card": "x", "scans": ["/app/files/1.png"], "gui": "", "site": ""}))
+-        self.assertEqual((r.err, seen), (None, ["flash", "swift", "pro"]))
++    def test_a_single_page_moves_on_to_another_model_with_more_patience_each_time(self):
++        seen, real = [], llm.LLM._once
++
++        async def once(s, body, kind, cut, hangs, *a):
++            if isinstance(body["messages"][1]["content"], list):             # chỉ lời gọi đọc ảnh, không tính người soát
++                seen.append((kind, hangs))
++                if kind != "pro":
++                    raise asyncio.TimeoutError()
++            return await real(s, body, kind, cut, hangs, *a)
++        with mock.patch.object(llm.LLM, "_once", once):
++            r = self.run_one([lambda body: reply("", [FINISH]) if body.get("tools") else reply("=== [1]\nrõ")], Box(card={"card": "x", "scans": ["/app/files/1.png"], "gui": "", "site": ""}))
++        self.assertEqual((r.err, seen), (None, [("flash", 0), ("swift", 1), ("pro", 2)]))
+         self.assertIn("rõ", r.raw)
+ 
+     def test_signatures_are_always_written_one_way(self):
+-        f = lambda body: reply("", [FINISH]) if body.get("tools") else reply("=== [1]\nThủ kho <handwritten: signature> Lan | KCS <no signature> Trí | ghi tay <handwritten: 85>")
++        f = lambda body: reply("", [FINISH]) if body.get("tools") else reply("=== [1]\nThủ kho <signature> <handwritten: signature> Lan | KCS <no signature> Trí | ghi tay <handwritten: 85>")
+         r = self.run_one([f], Box(card={"card": "x", "scans": ["/app/files/1.png"], "gui": "", "site": ""}))
+         self.assertIn("Thủ kho <signature> Lan | KCS <no signature> Trí | ghi tay <handwritten: 85>", next(s["message"] for s in r.traj["steps"] if "TASK" in s["message"]))
+ 

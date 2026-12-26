@@ -1,0 +1,1 @@
+P t4-m9-moi-d1-5 runs/kit/tasks/examples d1.tra-cuu-doanh-so.s0001 mode=a

@@ -1,0 +1,1 @@
+VD2604207: bài này ra [KL 12.0 kg, cước 142000, bảng kê 162800, chênh 20800, THU_THUA], đúng là [KL 14.0 kg, cước 162800, bảng kê 162800, chênh 0, KHOP]; lỗi: áp giá theo ngày tạo đơn thay vì ngày lấy hàng (Hợp đồng, Điều 12)

@@ -1,0 +1,1 @@
+YC-620: bài này ra [THU_PHI / 3729000 đồng], đúng là [MIEN_PHI / 0 đồng]; lỗi: coi máy bắt đầu đúng 01/07/2025 là chưa được 18 tháng (Phụ lục 02, Điều 1)

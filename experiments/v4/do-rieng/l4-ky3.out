@@ -1,0 +1,5 @@
+rc=0
+lần 0: ô trống thấy 2/2, ô có ký đúng 26/26, 14 giây {"goi": 5, "vao": 53743, "ra": 5535, "giay": 5.5, "ttft": [1.17, 1.46, 1.35, 1.51, 2.26], "gap": [0.05, 0.05, 0.08, 0.05, 0.06], "loi": 0}
+   lệch: []
+lần 1: ô trống thấy 2/2, ô có ký đúng 8/26, 94 giây {"goi": 7, "vao": 36666, "ra": 5182, "giay": 33.2, "ttft": [1.21, 1.38, 0.77, 1.25, 1.82, null, 2.85], "gap": [0.05, 0.09, 0.06, 0.53, 0.18, null, 0.18], "loi": 3}
+   lệch: [('a.pdf#1', 'đáp', [True, True], 'kiểm', [], 'dấu', [True, True]), ('a.pdf#2', 'đáp', [True, True], 'kiểm', [], 'dấu', [True, True]), ('a.pdf#3', 'đáp', [True, True], 'kiểm', [], 'dấu', [True, True]), ('a.pdf#4', 'đáp', [True, True], 'kiểm', [], 'dấu', [True, True]), ('a.pdf#5', 'đáp', [True, True], 'kiểm', [], 'dấu', [True, True]), ('a.pdf#6', 'đáp', [True, True], 'kiểm', [], 'dấu', [True, True]), ('a.pdf#7', 'đáp', [True, True], 'kiểm', [], 'dấu', [True, True]), ('a.pdf#8', 'đáp', [True, True], 'kiểm', [], 'dấu', [True, True]), ('a.pdf#9', 'đáp', [True, True], 'kiểm', [], 'dấu', [True, True])]

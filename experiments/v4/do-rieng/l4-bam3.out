@@ -1,0 +1,39 @@
+rc=0
+{'gốc': (1280, 720), 'co': (1000, 1000)}
+gốc không thang 0 đúng thang [('double_click', 62, 181)]  ra 718
+gốc có thang 0 đúng thang [('double_click', 68, 181)]  ra 937
+co có thang 0 đúng thang [('double_click', 60, 181)]  ra 1201
+co không thang 0 đúng thang [('double_click', 130, 181)]  ra 412
+gốc không thang 1 đúng thang [('double_click', 68, 178)]  ra 227
+gốc có thang 1 đúng thang [('double_click', 78, 181)]  ra 414
+co không thang 1 đúng thang [('double_click', 63, 181)]  ra 1041
+co có thang 1 đúng thang [('double_click', 63, 178)]  ra 714
+gốc không thang 2 ĐIỂM ẢNH [('double_click', 65, 131)]  ra 515
+co không thang 2 đúng thang [('double_click', 140, 181)]  ra 493
+gốc có thang 2 ĐIỂM ẢNH [('double_click', 190, 131)]  ra 1473
+co có thang 2 khác [('scroll', 500, 500)]  ra 581
+gốc có thang 3 đúng thang [('double_click', 178, 181)]  ra 271
+co có thang 3 đúng thang [('double_click', 200, 181)]  ra 1439
+gốc không thang 3 ĐIỂM ẢNH [('double_click', 81, 128)]  ra 404
+co không thang 3 đúng thang [('double_click', 170, 181)]  ra 1034
+co không thang 4 đúng thang [('double_click', 65, 181)]  ra 167
+gốc không thang 4 đúng thang [('double_click', 62, 179)] nghĩ pixel ra 496
+gốc có thang 4 đúng thang [('double_click', 72, 181)]  ra 893
+co có thang 4 đúng thang [('double_click', 60, 181)] nghĩ pixel ra 500
+gốc không thang 5 đúng thang [('double_click', 70, 181)]  ra 239
+co không thang 5 đúng thang [('double_click', 500, 181)]  ra 1360
+gốc có thang 5 khác [('double_click', 150, 238)] nghĩ pixel ra 2144
+co có thang 5 đúng thang [('double_click', 60, 181)]  ra 1603
+gốc không thang 6 ĐIỂM ẢNH [('double_click', 170, 129)]  ra 561
+co không thang 6 đúng thang [('double_click', 150, 182)]  ra 824
+gốc có thang 6 không bấm []  ra 465
+co có thang 6 đúng thang [('double_click', 200, 181)]  ra 1596
+co không thang 7 khác [('double_click', 160, 170)]  ra 847
+gốc không thang 7 đúng thang [('double_click', 72, 181)]  ra 141
+gốc có thang 7 đúng thang [('double_click', 160, 179)]  ra 1231
+co có thang 7 đúng thang [('double_click', 150, 181)]  ra 1402
+gốc không thang 8 ĐIỂM ẢNH [('double_click', 85, 129)]  ra 595
+gốc có thang 8 ĐIỂM ẢNH [('double_click', 70, 131)]  ra 556
+co không thang 8 đúng thang [('double_click', 150, 181)]  ra 1423
+co có thang 8 đúng thang [('double_click', 60, 181)]  ra 1318
+TỔNG {'gốc không thang': {'đúng thang': 5, 'ĐIỂM ẢNH': 4}, 'gốc có thang': {'khác': 1, 'đúng thang': 5, 'ĐIỂM ẢNH': 2, 'không bấm': 1}, 'co có thang': {'khác': 1, 'đúng thang': 8}, 'co không thang': {'khác': 1, 'đúng thang': 8}}

@@ -1,0 +1,36 @@
+d5.doi-chieu-ba-ben.s0100
+kết thúc: finished | 344 giây | người soát: ok | trạng thái: checked
+lời gọi được 15 | 429 0 | treo, lỗi 4 | token 233,321
+
+    5.3s  chọn link: vào 1,085 ra 256 token, suy luận 871 ký tự
+    9.9s  chọn link: vào 1,453 ra 401 token, suy luận 1,344 ký tự
+   15.2s  đọc ảnh: vào 1,949 ra 1,020 token, suy luận 0 ký tự
+   48.3s  model chính: vào 12,587 ra 5,000 token, suy luận 10,629 ký tự | BỊ CẮT
+   55.9s  model chính: vào 17,616 ra 207 token, suy luận 259 ký tự
+                → bash(lệnh thường; 97 ký tự) ⇒ 82 ký tự
+                → view(4 mục) ⇒ 191 ký tự
+   91.3s  model chính: vào 19,538 ra 3,270 token, suy luận 9,044 ký tự
+                → bash(python; 241 ký tự) ⇒ 1,516 ký tự
+  102.9s  model chính: vào 19,187 ra 1,441 token, suy luận 80 ký tự
+                → bash(python; 3231 ký tự) ⇒ 888 ký tự  [exit 1; lỗi Python TypeError]
+  111.3s  model chính: vào 18,784 ra 107 token, suy luận 51 ký tự
+                → edit(1 chỗ) ⇒ 1,442 ký tự
+  120.1s  model chính: vào 17,865 ra 425 token, suy luận 1,145 ký tự
+                → bash(python; 288 ký tự) ⇒ 2,840 ký tự
+  120.4s        ! model chính: treo hoặc mất kết nối sau 36 giây, lần thử 1
+  172.7s  model chính: vào 18,217 ra 257 token, suy luận 573 ký tự
+                → bash(python; 223 ký tự) ⇒ 687 ký tự
+  173.0s        ! model chính: treo hoặc mất kết nối sau 22 giây, lần thử 1
+  199.7s  model chính: vào 18,136 ra 245 token, suy luận 305 ký tự
+                → bash(web.get×1, python; 341 ký tự) ⇒ 187 ký tự  [exit 1; lỗi Python AttributeError]
+  244.2s  model chính: vào 17,359 ra 207 token, suy luận 105 ký tự
+                → bash(web.get×1, python; 382 ký tự) ⇒ 446 ký tự
+  244.6s        ! model chính: treo hoặc mất kết nối sau 23 giây, lần thử 1
+  267.2s        ! model chính: treo hoặc mất kết nối sau 13 giây, lần thử 2
+  292.4s  model chính: vào 17,745 ra 234 token, suy luận 170 ký tự
+                → bash(python; 497 ký tự) ⇒ 859 ký tự
+  310.0s  model chính: vào 18,417 ra 921 token, suy luận 1,292 ký tự
+                → finish ⇒ 29 ký tự
+  310.5s        = báo xong lần 1; kết quả soát tới lúc này: none
+  344.2s  người soát: vào 15,289 ra 4,103 token, suy luận 7,041 ký tự
+  344.3s        = chấp nhận bài: checked

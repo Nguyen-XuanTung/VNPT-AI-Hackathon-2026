@@ -1,0 +1,42 @@
+{
+ "why": "Tệp tong_hop.json: tong_phi_hang_thang chỉ cộng 5 hợp đồng đã sửa thay vì cả 8 (yêu cầu trong đề).",
+ "log": [
+  [
+   "HD-01",
+   4900000,
+   "Lâm Quang Vinh"
+  ],
+  [
+   "HD-02",
+   3200000,
+   "Cao Thị Bình"
+  ],
+  [
+   "HD-04",
+   9100000,
+   "Quách Thu Hiền"
+  ],
+  [
+   "HD-06",
+   6300000,
+   "Trịnh Đức Anh"
+  ],
+  [
+   "HD-08",
+   2150000,
+   "Mạc Văn Toàn"
+  ]
+ ],
+ "output_file": "tong_hop.json",
+ "output": {
+  "da_sua": [
+   "HD-01",
+   "HD-02",
+   "HD-04",
+   "HD-06",
+   "HD-08"
+  ],
+  "so_hop_dong_khong_doi": 3,
+  "tong_phi_hang_thang": 25650000
+ }
+}

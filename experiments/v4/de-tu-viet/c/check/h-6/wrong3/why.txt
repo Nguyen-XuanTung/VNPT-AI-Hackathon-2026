@@ -1,0 +1,1 @@
+KL-1024: bỏ sót vì danh sách ghi số lô AM2410; bao bì (trang chi tiết) là AM2409, thuộc TB-118.

@@ -1,0 +1,454 @@
+{
+ "ten": "Quản lý hợp đồng bảo trì",
+ "rows": [
+  {
+   "ma": "HD-01",
+   "khach": "Tòa nhà Hoa Phượng",
+   "phi": 4500000,
+   "ng": "Lâm Quang Vinh",
+   "ls": [
+    [
+     "03/01/2026",
+     "Kỹ thuật viên thay lọc và vệ sinh thiết bị, lập biên bản."
+    ],
+    [
+     "05/02/2026",
+     "Khách phản ánh tiếng ồn, đã xử lý trong ngày."
+    ],
+    [
+     "07/03/2026",
+     "Gửi hóa đơn kỳ này qua thư điện tử."
+    ],
+    [
+     "09/04/2026",
+     "Khách đổi người liên hệ tại tòa nhà, đã cập nhật danh bạ."
+    ],
+    [
+     "11/05/2026",
+     "Kiểm tra định kỳ, không phát sinh vật tư."
+    ],
+    [
+     "13/06/2026",
+     "Gọi điện nhắc lịch bảo dưỡng định kỳ, khách xác nhận."
+    ],
+    [
+     "15/07/2026",
+     "Kỹ thuật viên thay lọc và vệ sinh thiết bị, lập biên bản."
+    ],
+    [
+     "12/08/2026",
+     "ĐÃ KÝ phụ lục PL-01/1, hiệu lực từ 01/09/2026: phí hằng tháng mới 4.900.000 đ."
+    ],
+    [
+     "17/08/2026",
+     "Khách phản ánh tiếng ồn, đã xử lý trong ngày."
+    ],
+    [
+     "19/09/2026",
+     "Gửi hóa đơn kỳ này qua thư điện tử."
+    ],
+    [
+     "21/10/2026",
+     "Khách đổi người liên hệ tại tòa nhà, đã cập nhật danh bạ."
+    ],
+    [
+     "15/11/2026",
+     "Đề xuất tăng phí hằng tháng lên 5.400.000 đ, khách chưa trả lời."
+    ]
+   ]
+  },
+  {
+   "ma": "HD-02",
+   "khach": "Trường Mầm non Sao Mai",
+   "phi": 3200000,
+   "ng": "Cao Thị Bích",
+   "ls": [
+    [
+     "03/01/2026",
+     "Khách phản ánh tiếng ồn, đã xử lý trong ngày."
+    ],
+    [
+     "05/02/2026",
+     "Gửi hóa đơn kỳ này qua thư điện tử."
+    ],
+    [
+     "07/03/2026",
+     "Khách đổi người liên hệ tại tòa nhà, đã cập nhật danh bạ."
+    ],
+    [
+     "09/04/2026",
+     "Kiểm tra định kỳ, không phát sinh vật tư."
+    ],
+    [
+     "11/05/2026",
+     "Gọi điện nhắc lịch bảo dưỡng định kỳ, khách xác nhận."
+    ],
+    [
+     "13/06/2026",
+     "Kỹ thuật viên thay lọc và vệ sinh thiết bị, lập biên bản."
+    ],
+    [
+     "15/07/2026",
+     "Khách phản ánh tiếng ồn, đã xử lý trong ngày."
+    ],
+    [
+     "17/08/2026",
+     "Gửi hóa đơn kỳ này qua thư điện tử."
+    ],
+    [
+     "19/09/2026",
+     "Khách đổi người liên hệ tại tòa nhà, đã cập nhật danh bạ."
+    ],
+    [
+     "05/10/2026",
+     "ĐÃ KÝ phụ lục PL-02/1, hiệu lực từ 01/11/2026: người phụ trách mới: Cao Thị Bình."
+    ],
+    [
+     "21/10/2026",
+     "Kiểm tra định kỳ, không phát sinh vật tư."
+    ]
+   ]
+  },
+  {
+   "ma": "HD-03",
+   "khach": "Phòng khám Đa khoa An Tâm",
+   "phi": 6800000,
+   "ng": "Mạc Văn Toàn",
+   "ls": [
+    [
+     "03/01/2026",
+     "Gửi hóa đơn kỳ này qua thư điện tử."
+    ],
+    [
+     "05/02/2026",
+     "Khách đổi người liên hệ tại tòa nhà, đã cập nhật danh bạ."
+    ],
+    [
+     "07/03/2026",
+     "Kiểm tra định kỳ, không phát sinh vật tư."
+    ],
+    [
+     "09/04/2026",
+     "Gọi điện nhắc lịch bảo dưỡng định kỳ, khách xác nhận."
+    ],
+    [
+     "11/05/2026",
+     "Kỹ thuật viên thay lọc và vệ sinh thiết bị, lập biên bản."
+    ],
+    [
+     "13/06/2026",
+     "Khách phản ánh tiếng ồn, đã xử lý trong ngày."
+    ],
+    [
+     "20/06/2026",
+     "ĐÃ KÝ phụ lục PL-03/1, hiệu lực từ 01/07/2026: phí hằng tháng mới 6.800.000 đ."
+    ],
+    [
+     "15/07/2026",
+     "Gửi hóa đơn kỳ này qua thư điện tử."
+    ],
+    [
+     "17/08/2026",
+     "Khách đổi người liên hệ tại tòa nhà, đã cập nhật danh bạ."
+    ],
+    [
+     "19/09/2026",
+     "Kiểm tra định kỳ, không phát sinh vật tư."
+    ],
+    [
+     "21/10/2026",
+     "Gọi điện nhắc lịch bảo dưỡng định kỳ, khách xác nhận."
+    ],
+    [
+     "18/12/2026",
+     "ĐÃ KÝ phụ lục PL-03/2, hiệu lực từ 01/03/2027: phí hằng tháng mới 7.500.000 đ."
+    ]
+   ]
+  },
+  {
+   "ma": "HD-04",
+   "khach": "Siêu thị Minh Phát",
+   "phi": 8000000,
+   "ng": "Quách Thu Hiền",
+   "ls": [
+    [
+     "03/01/2026",
+     "Khách đổi người liên hệ tại tòa nhà, đã cập nhật danh bạ."
+    ],
+    [
+     "05/02/2026",
+     "Kiểm tra định kỳ, không phát sinh vật tư."
+    ],
+    [
+     "07/03/2026",
+     "Gọi điện nhắc lịch bảo dưỡng định kỳ, khách xác nhận."
+    ],
+    [
+     "09/04/2026",
+     "Kỹ thuật viên thay lọc và vệ sinh thiết bị, lập biên bản."
+    ],
+    [
+     "11/05/2026",
+     "Khách phản ánh tiếng ồn, đã xử lý trong ngày."
+    ],
+    [
+     "13/06/2026",
+     "Gửi hóa đơn kỳ này qua thư điện tử."
+    ],
+    [
+     "10/07/2026",
+     "ĐÃ KÝ phụ lục PL-04/1, hiệu lực từ 01/08/2026: phí hằng tháng mới 8.600.000 đ."
+    ],
+    [
+     "15/07/2026",
+     "Khách đổi người liên hệ tại tòa nhà, đã cập nhật danh bạ."
+    ],
+    [
+     "17/08/2026",
+     "Kiểm tra định kỳ, không phát sinh vật tư."
+    ],
+    [
+     "19/09/2026",
+     "Gọi điện nhắc lịch bảo dưỡng định kỳ, khách xác nhận."
+    ],
+    [
+     "21/10/2026",
+     "Kỹ thuật viên thay lọc và vệ sinh thiết bị, lập biên bản."
+    ],
+    [
+     "02/12/2026",
+     "ĐÃ KÝ phụ lục PL-04/2, hiệu lực từ 31/12/2026: phí hằng tháng mới 9.100.000 đ."
+    ]
+   ]
+  },
+  {
+   "ma": "HD-05",
+   "khach": "Khách sạn Bến Sông",
+   "phi": 12000000,
+   "ng": "Trịnh Đức Anh",
+   "ls": [
+    [
+     "03/01/2026",
+     "Kiểm tra định kỳ, không phát sinh vật tư."
+    ],
+    [
+     "05/02/2026",
+     "Gọi điện nhắc lịch bảo dưỡng định kỳ, khách xác nhận."
+    ],
+    [
+     "07/03/2026",
+     "Kỹ thuật viên thay lọc và vệ sinh thiết bị, lập biên bản."
+    ],
+    [
+     "09/04/2026",
+     "Khách phản ánh tiếng ồn, đã xử lý trong ngày."
+    ],
+    [
+     "11/05/2026",
+     "Gửi hóa đơn kỳ này qua thư điện tử."
+    ],
+    [
+     "13/06/2026",
+     "Khách đổi người liên hệ tại tòa nhà, đã cập nhật danh bạ."
+    ],
+    [
+     "15/07/2026",
+     "Kiểm tra định kỳ, không phát sinh vật tư."
+    ],
+    [
+     "17/08/2026",
+     "Gọi điện nhắc lịch bảo dưỡng định kỳ, khách xác nhận."
+    ],
+    [
+     "14/09/2026",
+     "ĐÃ KÝ phụ lục PL-05/1, hiệu lực từ 01/10/2026: phí hằng tháng mới 13.500.000 đ; người phụ trách mới: Ông Gia Huy."
+    ],
+    [
+     "19/09/2026",
+     "Kỹ thuật viên thay lọc và vệ sinh thiết bị, lập biên bản."
+    ],
+    [
+     "20/09/2026",
+     "HỦY phụ lục PL-05/1 theo văn bản thỏa thuận của hai bên; các điều khoản cũ giữ nguyên."
+    ],
+    [
+     "21/10/2026",
+     "Khách phản ánh tiếng ồn, đã xử lý trong ngày."
+    ]
+   ]
+  },
+  {
+   "ma": "HD-06",
+   "khach": "Công ty May Đại Lợi",
+   "phi": 5500000,
+   "ng": "Lâm Quang Vinh",
+   "ls": [
+    [
+     "03/01/2026",
+     "Gọi điện nhắc lịch bảo dưỡng định kỳ, khách xác nhận."
+    ],
+    [
+     "05/02/2026",
+     "Kỹ thuật viên thay lọc và vệ sinh thiết bị, lập biên bản."
+    ],
+    [
+     "07/03/2026",
+     "Khách phản ánh tiếng ồn, đã xử lý trong ngày."
+    ],
+    [
+     "03/04/2026",
+     "ĐÃ KÝ phụ lục PL-06/1, hiệu lực từ 01/05/2026: phí hằng tháng mới 5.900.000 đ; người phụ trách mới: Trịnh Đức Anh."
+    ],
+    [
+     "09/04/2026",
+     "Gửi hóa đơn kỳ này qua thư điện tử."
+    ],
+    [
+     "11/05/2026",
+     "Khách đổi người liên hệ tại tòa nhà, đã cập nhật danh bạ."
+    ],
+    [
+     "13/06/2026",
+     "Kiểm tra định kỳ, không phát sinh vật tư."
+    ],
+    [
+     "15/07/2026",
+     "Gọi điện nhắc lịch bảo dưỡng định kỳ, khách xác nhận."
+    ],
+    [
+     "17/08/2026",
+     "Kỹ thuật viên thay lọc và vệ sinh thiết bị, lập biên bản."
+    ],
+    [
+     "19/09/2026",
+     "Khách phản ánh tiếng ồn, đã xử lý trong ngày."
+    ],
+    [
+     "21/10/2026",
+     "Gửi hóa đơn kỳ này qua thư điện tử."
+    ],
+    [
+     "09/11/2026",
+     "ĐÃ KÝ phụ lục PL-06/2, hiệu lực từ 01/12/2026: phí hằng tháng mới 6.300.000 đ."
+    ]
+   ]
+  },
+  {
+   "ma": "HD-07",
+   "khach": "Chung cư Lan Anh",
+   "phi": 7200000,
+   "ng": "Quách Thu Hiền",
+   "ls": [
+    [
+     "03/01/2026",
+     "Kỹ thuật viên thay lọc và vệ sinh thiết bị, lập biên bản."
+    ],
+    [
+     "05/02/2026",
+     "Khách phản ánh tiếng ồn, đã xử lý trong ngày."
+    ],
+    [
+     "07/03/2026",
+     "Gửi hóa đơn kỳ này qua thư điện tử."
+    ],
+    [
+     "09/04/2026",
+     "Khách đổi người liên hệ tại tòa nhà, đã cập nhật danh bạ."
+    ],
+    [
+     "11/05/2026",
+     "Kiểm tra định kỳ, không phát sinh vật tư."
+    ],
+    [
+     "25/05/2026",
+     "ĐÃ KÝ phụ lục PL-07/1, hiệu lực từ 01/06/2026: phí hằng tháng mới 7.200.000 đ; người phụ trách mới: Quách Thu Hiền."
+    ],
+    [
+     "13/06/2026",
+     "Gọi điện nhắc lịch bảo dưỡng định kỳ, khách xác nhận."
+    ],
+    [
+     "15/07/2026",
+     "Kỹ thuật viên thay lọc và vệ sinh thiết bị, lập biên bản."
+    ],
+    [
+     "17/08/2026",
+     "Khách phản ánh tiếng ồn, đã xử lý trong ngày."
+    ],
+    [
+     "19/09/2026",
+     "Gửi hóa đơn kỳ này qua thư điện tử."
+    ],
+    [
+     "21/10/2026",
+     "Khách đổi người liên hệ tại tòa nhà, đã cập nhật danh bạ."
+    ],
+    [
+     "01/12/2026",
+     "Khách hỏi báo giá gói mở rộng 8.000.000 đ/tháng, mới gửi báo giá."
+    ]
+   ]
+  },
+  {
+   "ma": "HD-08",
+   "khach": "Nhà sách Trí Việt",
+   "phi": 2400000,
+   "ng": "Mạc Văn Toàn",
+   "ls": [
+    [
+     "03/01/2026",
+     "Khách phản ánh tiếng ồn, đã xử lý trong ngày."
+    ],
+    [
+     "05/02/2026",
+     "Gửi hóa đơn kỳ này qua thư điện tử."
+    ],
+    [
+     "07/03/2026",
+     "Khách đổi người liên hệ tại tòa nhà, đã cập nhật danh bạ."
+    ],
+    [
+     "09/04/2026",
+     "Kiểm tra định kỳ, không phát sinh vật tư."
+    ],
+    [
+     "11/05/2026",
+     "Gọi điện nhắc lịch bảo dưỡng định kỳ, khách xác nhận."
+    ],
+    [
+     "13/06/2026",
+     "Kỹ thuật viên thay lọc và vệ sinh thiết bị, lập biên bản."
+    ],
+    [
+     "15/07/2026",
+     "Khách phản ánh tiếng ồn, đã xử lý trong ngày."
+    ],
+    [
+     "17/08/2026",
+     "Gửi hóa đơn kỳ này qua thư điện tử."
+    ],
+    [
+     "19/09/2026",
+     "Khách đổi người liên hệ tại tòa nhà, đã cập nhật danh bạ."
+    ],
+    [
+     "21/10/2026",
+     "Kiểm tra định kỳ, không phát sinh vật tư."
+    ],
+    [
+     "30/10/2026",
+     "ĐÃ KÝ phụ lục PL-08/1, hiệu lực từ 15/11/2026: phí hằng tháng mới 2.150.000 đ."
+    ]
+   ]
+  }
+ ],
+ "nv": [
+  "Cao Thị Bích",
+  "Cao Thị Bình",
+  "Lâm Quang Vinh",
+  "Mạc Văn Toàn",
+  "Quách Thu Hiền",
+  "Trịnh Đức Anh",
+  "Ông Gia Huy"
+ ]
+}

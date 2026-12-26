@@ -1,0 +1,6 @@
+GHI CHÚ KÈM BẢNG KÊ CƯỚC THÁNG 10/2026
+Công ty Chuyển phát Sao Mai
+
+1. Bảng kê gồm các vận đơn lấy hàng trong tháng 10/2026, đơn vị đồng.
+2. Vận đơn lấy hàng từ 01 đến 15/10 (kỳ 1): cột so_tien là số chưa có VAT. Vận đơn lấy hàng từ 16 đến 31/10 (kỳ 2): cột so_tien là số đã gồm VAT 8%.
+3. Một vận đơn có nhiều dòng thì dòng có số thứ tự (stt) lớn nhất thay cho các dòng trước, không cộng dồn.

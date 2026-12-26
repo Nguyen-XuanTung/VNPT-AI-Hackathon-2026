@@ -1,0 +1,9 @@
+rc=0
+số ảnh 12
+co 1000x1000 v-flash đúng 12 sai dòng 0 không thấy tiêu đề 0 có chép phần phía sau 0 44s
+co 1000x1000 v-pro đúng 12 sai dòng 0 không thấy tiêu đề 0 có chép phần phía sau 0 20s
+co 1000x1000 v-flash đúng 12 sai dòng 0 không thấy tiêu đề 0 có chép phần phía sau 0 13s
+co 1000x1000 v-pro đúng 12 sai dòng 0 không thấy tiêu đề 0 có chép phần phía sau 0 41s
+co 1000x1000 v-flash đúng 12 sai dòng 0 không thấy tiêu đề 0 có chép phần phía sau 0 11s
+co 1000x1000 v-pro đúng 12 sai dòng 0 không thấy tiêu đề 0 có chép phần phía sau 0 18s
+TỔNG {'co 1000x1000 v-flash': [(12, 0, 0, 0, 44), (12, 0, 0, 0, 13), (12, 0, 0, 0, 11)], 'co 1000x1000 v-pro': [(12, 0, 0, 0, 20), (12, 0, 0, 0, 41), (12, 0, 0, 0, 18)]}

@@ -1,0 +1,28 @@
+d3.ra-soat-du-lieu-ca-nhan.s0105
+kết thúc: finished | 154 giây | người soát: ok | trạng thái: checked
+lời gọi được 11 | 429 0 | treo, lỗi 1 | token 159,288
+
+    1.2s        ! đọc ảnh: treo hoặc mất kết nối sau 21 giây, lần thử 1
+   24.8s  đọc ảnh: vào 1,832 ra 423 token, suy luận 0 ký tự
+   34.7s  model chính: vào 4,794 ra 2,153 token, suy luận 4,398 ký tự
+                → bash(lệnh thường; 128 ký tự) ⇒ 6,988 ký tự
+                → bash(lệnh thường; 177 ký tự) ⇒ 1,572 ký tự
+   44.6s  model chính: vào 11,817 ra 1,953 token, suy luận 3,735 ký tự
+                → bash(python; 420 ký tự) ⇒ 452 ký tự
+   46.2s  model chính: vào 13,992 ra 100 token, suy luận 100 ký tự
+                → view(4 mục) ⇒ 142 ký tự
+   49.8s  model chính: vào 13,015 ra 450 token, suy luận 1,111 ký tự
+                → bash(lệnh thường; 86 ký tự) ⇒ 9,366 ký tự
+   87.6s  model chính: vào 16,843 ra 3,264 token, suy luận 7,323 ký tự
+                → bash(python; 158 ký tự) ⇒ 259 ký tự
+  102.8s  model chính: vào 20,259 ra 2,454 token, suy luận 479 ký tự
+                → bash(python; 7428 ký tự) ⇒ 3,112 ký tự
+  111.4s  model chính: vào 19,397 ra 1,050 token, suy luận 1,909 ký tự
+                → bash(python; 1110 ký tự) ⇒ 1,635 ký tự
+  115.7s  model chính: vào 18,217 ra 460 token, suy luận 452 ký tự
+                → bash(python; 854 ký tự) ⇒ 1,222 ký tự
+  124.6s  model chính: vào 16,090 ra 558 token, suy luận 474 ký tự
+                → finish ⇒ 29 ký tự
+  125.3s        = báo xong lần 1; kết quả soát tới lúc này: none
+  153.6s  người soát: vào 6,622 ra 3,545 token, suy luận 7,435 ký tự
+  153.6s        = chấp nhận bài: checked

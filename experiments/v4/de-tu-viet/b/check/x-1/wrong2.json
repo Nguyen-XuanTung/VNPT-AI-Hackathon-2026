@@ -1,0 +1,32 @@
+{
+ "why": "TV-110: ghi Tạm khóa / Không dùng quá 90 ngày thay vì Thu hồi / Hết hợp đồng; điểm 2b đứng trước 2c.",
+ "log": [
+  [
+   "TV-101",
+   "Thu hồi",
+   "Hết hợp đồng"
+  ],
+  [
+   "TV-103",
+   "Tạm khóa",
+   "Không dùng quá 90 ngày"
+  ],
+  [
+   "TV-106",
+   "Khóa",
+   "Báo mất"
+  ],
+  [
+   "TV-110",
+   "Tạm khóa",
+   "Không dùng quá 90 ngày"
+  ]
+ ],
+ "output_file": "da_doi.json",
+ "output": [
+  "TV-101",
+  "TV-103",
+  "TV-106",
+  "TV-110"
+ ]
+}

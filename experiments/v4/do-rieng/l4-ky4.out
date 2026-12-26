@@ -1,0 +1,5 @@
+rc=0
+trang 18 cỡ 1158 1639 token/trang 1853
+hep v-pro lô 9 lần 0 lô bắt đầu 9 sai: []
+hep v-pro lô 9 lần 0 lô bắt đầu 0 sai: []
+TỔNG ('hep', 'v-pro', 9) {'ô trống thấy đúng': 14, 'ô trống': 14, 'ô có ký thấy đúng': 32, 'ô có ký': 32, 'không đọc ra': 0, 'token vào': 34128, 'token ra': 491}

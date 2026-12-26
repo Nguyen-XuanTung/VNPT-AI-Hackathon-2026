@@ -1,0 +1,54 @@
+d3.ra-soat-du-lieu-ca-nhan.s0106
+kết thúc: finished | 508 giây | người soát: chưa soát | trạng thái: unverified
+lời gọi được 25 | 429 0 | treo, lỗi 0 | token 557,712
+
+    7.3s  đọc ảnh: vào 4,971 ra 1,222 token, suy luận 0 ký tự
+   12.5s  đọc ảnh: vào 11,120 ra 2,371 token, suy luận 0 ký tự
+   12.6s  đọc ảnh: vào 11,606 ra 2,365 token, suy luận 0 ký tự
+   20.0s  model chính: vào 12,584 ra 1,107 token, suy luận 1,897 ký tự
+                → bash(lệnh thường; 133 ký tự) ⇒ 7,736 ký tự
+                → bash(python; 129 ký tự) ⇒ 3,482 ký tự
+   50.5s  model chính: vào 20,275 ra 5,000 token, suy luận 11,572 ký tự | BỊ CẮT
+  113.6s  model chính: vào 25,304 ra 9,825 token, suy luận 16,724 ký tự
+                → bash(python; 7344 ký tự) ⇒ 5,458 ký tự
+  136.3s  model chính: vào 29,907 ra 3,206 token, suy luận 8,237 ký tự
+                → bash(python; 234 ký tự) ⇒ 63 ký tự
+  140.1s  model chính: vào 28,360 ra 440 token, suy luận 727 ký tự
+                → bash(python; 394 ký tự) ⇒ 323 ký tự
+  149.3s  model chính: vào 18,415 ra 546 token, suy luận 1,473 ký tự
+                → bash(lệnh thường; 35 ký tự) ⇒ 5,458 ký tự
+  180.4s  model chính: vào 19,328 ra 4,844 token, suy luận 12,559 ký tự
+                → bash(python; 294 ký tự) ⇒ 5,693 ký tự  [exit 1; lỗi Python TypeError]
+  200.8s  model chính: vào 27,201 ra 416 token, suy luận 747 ký tự
+                → bash(python; 246 ký tự) ⇒ 39 ký tự
+  205.2s  model chính: vào 24,424 ra 184 token, suy luận 511 ký tự
+                → bash(lệnh thường; 77 ký tự) ⇒ 617 ký tự
+  260.5s  model chính: vào 17,545 ra 841 token, suy luận 1,199 ký tự
+                → bash(python; 1579 ký tự) ⇒ 175 ký tự  [exit 1; lỗi Python ValueError]
+  262.9s  model chính: vào 18,377 ra 170 token, suy luận 395 ký tự
+                → bash(lệnh thường; 98 ký tự) ⇒ 1,787 ký tự
+  263.9s  model chính: vào 19,168 ra 92 token, suy luận 161 ký tự
+                → bash(lệnh thường; 37 ký tự) ⇒ 5,139 ký tự
+  321.0s  model chính: vào 20,449 ra 459 token, suy luận 843 ký tự
+                → edit(1 chỗ) ⇒ 53 ký tự
+  328.8s  model chính: vào 20,529 ra 609 token, suy luận 1,186 ký tự
+                → bash(python; 329 ký tự) ⇒ 2,452 ký tự
+  333.7s  model chính: vào 20,770 ra 606 token, suy luận 1,424 ký tự
+                → bash(lệnh thường; 116 ký tự) ⇒ 3,367 ký tự
+  383.9s  model chính: vào 22,647 ra 876 token, suy luận 2,587 ký tự
+                → bash(lệnh thường; 56 ký tự) ⇒ 71 ký tự
+  389.6s  model chính: vào 22,384 ra 251 token, suy luận 676 ký tự
+                → bash(lệnh thường; 51 ký tự) ⇒ 111 ký tự
+  397.8s  model chính: vào 21,205 ra 497 token, suy luận 500 ký tự
+                → bash(python; 976 ký tự) ⇒ 1,676 ký tự
+  445.7s  model chính: vào 21,940 ra 1,633 token, suy luận 2,746 ký tự
+                → bash(python; 263 ký tự) ⇒ 2,822 ký tự
+  466.3s  model chính: vào 24,949 ra 1,348 token, suy luận 1,749 ký tự
+                → bash(python; 1350 ký tự) ⇒ 3,239 ký tự
+  476.5s  model chính: vào 27,122 ra 931 token, suy luận 357 ký tự
+                → finish ⇒ 1,697 ký tự
+  477.5s        = báo xong lần 1; kết quả soát tới lúc này: none
+  507.4s  model chính: vào 26,466 ra 827 token, suy luận 946 ký tự
+                → finish ⇒ 279 ký tự
+  508.4s        = báo xong lần 2; kết quả soát tới lúc này: none
+  508.4s        = chấp nhận bài: unverified

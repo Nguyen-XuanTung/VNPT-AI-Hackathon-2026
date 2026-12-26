@@ -1,0 +1,25 @@
+d3.khoi-phuc-sao-luu.s0100
+kết thúc: finished | 138 giây | người soát: doubts | trạng thái: unverified
+lời gọi được 11 | 429 0 | treo, lỗi 0 | token 157,331
+
+    7.4s  đọc ảnh: vào 5,094 ra 1,862 token, suy luận 0 ký tự
+   13.0s  đọc ảnh: vào 10,757 ra 4,765 token, suy luận 0 ký tự
+   13.9s  đọc ảnh: vào 1,573 ra 35 token, suy luận 0 ký tự
+   13.9s  đọc ảnh: vào 2,425 ra 63 token, suy luận 0 ký tự
+   18.2s  model chính: vào 10,983 ra 722 token, suy luận 1,723 ký tự
+                → bash(lệnh thường; 147 ký tự) ⇒ 9,077 ký tự
+                → bash(python; 288 ký tự) ⇒ 1,166 ký tự
+   60.4s  model chính: vào 17,893 ra 4,948 token, suy luận 9,320 ký tự
+                → bash(python; 4619 ký tự) ⇒ 1,172 ký tự
+   68.5s  model chính: vào 23,412 ra 1,011 token, suy luận 2,557 ký tự
+                → bash(lệnh thường; 302 ký tự) ⇒ 1,035 ký tự
+   73.2s  model chính: vào 19,219 ra 507 token, suy luận 294 ký tự
+                → finish ⇒ 1,862 ký tự
+   73.7s        = báo xong lần 1; kết quả soát tới lúc này: none
+  121.9s  người soát: vào 11,729 ra 7,482 token, suy luận 17,003 ký tự
+  131.4s  model chính: vào 15,597 ra 438 token, suy luận 796 ký tự
+                → bash(lệnh thường; 486 ký tự) ⇒ 2,170 ký tự  [exit 1]
+  137.6s  model chính: vào 16,291 ra 525 token, suy luận 481 ký tự
+                → finish ⇒ 70 ký tự
+  138.1s        = báo xong lần 2; kết quả soát tới lúc này: doubts
+  138.1s        = chấp nhận bài: unverified

@@ -1,0 +1,15 @@
+mã <repo>\runs\v4_dev\snap\26082426
+P t4-m20-A-x-1 1.0 finished ok 312.6 s, W 615635 tok {'v-pro': 150857, 'v-flash': 12207} 429 0 lỗi 1  cả vòng 351s, mạng xấu 0/10
+P t4-m20-A-g-1 1.0 finished ok 482.2 s, W 728815 tok {'v-pro': 177232, 'v-flash': 19887} 429 0 lỗi 4  cả vòng 530s, mạng xấu 0/14
+P t4-m20-A-x-1b 1.0 finished ok 450.6 s, W 1026929 tok {'v-pro': 253181, 'v-flash': 14205} 429 1 lỗi 2  cả vòng 489s, mạng xấu 0/14
+P t4-m20-A-g-3 1.0 finished failed:APIConnectionError 552.7 s, W 845607 tok {'v-pro': 207704, 'v-flash': 14791} 429 3 lỗi 4  cả vòng 600s, mạng xấu 1/16
+P t4-m20-A-x-1c 1.0 finished doubts 496.9 s, W 916683 tok {'v-pro': 224427, 'v-flash': 18975} 429 5 lỗi 1  cả vòng 539s, mạng xấu 2/14
+P t4-m20-A-g-2 1.0 finished ok 361.1 s, W 517332 tok {'v-pro': 129333} 429 2 lỗi 1  cả vòng 415s, mạng xấu 0/12
+P t4-m20-A-s-1 1.0 finished ok 437.2 s, W 855910 tok {'v-flash': 21646, 'v-swift': 10640, 'v-pro': 203246} 429 1 lỗi 1  cả vòng 498s, mạng xấu 2/13
+P t4-m20-A-f-3 1.0 finished failed:cut 300.3 s, W 383449 tok {'v-pro': 93691, 'v-flash': 8685} 429 0 lỗi 0  cả vòng 354s, mạng xấu 0/10
+P t4-m20-A-w-1 1.0 finished ok 350.3 s, W 787492 tok {'v-pro': 196873} 429 1 lỗi 0  cả vòng 409s, mạng xấu 1/11
+P t4-m20-A-f-2 1.0 finished failed:cut 460.5 s, W 1081057 tok {'v-pro': 268093, 'v-flash': 8685} 429 4 lỗi 0  cả vòng 517s, mạng xấu 0/13
+P t4-m20-A-g-1b 1.0 finished doubts 330.2 s, W 775153 tok {'v-pro': 192033, 'v-flash': 7021} 429 0 lỗi 0  cả vòng 394s, mạng xấu 0/11
+P t4-m20-A-g-3b 1.0 finished  527.4 s, W 833793 tok {'v-pro': 203630, 'v-flash': 19273} 429 2 lỗi 5  cả vòng 583s, mạng xấu 0/16
+XONG
+HET

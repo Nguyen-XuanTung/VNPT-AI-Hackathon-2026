@@ -1,0 +1,1 @@
+TK-319: bài này ra [GIU], đúng là [HA_QUYEN Xem]; lỗi: giữ nguyên quyền Quản trị của người vắng dài hạn (Thông báo 45, mục 2)

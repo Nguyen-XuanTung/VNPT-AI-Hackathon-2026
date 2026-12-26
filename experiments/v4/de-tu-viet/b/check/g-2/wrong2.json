@@ -1,0 +1,49 @@
+{
+ "why": "89/GM-SCT (Sở Công Thương): nhập lại văn bản đã có trong sổ, lưu ý về bản gửi trùng.",
+ "log": [
+  [
+   "218/CV-SXD",
+   "Sở Xây dựng",
+   "04/01/2027",
+   "Công văn",
+   false
+  ],
+  [
+   "57/QĐ-CTN",
+   "Công ty Cấp nước Gia Định",
+   "05/01/2027",
+   "Quyết định",
+   true
+  ],
+  [
+   "47/TB-ĐL",
+   "Điện lực Tân Phú",
+   "06/01/2027",
+   "Thông báo",
+   false
+  ],
+  [
+   "12/TTr-TTYT",
+   "Trung tâm Y tế quận 7",
+   "06/01/2027",
+   "Tờ trình",
+   true
+  ],
+  [
+   "03/BC-HTX",
+   "Hợp tác xã Vận tải Sông Tiền",
+   "07/01/2027",
+   "Báo cáo",
+   false
+  ],
+  [
+   "89/GM-SCT",
+   "Sở Công Thương",
+   "05/01/2027",
+   "Giấy mời",
+   true
+  ]
+ ],
+ "output_file": null,
+ "output": null
+}

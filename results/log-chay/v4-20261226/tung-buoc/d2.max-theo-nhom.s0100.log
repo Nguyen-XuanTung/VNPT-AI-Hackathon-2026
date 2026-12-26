@@ -1,0 +1,36 @@
+d2.max-theo-nhom.s0100
+kết thúc: finished | 297 giây | người soát: failed | trạng thái: unverified
+lời gọi được 16 | 429 0 | treo, lỗi 0 | token 195,809
+
+    8.2s  model chính: vào 3,177 ra 139 token, suy luận 80 ký tự
+                → bash(python; 299 ký tự) ⇒ 5,762 ký tự
+   44.3s  model chính: vào 7,018 ra 5,000 token, suy luận 9,086 ký tự | BỊ CẮT
+   66.5s  model chính: vào 12,047 ra 2,313 token, suy luận 3,555 ký tự
+                → bash(python; 3134 ký tự) ⇒ 5,230 ký tự  [exit 1; lỗi Python AssertionError]
+   78.5s  model chính: vào 14,201 ra 640 token, suy luận 1,663 ký tự
+                → bash(python; 283 ký tự) ⇒ 60 ký tự
+   86.7s  model chính: vào 10,107 ra 792 token, suy luận 1,626 ký tự
+                → edit(1 chỗ) ⇒ 53 ký tự
+   89.7s  model chính: vào 6,146 ra 326 token, suy luận 878 ký tự
+                → bash(python; 46 ký tự) ⇒ 4,270 ký tự  [lỗi Python khác]
+  108.3s  model chính: vào 0 ra 0 token, suy luận 6,347 ký tự
+                → bash(lệnh thường; 31 ký tự) ⇒ 1,253 ký tự
+  118.8s  model chính: vào 11,182 ra 1,837 token, suy luận 4,943 ký tự
+                → edit(1 chỗ) ⇒ 54 ký tự
+  138.4s  model chính: vào 10,565 ra 1,158 token, suy luận 2,437 ký tự
+                → bash(python; 179 ký tự) ⇒ 1,190 ký tự
+  161.5s  model chính: vào 10,116 ra 3,425 token, suy luận 7,554 ký tự
+                → bash(python; 179 ký tự) ⇒ 3,647 ký tự
+  193.0s  model chính: vào 14,297 ra 3,554 token, suy luận 9,249 ký tự
+                → bash(python; 169 ký tự) ⇒ 1,013 ký tự
+  220.6s  model chính: vào 17,342 ra 3,004 token, suy luận 3,849 ký tự
+                → bash(python; 576 ký tự) ⇒ 382 ký tự
+  226.2s  model chính: vào 15,685 ra 1,028 token, suy luận 711 ký tự
+                → finish ⇒ 2,816 ký tự
+  226.7s        = báo xong lần 1; kết quả soát tới lúc này: none
+  280.9s  người soát: vào 6,845 ra 8,500 token, suy luận 15,211 ký tự | BỊ CẮT
+  281.7s  người soát: vào 8,683 ra 2 token, suy luận 0 ký tự
+  296.8s  model chính: vào 14,799 ra 1,881 token, suy luận 2,053 ký tự
+                → finish ⇒ 70 ký tự
+  297.3s        = báo xong lần 2; kết quả soát tới lúc này: failed
+  297.3s        = chấp nhận bài: unverified

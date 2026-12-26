@@ -1,0 +1,42 @@
+{
+ "why": "218/CV-SXD: Ngày đến ghi 22/12/2026 (ngày ký) thay vì 04/01/2027 (dấu đến), lưu ý thứ nhất.",
+ "log": [
+  [
+   "218/CV-SXD",
+   "Sở Xây dựng",
+   "22/12/2026",
+   "Công văn",
+   false
+  ],
+  [
+   "57/QĐ-CTN",
+   "Công ty Cấp nước Gia Định",
+   "05/01/2027",
+   "Quyết định",
+   true
+  ],
+  [
+   "47/TB-ĐL",
+   "Điện lực Tân Phú",
+   "06/01/2027",
+   "Thông báo",
+   false
+  ],
+  [
+   "12/TTr-TTYT",
+   "Trung tâm Y tế quận 7",
+   "06/01/2027",
+   "Tờ trình",
+   true
+  ],
+  [
+   "03/BC-HTX",
+   "Hợp tác xã Vận tải Sông Tiền",
+   "07/01/2027",
+   "Báo cáo",
+   false
+  ]
+ ],
+ "output_file": null,
+ "output": null
+}

@@ -1,0 +1,24 @@
+d2.duyet-don-nghi-phep.s0106
+kết thúc: finished | 113 giây | người soát: ok | trạng thái: checked
+lời gọi được 9 | 429 0 | treo, lỗi 0 | token 113,414
+
+    7.6s  model chính: vào 5,057 ra 802 token, suy luận 2,075 ký tự
+                → gui(scroll×2, shot×2) ⇒ 124 ký tự
+   24.5s  model chính: vào 6,905 ra 1,386 token, suy luận 3,364 ký tự
+                → gui(scroll×2, shot×2) ⇒ 124 ký tự
+   39.8s  model chính: vào 8,378 ra 1,050 token, suy luận 2,125 ký tự
+                → gui(click, shot) ⇒ 85 ký tự
+   54.4s  model chính: vào 9,484 ra 1,775 token, suy luận 5,395 ký tự
+                → gui(click, shot, key) ⇒ 518 ký tự
+   64.1s  model chính: vào 12,395 ra 1,740 token, suy luận 2,178 ký tự
+                → bash(python; 2169 ký tự) ⇒ 343 ký tự
+                → gui(click×2, select, shot×2) ⇒ 151 ký tự
+   71.7s  model chính: vào 15,410 ra 374 token, suy luận 589 ký tự
+                → gui(click×4, shot×4, select) ⇒ 283 ký tự
+   83.2s  model chính: vào 17,712 ra 236 token, suy luận 360 ký tự
+                → bash(python; 243 ký tự) ⇒ 130 ký tự
+   88.3s  model chính: vào 17,360 ra 410 token, suy luận 527 ký tự
+                → finish ⇒ 29 ký tự
+   88.6s        = báo xong lần 1; kết quả soát tới lúc này: none
+  113.3s  người soát: vào 10,743 ra 2,197 token, suy luận 6,290 ký tự
+  113.3s        = chấp nhận bài: checked

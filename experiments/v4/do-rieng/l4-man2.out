@@ -1,0 +1,11 @@
+rc=0
+số ảnh 12
+cũ v-flash đúng 8 sai dòng 1 không thấy tiêu đề 3 có chép phần phía sau 3 103s
+cũ v-swift đúng 11 sai dòng 1 không thấy tiêu đề 0 có chép phần phía sau 12 17s
+mới v-flash đúng 12 sai dòng 0 không thấy tiêu đề 0 có chép phần phía sau 0 4s
+mới v-swift đúng 0 sai dòng 0 không thấy tiêu đề 12 có chép phần phía sau 0 4s
+cũ v-flash đúng 12 sai dòng 0 không thấy tiêu đề 0 có chép phần phía sau 12 17s
+cũ v-swift đúng 11 sai dòng 1 không thấy tiêu đề 0 có chép phần phía sau 12 17s
+mới v-flash đúng 12 sai dòng 0 không thấy tiêu đề 0 có chép phần phía sau 0 4s
+mới v-swift đúng 12 sai dòng 0 không thấy tiêu đề 0 có chép phần phía sau 1 68s
+TỔNG {'cũ v-flash': [(8, 1, 3, 3, 103), (12, 0, 0, 12, 17)], 'cũ v-swift': [(11, 1, 0, 12, 17), (11, 1, 0, 12, 17)], 'mới v-flash': [(12, 0, 0, 0, 4), (12, 0, 0, 0, 4)], 'mới v-swift': [(0, 0, 12, 0, 4), (12, 0, 0, 1, 68)]}

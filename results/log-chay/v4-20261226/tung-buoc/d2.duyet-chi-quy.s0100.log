@@ -1,0 +1,64 @@
+d2.duyet-chi-quy.s0100
+kết thúc: out_of_time | 571 giây | người soát: chưa soát | trạng thái: chưa ghi
+lời gọi được 27 | 429 0 | treo, lỗi 2 | token 518,352
+
+    6.7s  model chính: vào 4,928 ra 739 token, suy luận 1,563 ký tự
+                → gui(click, shot) ⇒ 84 ký tự
+   13.0s  model chính: vào 6,702 ra 451 token, suy luận 1,137 ký tự
+                → gui(drag, shot) ⇒ 85 ký tự
+   18.3s  model chính: vào 7,230 ra 619 token, suy luận 1,606 ký tự
+                → gui(click, shot×2, drag) ⇒ 151 ký tự
+   47.1s  model chính: vào 8,894 ra 2,166 token, suy luận 6,760 ký tự
+                → gui(drag, shot) ⇒ 85 ký tự
+   61.6s  model chính: vào 11,116 ra 982 token, suy luận 3,107 ký tự
+                → bash(xdotool; 174 ký tự) ⇒ 83 ký tự
+   69.3s  model chính: vào 12,142 ra 367 token, suy luận 841 ký tự
+                → gui(click×3, shot) ⇒ 327 ký tự
+  111.1s  model chính: vào 11,255 ra 2,832 token, suy luận 8,786 ký tự
+                → bash(lệnh thường; 235 ký tự) ⇒ 190 ký tự
+  119.8s  model chính: vào 14,164 ra 533 token, suy luận 858 ký tự
+                → bash(lệnh thường; 178 ký tự) ⇒ 91 ký tự
+  122.5s  model chính: vào 14,674 ra 81 token, suy luận 167 ký tự
+                → view(2 mục) ⇒ 70 ký tự
+  141.0s  model chính: vào 13,163 ra 2,300 token, suy luận 6,895 ký tự
+                → bash(xdotool; 227 ký tự) ⇒ 84 ký tự
+  151.6s  model chính: vào 15,373 ra 145 token, suy luận 196 ký tự
+                → bash(xdotool; 177 ký tự) ⇒ 84 ký tự
+  157.5s  model chính: vào 15,563 ra 70 token, suy luận 173 ký tự
+                → view(1 mục) ⇒ 44 ký tự
+  172.1s  model chính: vào 14,989 ra 1,003 token, suy luận 3,241 ký tự
+                → bash(lệnh thường; 206 ký tự) ⇒ 403 ký tự
+  182.2s  model chính: vào 16,303 ra 653 token, suy luận 1,323 ký tự
+                → bash(xdotool; 389 ký tự) ⇒ 183 ký tự
+  208.5s  model chính: vào 17,566 ra 507 token, suy luận 1,258 ký tự
+                → bash(xdotool; 204 ký tự) ⇒ 44 ký tự
+  240.3s  model chính: vào 18,073 ra 3,631 token, suy luận 10,511 ký tự
+                → bash(xdotool; 242 ký tự) ⇒ 44 ký tự
+  267.2s  model chính: vào 21,470 ra 1,798 token, suy luận 4,550 ký tự
+                → gui(click) ⇒ 65 ký tự
+                → bash(xdotool; 465 ký tự) ⇒ 44 ký tự
+  281.9s  model chính: vào 23,319 ra 1,090 token, suy luận 2,204 ký tự
+                → gui(click) ⇒ 432 ký tự
+                → bash(xdotool; 412 ký tự) ⇒ 44 ký tự
+  312.8s  model chính: vào 22,690 ra 1,771 token, suy luận 4,503 ký tự
+                → gui(click) ⇒ 65 ký tự
+                → bash(xdotool; 245 ký tự) ⇒ 44 ký tự
+  330.5s  model chính: vào 24,533 ra 857 token, suy luận 2,450 ký tự
+                → bash(xdotool; 243 ký tự) ⇒ 84 ký tự
+  349.0s  model chính: vào 25,435 ra 1,821 token, suy luận 5,215 ký tự
+                → bash(xdotool; 289 ký tự) ⇒ 84 ký tự
+  352.2s        ! model chính: treo hoặc mất kết nối sau 22 giây, lần thử 1
+  396.9s  model chính: vào 27,301 ra 993 token, suy luận 3,073 ký tự
+                → bash(lệnh thường; 156 ký tự) ⇒ 376 ký tự
+  400.6s  model chính: vào 28,464 ra 72 token, suy luận 60 ký tự
+                → gui(click, shot) ⇒ 86 ký tự
+  464.7s  model chính: vào 27,096 ra 1,769 token, suy luận 5,004 ký tự
+                → gui(click, shot) ⇒ 86 ký tự
+  466.2s        ! model chính: treo hoặc mất kết nối sau 22 giây, lần thử 1
+  512.6s  model chính: vào 28,179 ra 163 token, suy luận 347 ký tự
+                → gui(click, shot) ⇒ 295 ký tự
+  528.0s  model chính: vào 28,444 ra 975 token, suy luận 2,639 ký tự
+                → gui(click×2, shot×2) ⇒ 131 ký tự
+                → bash(lệnh thường; 142 ký tự) ⇒ 70 ký tự
+  568.3s  model chính: vào 30,502 ra 396 token, suy luận 933 ký tự
+                → gui(click, select, shot) ⇒ 86 ký tự

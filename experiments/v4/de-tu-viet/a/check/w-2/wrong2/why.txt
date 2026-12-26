@@ -1,0 +1,1 @@
+TK-325: bài này ra [GIU], đúng là [KHOA KHONG_SU_DUNG]; lỗi: lấy hoạt động đồng bộ tự động làm lần đăng nhập cuối (Quy định, Điều 8)

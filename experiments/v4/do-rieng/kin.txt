@@ -1,0 +1,8 @@
+P t4-kin-A-h-1 runs/v4_blind/c/tasks h-1 mode=a
+P t4-kin-A-h-2 runs/v4_blind/c/tasks h-2 mode=a
+P t4-kin-A-h-3 runs/v4_blind/c/tasks h-3 mode=a
+P t4-kin-A-h-4 runs/v4_blind/c/tasks h-4 mode=a
+P t4-kin-A-h-5 runs/v4_blind/c/tasks h-5 mode=a
+P t4-kin-A-h-6 runs/v4_blind/c/tasks h-6 mode=a
+P t4-kin-A-h-7 runs/v4_blind/c/tasks h-7 mode=a
+P t4-kin-A-h-8 runs/v4_blind/c/tasks h-8 mode=a

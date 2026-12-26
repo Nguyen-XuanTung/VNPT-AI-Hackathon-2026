@@ -1,0 +1,63 @@
+{
+ "bang": {
+  "B-014": [
+   "BB-201",
+   12.3,
+   "DAT"
+  ],
+  "B-015": [
+   "BB-202",
+   16.3,
+   "NAP_LAI"
+  ],
+  "B-016": [
+   "BB-203",
+   11.0,
+   "DAT"
+  ],
+  "B-018": [
+   "BB-205",
+   6.7,
+   "NAP_LAI"
+  ],
+  "B-019": [
+   "BB-206",
+   12.4,
+   "BO_SUNG"
+  ],
+  "B-020": [
+   "BB-207",
+   16.1,
+   "NAP_LAI"
+  ],
+  "B-021": [
+   null,
+   null,
+   "KIEM_TRA_LAI"
+  ],
+  "B-022": [
+   null,
+   null,
+   "KIEM_TRA_LAI"
+  ],
+  "B-023": [
+   "BB-213",
+   6.8,
+   "DAT"
+  ],
+  "B-024": [
+   "BB-212",
+   12.2,
+   "DAT"
+  ],
+  "B-025": [
+   "BB-215",
+   16.4,
+   "THAY"
+  ]
+ },
+ "nguon": {
+  "bien_ban_quet_11_2026.pdf": "1158be3ccf38e6e888974a6060d168aace7106cb6e683653f18578da6056b9db",
+  "quy_dinh_kiem_tra_binh.pdf": "ed90b6c7bd13ac5a20218c5c3a6f2c63c3fe5631b843fc4760fae3d2590bf141"
+ }
+}

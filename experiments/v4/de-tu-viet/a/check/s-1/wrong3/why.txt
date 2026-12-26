@@ -1,0 +1,1 @@
+PN-2110: bài này ra [GHI_SO VP-012=20, VP-120=100], đúng là [TRA_LAI]; lỗi: miễn KCS cho phiếu văn phòng phẩm có dòng từ 100 (Thông báo 27, mục 2)

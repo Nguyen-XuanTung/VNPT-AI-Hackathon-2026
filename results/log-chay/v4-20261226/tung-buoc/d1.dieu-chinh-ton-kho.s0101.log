@@ -1,0 +1,44 @@
+d1.dieu-chinh-ton-kho.s0101
+kết thúc: finished | 298 giây | người soát: ok | trạng thái: checked
+lời gọi được 21 | 429 0 | treo, lỗi 1 | token 260,770
+
+    5.0s  chọn link: vào 1,067 ra 894 token, suy luận 3,658 ký tự
+    8.1s  chọn link: vào 1,004 ra 427 token, suy luận 1,693 ký tự
+   11.7s  đọc ảnh: vào 1,384 ra 559 token, suy luận 0 ký tự
+   13.0s  đọc ảnh: vào 1,499 ra 26 token, suy luận 0 ký tự
+   24.4s  model chính: vào 7,918 ra 876 token, suy luận 2,552 ký tự
+                → bash(web.get×1, web.crawl×1, python; 302 ký tự) ⇒ 9,097 ký tự
+   30.2s  model chính: vào 13,078 ra 511 token, suy luận 728 ký tự
+                → bash(python; 547 ký tự) ⇒ 1,416 ký tự
+   36.2s  model chính: vào 14,416 ra 654 token, suy luận 1,884 ký tự
+                → bash(web.get×2, python; 307 ký tự) ⇒ 908 ký tự
+   40.7s  model chính: vào 11,002 ra 524 token, suy luận 1,182 ký tự
+                → bash(web.crawl×1, web.details×1, python; 397 ký tự) ⇒ 855 ký tự
+   48.1s  model chính: vào 11,459 ra 981 token, suy luận 2,590 ký tự
+                → bash(python; 168 ký tự) ⇒ 440 ký tự
+   96.3s  model chính: vào 12,147 ra 2,087 token, suy luận 2,860 ký tự
+                → bash(python; 2828 ký tự) ⇒ 1,468 ký tự
+  100.6s  model chính: vào 14,850 ra 492 token, suy luận 1,122 ký tự
+                → bash(web.get×1, python; 282 ký tự) ⇒ 1,647 ký tự
+  104.7s  model chính: vào 15,528 ra 586 token, suy luận 1,368 ký tự
+                → bash(web.get×1, web.submit×1, python; 427 ký tự) ⇒ 24 ký tự
+  106.9s  model chính: vào 13,912 ra 223 token, suy luận 78 ký tự
+                → bash(web.get×1, web.submit×1, python; 418 ký tự) ⇒ 2,370 ký tự
+  137.2s  model chính: vào 14,361 ra 390 token, suy luận 222 ký tự
+                → bash(web.crawl×1, web.details×1, web.get×1, python; 677 ký tự) ⇒ 3,412 ký tự
+  143.8s  model chính: vào 16,179 ra 477 token, suy luận 1,288 ký tự
+                → view(1 mục) ⇒ 71 ký tự
+  148.7s  model chính: vào 16,841 ra 680 token, suy luận 720 ký tự
+                → bash(python; 824 ký tự) ⇒ 1,238 ký tự
+  155.6s  model chính: vào 16,807 ra 745 token, suy luận 679 ký tự
+                → finish ⇒ 1,792 ký tự
+  156.0s        = báo xong lần 1; kết quả soát tới lúc này: none
+  234.1s  người soát: vào 9,193 ra 4,718 token, suy luận 13,998 ký tự
+  237.3s  model chính: vào 17,965 ra 264 token, suy luận 543 ký tự
+                → bash(python; 285 ký tự) ⇒ 557 ký tự
+  237.6s        ! model chính: treo hoặc mất kết nối sau 22 giây, lần thử 1
+  262.1s  model chính: vào 17,974 ra 250 token, suy luận 404 ký tự
+                → finish ⇒ 29 ký tự
+  262.4s        = báo xong lần 2; kết quả soát tới lúc này: doubts
+  297.8s  người soát: vào 9,194 ra 6,628 token, suy luận 19,039 ký tự
+  297.8s        = chấp nhận bài: checked

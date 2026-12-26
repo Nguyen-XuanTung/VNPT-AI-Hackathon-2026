@@ -1,0 +1,5 @@
+THÔNG BÁO 45/TB-CNTT
+Ngày 26/10/2026, áp dụng cho các đợt rà soát từ 01/11/2026
+
+1. Tài khoản cá nhân có vai trò Quản trị: thời gian không đăng nhập tại Điều 4 của Quy định 21/QĐ-CNTT là quá 60 ngày thay cho quá 90 ngày (đúng 60 ngày thì chưa khóa). Vai trò khác giữ 90 ngày.
+2. Tài khoản vai trò Quản trị đáng lẽ bị khóa vì lâu không sử dụng nhưng được giữ theo Điều 5 thì phải đổi vai trò thành Xem, kết quả ghi HA_QUYEN.

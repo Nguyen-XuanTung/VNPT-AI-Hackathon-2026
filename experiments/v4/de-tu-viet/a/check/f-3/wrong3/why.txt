@@ -1,0 +1,1 @@
+NV-1037: bài này ra [điểm 8.26, KHONG], đúng là [điểm 8.26, LDTT]; lỗi: loại hẳn người vào làm 02/04–01/07/2026 (Quyết định sửa đổi, Điều 3)

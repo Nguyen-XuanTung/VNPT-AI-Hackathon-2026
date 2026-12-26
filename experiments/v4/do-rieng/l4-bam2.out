@@ -1,0 +1,8 @@
+rc=0
+gốc không thang 0 ĐIỂM ẢNH [('double_click', 180, 131)]  ra 377
+co không thang 0 đúng thang [('double_click', 63, 180)]  ra 768
+gốc có thang 0 đúng thang [('double_click', 65, 181)]  ra 1454
+co có thang 0 đúng thang [('double_click', 62, 181)]  ra 1330
+gốc có thang 1 ĐIỂM ẢNH [('double_click', 240, 130)]  ra 1515
+co không thang 1 đúng thang [('double_click', 63, 181)]  ra 286
+gốc không thang 1 ĐIỂM ẢNH [('double_click', 80, 130)]  ra 948

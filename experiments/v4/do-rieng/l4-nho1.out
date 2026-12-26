@@ -1,0 +1,6 @@
+rc=0
+v-pro suy luận cũ không có | token vào 511 | trả lời:  ['{"command": "echo ok"}']
+v-pro suy luận cũ có | token vào 1092 | trả lời:  ['{"command": "echo ok"}']
+v-swift suy luận cũ không có | token vào 511 | trả lời: KHONG CO []
+v-swift suy luận cũ có | token vào 1092 | trả lời: TV-108: K7-4419-QX []
+TỔNG

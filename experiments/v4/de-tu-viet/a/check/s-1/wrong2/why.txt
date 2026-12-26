@@ -1,0 +1,1 @@
+PN-2108: bài này ra [GHI_SO VT-106=42, VT-305=150], đúng là [GHI_SO VT-106=42]; lỗi: vẫn tính dấu tích đã bị gạch bỏ (Quy định, Điều 5)

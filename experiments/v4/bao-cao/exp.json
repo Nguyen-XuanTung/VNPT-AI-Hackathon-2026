@@ -1,0 +1,108 @@
+{
+ "matrix": [
+  [
+   "So với A+ trên cùng đề",
+   "Số đề",
+   "Tỷ lệ đạt: cấu hình / A+",
+   "Token có trọng số mỗi đề: cấu hình / A+",
+   "Giây mỗi đề: cấu hình / A+"
+  ],
+  [
+   "B: V Pro làm hết, không rút gọn",
+   "3",
+   "100% / 100%",
+   "836 / 942 nghìn",
+   "401 / 445"
+  ],
+  [
+   "D: V Pro mở đầu, V Swift lái tiếp",
+   "12",
+   "75% / 94%",
+   "561 / 607 nghìn",
+   "359 / 319"
+  ],
+  [
+   "E: V Pro lập danh sách, V Swift bấm màn hình",
+   "3",
+   "100% / 96%",
+   "900 / 829 nghìn",
+   "504 / 423"
+  ],
+  [
+   "V Swift lái một mình",
+   "3",
+   "0% / 100%",
+   "901 / 942 nghìn",
+   "553 / 445"
+  ],
+  [
+   "V Flash lái một mình",
+   "2",
+   "0% / 100%",
+   "341 / 767 nghìn",
+   "417 / 391"
+  ]
+ ],
+ "widths": [
+  5.4,
+  1.4,
+  3.2,
+  4.0,
+  2.8
+ ],
+ "roles": [
+  [
+   "Vai",
+   "Model",
+   "Lý do, theo thử nghiệm"
+  ],
+  [
+   "Lái vòng lặp chính, chọn link được mở",
+   "V Pro",
+   "Là model duy nhất làm trọn được đề có nhiều ngoại lệ nghiệp vụ và đề màn hình dài"
+  ],
+  [
+   "Đọc trang scan",
+   "V Flash; treo hoặc còn chỗ chưa chắc thì V Swift, sau cùng V Pro",
+   "Chép chữ, số và ô gạch bỏ đúng ngang V Pro, giá bằng một phần tư; riêng ô ký trống thì hay chép thành đã ký"
+  ],
+  [
+   "Kiểm từng ô ký trên trang scan",
+   "V Swift; treo thì V Pro",
+   "Câu hỏi hẹp thấy 57/60 ô trống, đúng 120/120 ô có ký; khi chép cả trang V Flash chỉ thấy 21/38 ô trống"
+  ],
+  [
+   "Chép chữ loạt ảnh màn hình (từ 5 ảnh trong một lời gọi)",
+   "V Flash; hỏng thì V Pro",
+   "Đúng 36/36 hồ sơ, bằng V Pro, trong khoảng 4–13 giây. V Swift trả mục trống cho lô 6 ảnh và chép sai dấu tiếng Việt"
+  ],
+  [
+   "Soát trạng thái cuối",
+   "V Pro",
+   "V Swift và V Flash nghi oan bài đúng, hoặc hết chỗ khi chưa kết luận"
+  ],
+  [
+   "Rút kết luận khi người soát bị cắt giữa chừng",
+   "V Flash",
+   "Chỉ chép lại lỗi mà bản nháp đã chứng minh"
+  ]
+ ],
+ "why": "Đội so năm cách chia việc trên cùng bộ đề tự dựng (người viết đề không biết mã harness) và sáu ví dụ của BTC, cùng máy, xen kẽ thứ tự. Các lượt trải trong hai ngày phát triển nên mã có thay đổi giữa các lượt. Cấu hình được chọn, gọi là A+, dùng V Pro để lái và soát, V Flash để đọc trang scan và loạt ảnh màn hình. Bảng dưới so từng cấu hình với A+, chỉ trên những đề mà cả hai cùng chạy.",
+ "matrix_note": "V Swift lái tiếp sau khi V Pro mở đầu (D) rẻ hơn một chút nhưng sai âm thầm: xác nhận một kết quả sai, hoặc báo đã lưu khi chưa bấm lưu. Ở E, V Pro ít khi có sẵn danh sách việc trọn vẹn để giao, nên phần lớn vẫn là V Pro làm. Theo cách tính điểm của BTC, một nhiệm vụ sai mất nhiều hơn phần token tiết kiệm được. Tám đề do người khác viết được giữ kín tới lượt thử cuối: A+ đạt 7 ngay lần đầu. Đề trượt là do một ô ký trống bị chép thành đã ký; bước kiểm ô ký được thêm sau đó, chạy lại thì đạt.",
+ "limits": [
+  "Khi gateway giữ mỗi request 10 giây trở lên, nhiệm vụ màn hình có nhiều bản ghi có thể hết giờ. Harness đã gộp nhiều bản ghi vào một lời gọi nhưng không bỏ được phần chờ này.",
+  "Lời soát không bắt được lỗi hiểu sai quy định mà chính V Pro cũng mắc; có lượt lời soát bị cắt vì hết chỗ, khi đó nhật ký ghi là chưa xác minh.",
+  "Giá trị đọc từ ảnh phụ thuộc vào model đọc: chữ rất nhỏ, dấu ký mờ vẫn có thể đọc sai; bước kiểm ô ký còn sót 3 trong 60 ô trống ở bộ đo.",
+  "Bộ đề thử do đội tự dựng, số lượt nhỏ, nên các tỷ lệ trong mục 3 dùng để so cấu hình với nhau, không dùng để đoán điểm."
+ ],
+ "reader_box": [
+  "V Flash chép scan, màn hình",
+  "ô ký, chỗ mờ: V Swift",
+  ""
+ ],
+ "driver_box": [
+  "V Pro ra lệnh từng bước",
+  "bash, edit, web, màn hình",
+  ""
+ ]
+}

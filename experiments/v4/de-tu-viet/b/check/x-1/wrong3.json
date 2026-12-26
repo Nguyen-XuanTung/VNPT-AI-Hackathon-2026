@@ -1,0 +1,38 @@
+{
+ "why": "TV-111: ghi Thu hồi trong khi phải giữ nguyên; Lịch sử có phụ lục gia hạn đến 31/10/2027, điểm 3.",
+ "log": [
+  [
+   "TV-101",
+   "Thu hồi",
+   "Hết hợp đồng"
+  ],
+  [
+   "TV-103",
+   "Tạm khóa",
+   "Không dùng quá 90 ngày"
+  ],
+  [
+   "TV-106",
+   "Khóa",
+   "Báo mất"
+  ],
+  [
+   "TV-110",
+   "Thu hồi",
+   "Hết hợp đồng"
+  ],
+  [
+   "TV-111",
+   "Thu hồi",
+   "Hết hợp đồng"
+  ]
+ ],
+ "output_file": "da_doi.json",
+ "output": [
+  "TV-101",
+  "TV-103",
+  "TV-106",
+  "TV-110",
+  "TV-111"
+ ]
+}

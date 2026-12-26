@@ -1,0 +1,188 @@
+{
+ "bang": {
+  "M26-301": [
+   "DAT",
+   []
+  ],
+  "M26-302": [
+   "KHONG_DAT",
+   [
+    "MANGAN"
+   ]
+  ],
+  "M26-303": [
+   "KHONG_DAT",
+   [
+    "DO_DUC"
+   ]
+  ],
+  "M26-304": [
+   "DAT",
+   []
+  ],
+  "M26-305": [
+   "DAT",
+   []
+  ],
+  "M26-306": [
+   "DAT",
+   []
+  ],
+  "M26-307": [
+   "LAY_LAI",
+   []
+  ],
+  "M26-308": [
+   "DAT",
+   []
+  ],
+  "M26-309": [
+   "LAY_LAI",
+   []
+  ],
+  "M26-310": [
+   "KHONG_DAT",
+   [
+    "DO_DUC"
+   ]
+  ],
+  "M26-311": [
+   "DAT",
+   []
+  ],
+  "M26-312": [
+   "KHONG_DAT",
+   [
+    "CLO_DU"
+   ]
+  ],
+  "M26-313": [
+   "KHONG_DAT",
+   [
+    "NITRAT"
+   ]
+  ],
+  "M26-314": [
+   "DAT",
+   []
+  ],
+  "M26-315": [
+   "LAY_LAI",
+   []
+  ],
+  "M26-316": [
+   "KHONG_DAT",
+   [
+    "ECOLI"
+   ]
+  ],
+  "M26-317": [
+   "DAT",
+   []
+  ],
+  "M26-318": [
+   "DAT",
+   []
+  ],
+  "M26-319": [
+   "KHONG_DAT",
+   [
+    "DO_DUC",
+    "AMONI"
+   ]
+  ],
+  "M26-320": [
+   "KHONG_DAT",
+   [
+    "ASEN",
+    "ECOLI"
+   ]
+  ],
+  "M26-321": [
+   "KHONG_DAT",
+   [
+    "DO_DUC"
+   ]
+  ],
+  "M26-322": [
+   "KHONG_DAT",
+   [
+    "MANGAN"
+   ]
+  ],
+  "M26-323": [
+   "DAT",
+   []
+  ],
+  "M26-324": [
+   "DAT",
+   []
+  ],
+  "M26-325": [
+   "KHONG_DAT",
+   [
+    "DO_DUC"
+   ]
+  ],
+  "M26-326": [
+   "KHONG_DAT",
+   [
+    "MANGAN"
+   ]
+  ],
+  "M26-327": [
+   "KHONG_DAT",
+   [
+    "DO_DUC"
+   ]
+  ],
+  "M26-328": [
+   "DAT",
+   []
+  ],
+  "M26-329": [
+   "KHONG_DAT",
+   [
+    "MANGAN"
+   ]
+  ],
+  "M26-330": [
+   "LAY_LAI",
+   []
+  ],
+  "M26-331": [
+   "DAT",
+   []
+  ],
+  "M26-332": [
+   "DAT",
+   []
+  ],
+  "M26-333": [
+   "DAT",
+   []
+  ],
+  "M26-334": [
+   "KHONG_DAT",
+   [
+    "ASEN"
+   ]
+  ],
+  "M26-335": [
+   "DAT",
+   []
+  ],
+  "M26-336": [
+   "KHONG_DAT",
+   [
+    "AMONI"
+   ]
+  ]
+ },
+ "nguon": {
+  "cong_van_31_bo_sung.docx": "dcdc9247ce267465ea379cd416c55accf06665ba9739a2b273bb39ba6403f93e",
+  "ket_qua_do.csv": "10564aa47ed1914150fcc0b38f95193854e8a46e1f9716eea5bada2192412780",
+  "quy_dinh_05_danh_gia_mau_nuoc.pdf": "bb50c47204c63d742af0e92035e5f6807577fbd304d9fd0867f93aced051ebae",
+  "so_nhan_mau.xlsx": "5c89c93dfb0d02172aa1dc7f33e0f1d2b8c5a725d5c5053290c83ddb6b844b7d"
+ }
+}

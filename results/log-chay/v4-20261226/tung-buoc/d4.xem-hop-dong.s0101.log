@@ -1,0 +1,30 @@
+d4.xem-hop-dong.s0101
+kết thúc: finished | 146 giây | người soát: ok | trạng thái: checked
+lời gọi được 11 | 429 0 | treo, lỗi 2 | token 78,491
+
+    5.8s  model chính: vào 4,512 ra 431 token, suy luận 1,135 ký tự
+                → gui(click, shot) ⇒ 84 ký tự
+   12.0s  model chính: vào 5,978 ra 637 token, suy luận 1,789 ký tự
+                → gui() ⇒ 111 ký tự
+   14.9s  model chính: vào 6,670 ra 62 token, suy luận 14 ký tự
+                → gui(click, shot) ⇒ 85 ký tự
+   19.7s  model chính: vào 6,809 ra 222 token, suy luận 521 ký tự
+                → gui(click, shot) ⇒ 271 ký tự
+   26.3s  model chính: vào 7,309 ra 812 token, suy luận 2,302 ký tự
+                → gui(click, shot) ⇒ 451 ký tự
+   59.2s  model chính: vào 8,267 ra 558 token, suy luận 1,149 ký tự
+                → bash(python; 183 ký tự) ⇒ 74 ký tự
+   62.2s  model chính: vào 8,885 ra 165 token, suy luận 149 ký tự
+                → gui(fill×2, shot) ⇒ 85 ký tự
+   66.1s        ! model chính: treo hoặc mất kết nối sau 22 giây, lần thử 1
+   96.0s  model chính: vào 0 ra 0 token, suy luận 256 ký tự
+                → gui(click, shot) ⇒ 85 ký tự
+  112.9s  model chính: vào 9,144 ra 412 token, suy luận 308 ký tự
+                → finish ⇒ 551 ký tự
+  113.1s        = báo xong lần 1; kết quả soát tới lúc này: none
+  114.8s        ! người soát: treo hoặc mất kết nối sau 22 giây, lần thử 1
+  140.0s  model chính: vào 9,712 ra 455 token, suy luận 490 ký tự
+                → finish ⇒ 29 ký tự
+  140.3s        = báo xong lần 2; kết quả soát tới lúc này: failed
+  145.5s  người soát: vào 6,835 ra 616 token, suy luận 1,454 ký tự
+  145.5s        = chấp nhận bài: checked

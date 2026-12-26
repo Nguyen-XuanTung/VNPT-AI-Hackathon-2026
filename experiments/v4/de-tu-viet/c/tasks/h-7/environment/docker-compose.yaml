@@ -1,0 +1,21 @@
+services:
+  main:
+    depends_on:
+      desktop:
+        condition: service_healthy
+  desktop:
+    image: vnptaihackathon/track2-gui-desktop@sha256:555266862c2a2291fb9d9e7d0d26290309a4fa482238f463eaa139b390af3fcc
+    pull_policy: missing
+    environment:
+      ENV_TOKEN: "gui-h7-2f80c65e"
+    shm_size: 512m
+    volumes:
+      - ./desk:/task:ro
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz', timeout=8)"]
+      interval: 2s
+      timeout: 10s
+      retries: 60
+    networks:
+      default:
+        aliases: ["desktop.local"]

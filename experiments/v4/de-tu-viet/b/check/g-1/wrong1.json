@@ -1,0 +1,37 @@
+{
+ "why": "TU-2604: ghi Từ chối (Vượt định mức) thay vì Duyệt; 15.000.000 đúng bằng mức trần, khoản 3 'không quá'.",
+ "log": [
+  [
+   "TU-2601",
+   "Duyệt",
+   ""
+  ],
+  [
+   "TU-2604",
+   "Từ chối",
+   "Vượt định mức công tác phí"
+  ],
+  [
+   "TU-2606",
+   "Từ chối",
+   "Còn tạm ứng cũ chưa hoàn"
+  ],
+  [
+   "TU-2607",
+   "Từ chối",
+   "Thiếu quyết định cử đi"
+  ],
+  [
+   "TU-2609",
+   "Duyệt",
+   ""
+  ],
+  [
+   "TU-2611",
+   "Từ chối",
+   "Nộp sau ngày khởi hành"
+  ]
+ ],
+ "output_file": null,
+ "output": null
+}

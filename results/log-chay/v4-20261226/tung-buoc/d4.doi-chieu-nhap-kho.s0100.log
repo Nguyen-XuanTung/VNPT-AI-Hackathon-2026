@@ -1,0 +1,18 @@
+d4.doi-chieu-nhap-kho.s0100
+kết thúc: finished | 83 giây | người soát: ok | trạng thái: checked
+lời gọi được 6 | 429 0 | treo, lỗi 1 | token 42,079
+
+    5.2s  model chính: vào 4,565 ra 383 token, suy luận 655 ký tự
+                → gui(click, shot) ⇒ 84 ký tự
+    6.8s        ! model chính: treo hoặc mất kết nối sau 22 giây, lần thử 1
+   53.6s  model chính: vào 5,983 ra 1,395 token, suy luận 2,280 ký tự
+                → bash(python; 539 ký tự) ⇒ 98 ký tự
+   59.5s  model chính: vào 7,460 ra 263 token, suy luận 125 ký tự
+                → gui(fill×3, shot) ⇒ 85 ký tự
+   67.3s  model chính: vào 7,800 ra 99 token, suy luận 120 ký tự
+                → gui(click, shot) ⇒ 85 ký tự
+   70.9s  model chính: vào 7,955 ra 200 token, suy luận 70 ký tự
+                → finish ⇒ 28 ký tự
+   71.2s        = báo xong lần 1; kết quả soát tới lúc này: none
+   83.3s  người soát: vào 4,897 ra 1,079 token, suy luận 3,929 ký tự
+   83.3s        = chấp nhận bài: checked

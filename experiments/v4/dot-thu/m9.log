@@ -1,0 +1,14 @@
+mã <repo>\runs\v4_dev\snap\26023032
+P t4-m9-moi-d1-1 1.0 finished ok 466.5 s, W 1193476 tok {'v-pro': 298369} 429 0 lỗi 0  cả vòng 547s, mạng xấu 0/14
+XONG
+mã <repo>\runs\v4_dev\snap\26023941
+P t4-m9-cu-d1-2 1.0 finished ok 442.9 s, W 653576 tok {'v-pro': 163394} 429 0 lỗi 0  cả vòng 503s, mạng xấu 0/14
+XONG
+mã <repo>\runs\v4_dev\snap\26024805
+P t4-m9-moi-d1-3 1.0 finished ok 287.2 s, W 426448 tok {'v-pro': 106612} 429 0 lỗi 0  cả vòng 365s, mạng xấu 0/9
+XONG
+mã <repo>\runs\v4_dev\snap\26025412
+XONG
+mã <repo>\runs\v4_dev\snap\26025416
+XONG
+HET

@@ -1,0 +1,82 @@
+[
+ {
+  "viec": "TU_CHOI",
+  "ma": "HP-2043",
+  "ly_do": "QUA_SO_BUOI"
+ },
+ {
+  "viec": "HOAN",
+  "ma": "HP-2045",
+  "so_tien": 5900000
+ },
+ {
+  "viec": "HOAN",
+  "ma": "HP-2046",
+  "so_tien": 3400000
+ },
+ {
+  "viec": "HOAN",
+  "ma": "HP-2047",
+  "so_tien": 7740000
+ },
+ {
+  "viec": "TU_CHOI",
+  "ma": "HP-2049",
+  "ly_do": "QUA_SO_BUOI"
+ },
+ {
+  "viec": "HOAN",
+  "ma": "HP-2050",
+  "so_tien": 6185000
+ },
+ {
+  "viec": "HOAN",
+  "ma": "HP-2052",
+  "so_tien": 1782000
+ },
+ {
+  "viec": "TU_CHOI",
+  "ma": "HP-2054",
+  "ly_do": "QUA_SO_BUOI"
+ },
+ {
+  "viec": "HOAN",
+  "ma": "HP-2055",
+  "so_tien": 2316000
+ },
+ {
+  "viec": "HOAN",
+  "ma": "HP-2056",
+  "so_tien": 3600000
+ },
+ {
+  "viec": "HOAN",
+  "ma": "HP-2057",
+  "so_tien": 6150000
+ },
+ {
+  "viec": "HOAN",
+  "ma": "HP-2059",
+  "so_tien": 5900000
+ },
+ {
+  "viec": "HOAN",
+  "ma": "HP-2060",
+  "so_tien": 7990000
+ },
+ {
+  "viec": "HOAN",
+  "ma": "HP-2061",
+  "so_tien": 1842000
+ },
+ {
+  "viec": "TU_CHOI",
+  "ma": "HP-2062",
+  "ly_do": "QUA_SO_BUOI"
+ },
+ {
+  "viec": "HOAN",
+  "ma": "HP-2063",
+  "so_tien": 2758000
+ }
+]

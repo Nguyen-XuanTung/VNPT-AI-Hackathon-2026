@@ -1,0 +1,5 @@
+mã <repo>\runs\v4_dev\snap\26061710
+P t4-m16-A-x-1 0.0 out_of_time  566.7 s, W 1710664 tok {'v-pro': 427666} 429 0 lỗi 1  cả vòng 605s, mạng xấu 0/17
+P t4-m16-A-g-1 1.0 finished ok 433.9 s, W 915556 tok {'v-pro': 228889} 429 0 lỗi 2  cả vòng 481s, mạng xấu 0/13
+XONG
+HET

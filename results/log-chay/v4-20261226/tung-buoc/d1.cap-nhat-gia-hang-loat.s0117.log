@@ -1,0 +1,22 @@
+d1.cap-nhat-gia-hang-loat.s0117
+kết thúc: finished | 105 giây | người soát: ok | trạng thái: checked
+lời gọi được 9 | 429 0 | treo, lỗi 0 | token 100,340
+
+    2.7s  chọn link: vào 1,001 ra 266 token, suy luận 1,020 ký tự
+    4.6s  chọn link: vào 1,005 ra 236 token, suy luận 941 ký tự
+   18.3s  model chính: vào 9,078 ra 1,988 token, suy luận 5,996 ký tự
+                → bash(lệnh thường; 255 ký tự) ⇒ 4,139 ký tự
+                → bash(web.get×1, web.crawl×1, python; 302 ký tự) ⇒ 4,258 ký tự
+   41.8s  model chính: vào 14,419 ra 3,001 token, suy luận 4,772 ký tự
+                → bash(web.get×1, python; 1776 ký tự) ⇒ 1,839 ký tự
+   50.9s  model chính: vào 18,625 ra 532 token, suy luận 1,104 ký tự
+                → bash(python; 424 ký tự) ⇒ 165 ký tự  [exit 1]
+   53.7s  model chính: vào 14,856 ra 383 token, suy luận 554 ký tự
+                → bash(python; 515 ký tự) ⇒ 1,443 ký tự
+   80.2s  model chính: vào 10,023 ra 370 token, suy luận 499 ký tự
+                → bash(python; 415 ký tự) ⇒ 502 ký tự
+   85.2s  model chính: vào 10,511 ra 481 token, suy luận 529 ký tự
+                → finish ⇒ 29 ký tự
+   85.6s        = báo xong lần 1; kết quả soát tới lúc này: none
+  104.8s  người soát: vào 10,930 ra 2,635 token, suy luận 5,178 ký tự
+  104.8s        = chấp nhận bài: checked

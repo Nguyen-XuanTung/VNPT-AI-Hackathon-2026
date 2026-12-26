@@ -1,0 +1,35 @@
+d2.duyet-chi-quy.s0101
+kết thúc: finished | 233 giây | người soát: ok | trạng thái: checked
+lời gọi được 16 | 429 0 | treo, lỗi 1 | token 197,704
+
+    5.5s  model chính: vào 4,929 ra 651 token, suy luận 1,447 ký tự
+                → gui(click, shot) ⇒ 84 ký tự
+   11.6s  model chính: vào 6,615 ra 675 token, suy luận 2,136 ký tự
+                → gui(click×2, shot) ⇒ 85 ký tự
+   25.9s  model chính: vào 7,367 ra 2,227 token, suy luận 6,968 ký tự
+                → bash(xdotool; 748 ký tự) ⇒ 962 ký tự
+   49.0s  model chính: vào 10,216 ra 576 token, suy luận 1,340 ký tự
+                → read_pages(10 mục) ⇒ 3,116 ký tự
+   49.4s        ! đọc ảnh: treo hoặc mất kết nối sau 22 giây, lần thử 1
+   73.2s  đọc ảnh: vào 2,047 ra 570 token, suy luận 0 ký tự
+   74.6s  đọc ảnh: vào 2,047 ra 673 token, suy luận 0 ký tự
+   92.6s  model chính: vào 12,124 ra 2,481 token, suy luận 5,249 ký tự
+                → bash(xdotool; 1252 ký tự) ⇒ 712 ký tự
+  109.1s  model chính: vào 14,516 ra 341 token, suy luận 654 ký tự
+                → read_pages(9 mục) ⇒ 2,604 ký tự
+  113.3s  đọc ảnh: vào 3,235 ra 1,104 token, suy luận 0 ký tự
+  126.6s  model chính: vào 15,787 ra 1,798 token, suy luận 4,473 ký tự
+                → gui(click, shot, key) ⇒ 152 ký tự
+  135.9s  model chính: vào 16,576 ra 414 token, suy luận 497 ký tự
+                → gui(click×2, select, shot×2) ⇒ 152 ký tự
+  144.1s  model chính: vào 18,036 ra 374 token, suy luận 523 ký tự
+                → gui(click×4, select×2, shot×3) ⇒ 218 ký tự
+  169.5s  model chính: vào 18,017 ra 327 token, suy luận 346 ký tự
+                → gui(click×4, shot×3, select) ⇒ 218 ký tự
+  181.6s  model chính: vào 19,420 ra 576 token, suy luận 1,039 ký tự
+                → bash(python; 190 ký tự) ⇒ 69 ký tự
+  189.2s  model chính: vào 20,055 ra 477 token, suy luận 471 ký tự
+                → finish ⇒ 29 ký tự
+  189.5s        = báo xong lần 1; kết quả soát tới lúc này: none
+  232.6s  người soát: vào 11,035 ra 2,418 token, suy luận 5,285 ký tự
+  232.6s        = chấp nhận bài: checked

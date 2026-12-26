@@ -1,0 +1,29 @@
+d2.tach-thanh-dong.s0101
+kết thúc: finished | 121 giây | người soát: failed | trạng thái: unverified
+lời gọi được 12 | 429 0 | treo, lỗi 0 | token 87,771
+
+    2.3s  model chính: vào 2,567 ra 132 token, suy luận 92 ký tự
+                → bash(python; 246 ký tự) ⇒ 886 ký tự
+   19.8s  model chính: vào 3,287 ra 2,385 token, suy luận 4,783 ký tự
+                → bash(python; 2231 ký tự) ⇒ 528 ký tự
+   24.5s  model chính: vào 6,093 ra 492 token, suy luận 1,092 ký tự
+                → bash(python; 317 ký tự) ⇒ 428 ký tự
+   32.3s  model chính: vào 6,792 ra 608 token, suy luận 1,351 ký tự
+                → bash(python; 286 ký tự) ⇒ 554 ký tự
+   39.9s  model chính: vào 5,530 ra 1,012 token, suy luận 1,994 ký tự
+                → bash(python; 769 ký tự) ⇒ 528 ký tự
+   41.9s  model chính: vào 6,744 ra 275 token, suy luận 684 ký tự
+                → bash(lệnh thường; 30 ký tự) ⇒ 1,102 ký tự
+   44.5s  model chính: vào 7,117 ra 198 token, suy luận 89 ký tự
+                → edit(1 chỗ) ⇒ 53 ký tự
+   47.6s  model chính: vào 6,725 ra 210 token, suy luận 281 ký tự
+                → bash(python; 296 ký tự) ⇒ 1,150 ký tự
+   53.6s  model chính: vào 7,417 ra 733 token, suy luận 942 ký tự
+                → finish ⇒ 1,788 ký tự
+   54.1s        = báo xong lần 1; kết quả soát tới lúc này: none
+  117.5s  người soát: vào 2,540 ra 8,500 token, suy luận 21,710 ký tự | BỊ CẮT
+  118.3s  người soát: vào 8,682 ra 2 token, suy luận 0 ký tự
+  120.8s  model chính: vào 9,141 ra 589 token, suy luận 1,098 ký tự
+                → finish ⇒ 70 ký tự
+  121.3s        = báo xong lần 2; kết quả soát tới lúc này: failed
+  121.3s        = chấp nhận bài: unverified

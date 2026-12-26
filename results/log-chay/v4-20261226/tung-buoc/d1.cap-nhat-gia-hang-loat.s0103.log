@@ -1,0 +1,26 @@
+d1.cap-nhat-gia-hang-loat.s0103
+kết thúc: finished | 87 giây | người soát: ok | trạng thái: checked
+lời gọi được 10 | 429 0 | treo, lỗi 0 | token 99,008
+
+    2.6s  chọn link: vào 1,045 ra 183 token, suy luận 734 ký tự
+    9.6s  chọn link: vào 1,281 ra 381 token, suy luận 1,464 ký tự
+   13.0s  model chính: vào 6,340 ra 441 token, suy luận 529 ký tự
+                → bash(python; 318 ký tự) ⇒ 1,028 ký tự
+                → bash(python; 355 ký tự) ⇒ 5,987 ký tự
+   22.6s  model chính: vào 9,763 ra 648 token, suy luận 1,762 ký tự
+                → bash(python; 244 ký tự) ⇒ 4,205 ký tự
+                → bash(lệnh thường; 137 ký tự) ⇒ 669 ký tự
+   33.0s  model chính: vào 12,986 ra 924 token, suy luận 2,356 ký tự
+                → bash(web.get×2, python; 548 ký tự) ⇒ 2,803 ký tự
+                → view(1 mục) ⇒ 45 ký tự
+   39.7s  model chính: vào 14,508 ra 863 token, suy luận 2,018 ký tự
+                → bash(python; 632 ký tự) ⇒ 778 ký tự
+   43.5s  model chính: vào 12,166 ra 398 token, suy luận 123 ký tự
+                → bash(web.get×1, python; 767 ký tự) ⇒ 1,046 ký tự
+   65.2s  model chính: vào 11,601 ra 553 token, suy luận 253 ký tự
+                → bash(web.get×1, python; 907 ký tự) ⇒ 853 ký tự
+   70.9s  model chính: vào 12,557 ra 335 token, suy luận 262 ký tự
+                → finish ⇒ 28 ký tự
+   71.3s        = báo xong lần 1; kết quả soát tới lúc này: none
+   87.3s  người soát: vào 11,046 ra 989 token, suy luận 2,861 ký tự
+   87.3s        = chấp nhận bài: checked

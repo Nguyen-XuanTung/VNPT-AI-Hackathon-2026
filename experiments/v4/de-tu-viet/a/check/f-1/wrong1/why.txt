@@ -1,0 +1,1 @@
+YC-624: bài này ra [HO_TRO / 1557000 đồng], đúng là [MIEN_PHI / 0 đồng]; lỗi: lấy ngày hóa đơn thay vì ngày giao (Chính sách, Điều 9)

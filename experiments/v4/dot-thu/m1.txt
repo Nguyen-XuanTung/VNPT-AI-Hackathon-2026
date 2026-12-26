@@ -1,0 +1,30 @@
+P t4-m1-P-f-1 runs/v4_blind/a/tasks f-1 mode=a
+P t4-m1-P-g-1 runs/v4_blind/b/tasks g-1 mode=a
+P t4-m1-P-w-1 runs/v4_blind/a/tasks w-1 mode=a
+P t4-m1-P-f-2 runs/v4_blind/a/tasks f-2 mode=a
+P t4-m1-P-g-2 runs/v4_blind/b/tasks g-2 mode=a
+P t4-m1-P-w-2 runs/v4_blind/a/tasks w-2 mode=a
+P t4-m1-P-s-1 runs/v4_blind/a/tasks s-1 mode=a
+P t4-m1-P-g-3 runs/v4_blind/b/tasks g-3 mode=a
+P t4-m1-P-f-3 runs/v4_blind/a/tasks f-3 mode=a
+P t4-m1-P-x-1 runs/v4_blind/b/tasks x-1 mode=a
+S t4-m1-S-f-2 runs/v4_blind/a/tasks f-2 mode=a main_model=v-swift
+S t4-m1-S-g-2 runs/v4_blind/b/tasks g-2 mode=a main_model=v-swift
+S t4-m1-S-w-2 runs/v4_blind/a/tasks w-2 mode=a main_model=v-swift
+S t4-m1-S-s-1 runs/v4_blind/a/tasks s-1 mode=a main_model=v-swift
+S t4-m1-S-g-3 runs/v4_blind/b/tasks g-3 mode=a main_model=v-swift
+S t4-m1-S-f-3 runs/v4_blind/a/tasks f-3 mode=a main_model=v-swift
+S t4-m1-S-x-1 runs/v4_blind/b/tasks x-1 mode=a main_model=v-swift
+S t4-m1-S-f-1 runs/v4_blind/a/tasks f-1 mode=a main_model=v-swift
+S t4-m1-S-g-1 runs/v4_blind/b/tasks g-1 mode=a main_model=v-swift
+S t4-m1-S-w-1 runs/v4_blind/a/tasks w-1 mode=a main_model=v-swift
+F t4-m1-F-s-1 runs/v4_blind/a/tasks s-1 mode=a main_model=v-flash
+F t4-m1-F-g-3 runs/v4_blind/b/tasks g-3 mode=a main_model=v-flash
+F t4-m1-F-f-3 runs/v4_blind/a/tasks f-3 mode=a main_model=v-flash
+F t4-m1-F-x-1 runs/v4_blind/b/tasks x-1 mode=a main_model=v-flash
+F t4-m1-F-f-1 runs/v4_blind/a/tasks f-1 mode=a main_model=v-flash
+F t4-m1-F-g-1 runs/v4_blind/b/tasks g-1 mode=a main_model=v-flash
+F t4-m1-F-w-1 runs/v4_blind/a/tasks w-1 mode=a main_model=v-flash
+F t4-m1-F-f-2 runs/v4_blind/a/tasks f-2 mode=a main_model=v-flash
+F t4-m1-F-g-2 runs/v4_blind/b/tasks g-2 mode=a main_model=v-flash
+F t4-m1-F-w-2 runs/v4_blind/a/tasks w-2 mode=a main_model=v-flash

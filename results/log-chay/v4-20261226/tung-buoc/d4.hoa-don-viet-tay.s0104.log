@@ -1,0 +1,22 @@
+d4.hoa-don-viet-tay.s0104
+kết thúc: finished | 37 giây | người soát: ok | trạng thái: checked
+lời gọi được 8 | 429 0 | treo, lỗi 0 | token 39,547
+
+    3.4s  đọc ảnh: vào 2,361 ra 639 token, suy luận 0 ký tự
+    4.3s  đọc ảnh: vào 2,476 ra 90 token, suy luận 0 ký tự
+   10.0s  model chính: vào 3,004 ra 482 token, suy luận 909 ký tự
+                → view(3 mục) ⇒ 158 ký tự
+                → bash(lệnh thường; 92 ký tự) ⇒ 2,673 ký tự
+   17.3s  model chính: vào 6,638 ra 830 token, suy luận 1,719 ký tự
+                → view(3 mục) ⇒ 158 ký tự
+                → view(3 mục) ⇒ 178 ký tự
+   19.7s  model chính: vào 6,224 ra 282 token, suy luận 415 ký tự
+                → view(3 mục) ⇒ 178 ký tự
+   27.2s  model chính: vào 5,763 ra 942 token, suy luận 1,243 ký tự
+                → view(1 mục) ⇒ 52 ký tự
+                → bash(python; 995 ký tự) ⇒ 260 ký tự
+   30.6s  model chính: vào 6,770 ra 486 token, suy luận 561 ký tự
+                → finish ⇒ 28 ký tự
+   30.9s        = báo xong lần 1; kết quả soát tới lúc này: none
+   37.0s  người soát: vào 1,784 ra 776 token, suy luận 1,946 ký tự
+   37.0s        = chấp nhận bài: checked

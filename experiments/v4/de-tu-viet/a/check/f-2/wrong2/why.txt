@@ -1,0 +1,1 @@
+VD2604139: bài này ra [KL 5.5 kg, cước 55200, bảng kê 130800, chênh 75600, THU_THUA], đúng là [KL 16.0 kg, cước 130800, bảng kê 130800, chênh 0, KHOP]; lỗi: không quy đổi thể tích cho tài liệu cân từ 5 kg (Hợp đồng, Điều 3)

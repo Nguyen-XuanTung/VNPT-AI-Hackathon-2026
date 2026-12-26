@@ -1,0 +1,13 @@
+d3.don-thu-muc-chung.s0114
+kết thúc: finished | 41 giây | người soát: ok | trạng thái: checked
+lời gọi được 4 | 429 0 | treo, lỗi 0 | token 22,255
+
+    7.2s  model chính: vào 3,435 ra 409 token, suy luận 871 ký tự
+                → bash(lệnh thường; 151 ký tự) ⇒ 1,181 ký tự
+   19.1s  model chính: vào 4,637 ra 1,327 token, suy luận 955 ký tự
+                → bash(python; 2739 ký tự) ⇒ 3,184 ký tự
+   27.3s  model chính: vào 7,286 ra 399 token, suy luận 326 ký tự
+                → finish ⇒ 28 ký tự
+   27.6s        = báo xong lần 1; kết quả soát tới lúc này: none
+   40.7s  người soát: vào 3,623 ra 1,139 token, suy luận 2,818 ký tự
+   40.7s        = chấp nhận bài: checked

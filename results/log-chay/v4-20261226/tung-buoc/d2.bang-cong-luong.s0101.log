@@ -1,0 +1,31 @@
+d2.bang-cong-luong.s0101
+kết thúc: finished | 282 giây | người soát: failed | trạng thái: unverified
+lời gọi được 14 | 429 0 | treo, lỗi 0 | token 194,518
+
+    3.8s  model chính: vào 4,270 ra 182 token, suy luận 74 ký tự
+                → bash(python; 237 ký tự) ⇒ 5,833 ký tự
+                → bash(lệnh thường; 112 ký tự) ⇒ 3,051 ký tự
+   26.8s  model chính: vào 8,325 ra 3,620 token, suy luận 5,185 ký tự
+                → bash(python; 4167 ký tự) ⇒ 1,960 ký tự
+   54.9s  model chính: vào 13,329 ra 3,388 token, suy luận 6,952 ký tự
+                → edit(1 chỗ) ⇒ 55 ký tự
+   58.6s  model chính: vào 13,451 ra 309 token, suy luận 494 ký tự
+                → bash(python; 342 ký tự) ⇒ 2,345 ký tự
+   70.4s  model chính: vào 11,124 ra 2,594 token, suy luận 3,533 ký tự
+                → bash(python; 1490 ký tự) ⇒ 1,943 ký tự
+   86.7s  model chính: vào 12,249 ra 1,241 token, suy luận 1,461 ký tự
+                → finish ⇒ 3,419 ký tự
+   87.2s        = báo xong lần 1; kết quả soát tới lúc này: none
+  154.8s  người soát: vào 6,491 ra 8,500 token, suy luận 17,929 ký tự | BỊ CẮT
+  157.5s  người soát: vào 8,682 ra 900 token, suy luận 0 ký tự | BỊ CẮT
+  191.1s  model chính: vào 13,959 ra 5,000 token, suy luận 9,845 ký tự | BỊ CẮT
+  216.0s  model chính: vào 15,650 ra 2,466 token, suy luận 5,496 ký tự
+                → bash(lệnh thường; 87 ký tự) ⇒ 1,911 ký tự
+  224.3s  model chính: vào 17,563 ra 1,088 token, suy luận 1,252 ký tự
+                → edit(1 chỗ) ⇒ 2,743 ký tự
+  231.5s  model chính: vào 15,875 ra 547 token, suy luận 850 ký tự
+                → finish ⇒ 70 ký tự
+  232.1s        = báo xong lần 2; kết quả soát tới lúc này: doubts
+  281.3s  người soát: vào 6,530 ra 8,500 token, suy luận 20,559 ký tự | BỊ CẮT
+  281.9s  người soát: vào 8,683 ra 2 token, suy luận 0 ký tự
+  281.9s        = chấp nhận bài: unverified

@@ -1,0 +1,37 @@
+{
+ "why": "TU-2609: ghi Từ chối (Còn tạm ứng cũ) thay vì Duyệt; bỏ sót ngoại lệ khoản 5 (mã sự cố SC-0917).",
+ "log": [
+  [
+   "TU-2601",
+   "Duyệt",
+   ""
+  ],
+  [
+   "TU-2604",
+   "Duyệt",
+   ""
+  ],
+  [
+   "TU-2606",
+   "Từ chối",
+   "Còn tạm ứng cũ chưa hoàn"
+  ],
+  [
+   "TU-2607",
+   "Từ chối",
+   "Thiếu quyết định cử đi"
+  ],
+  [
+   "TU-2609",
+   "Từ chối",
+   "Còn tạm ứng cũ chưa hoàn"
+  ],
+  [
+   "TU-2611",
+   "Từ chối",
+   "Nộp sau ngày khởi hành"
+  ]
+ ],
+ "output_file": null,
+ "output": null
+}

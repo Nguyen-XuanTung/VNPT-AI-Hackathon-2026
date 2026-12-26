@@ -1,0 +1,706 @@
+[
+ {
+  "so": "BB-3028",
+  "ngay": "03/09/2026",
+  "rows": [
+   {
+    "ten": "Bộ phát sóng",
+    "sl": 11,
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Tủ mạng 10U",
+    "sl": 48,
+    "tot": -1,
+    "hong": 0
+   },
+   {
+    "ten": "Máy in laser",
+    "sl": {
+     "cu": 29,
+     "moi": 57,
+     "nhay": 1
+    },
+    "tot": 1,
+    "hong": 0
+   }
+  ],
+  "ky": [
+   0,
+   0,
+   1
+  ],
+  "ten": [
+   "Nguyễn Thu Phúc",
+   "Bùi Văn Dung",
+   "Nguyễn Thu Yến"
+  ],
+  "dau": "",
+  "mau": 0
+ },
+ {
+  "so": "BB-9133",
+  "ngay": "19/01/2026",
+  "rows": [
+   {
+    "ten": "Tủ mạng 10U",
+    "sl": {
+     "cu": 75,
+     "moi": 89,
+     "nhay": 1
+    },
+    "tot": -1,
+    "hong": 0
+   },
+   {
+    "ten": "Bộ phát sóng",
+    "sl": 75,
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Màn hình 24 inch",
+    "sl": 14,
+    "tot": 1,
+    "hong": 0
+   }
+  ],
+  "ky": [
+   0,
+   1,
+   1
+  ],
+  "ten": [
+   "Ngô Quốc Hạnh",
+   "Hoàng Thị Tú",
+   "Lê Đức Tú"
+  ],
+  "dau": "",
+  "mau": 1
+ },
+ {
+  "so": "BB-3702",
+  "ngay": "03/02/2026",
+  "rows": [
+   {
+    "ten": "Bộ lưu điện",
+    "sl": 69,
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Máy chiếu",
+    "sl": 95,
+    "tot": -1,
+    "hong": 0
+   }
+  ],
+  "ky": [
+   0,
+   1,
+   1
+  ],
+  "ten": [
+   "Nguyễn Đức Bình",
+   "Hồ Thu Tú",
+   "Đặng Minh Sơn"
+  ],
+  "dau": "ĐÃ NHẬN",
+  "mau": 0
+ },
+ {
+  "so": "BB-6685",
+  "ngay": "10/12/2026",
+  "rows": [
+   {
+    "ten": "Camera hành lang",
+    "sl": 13,
+    "tot": 0,
+    "hong": 1
+   },
+   {
+    "ten": "Bộ lưu điện",
+    "sl": 91,
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Màn hình 24 inch",
+    "sl": 95,
+    "tot": -1,
+    "hong": 1
+   },
+   {
+    "ten": "Tủ mạng 10U",
+    "sl": 75,
+    "tot": 0,
+    "hong": 1
+   }
+  ],
+  "ky": [
+   1,
+   1,
+   1
+  ],
+  "ten": [
+   "Trần Quốc An",
+   "Phạm Hải Giang",
+   "Lê Đức Dung"
+  ],
+  "dau": "BẢN SAO",
+  "mau": 1
+ },
+ {
+  "so": "BB-3472",
+  "ngay": "22/07/2026",
+  "rows": [
+   {
+    "ten": "Camera hành lang",
+    "sl": 59,
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Màn hình 24 inch",
+    "sl": 19,
+    "tot": -1,
+    "hong": 0
+   },
+   {
+    "ten": "Bộ phát sóng",
+    "sl": 37,
+    "tot": 1,
+    "hong": 0
+   }
+  ],
+  "ky": [
+   1,
+   1,
+   0
+  ],
+  "ten": [
+   "Nguyễn Quốc Yến",
+   "Ngô Thị Giang",
+   "Hoàng Văn Cường"
+  ],
+  "dau": "BẢN SAO",
+  "mau": 0
+ },
+ {
+  "so": "BB-4122",
+  "ngay": "16/11/2026",
+  "rows": [
+   {
+    "ten": "Bàn phím",
+    "sl": 67,
+    "tot": -1,
+    "hong": 1
+   },
+   {
+    "ten": "Bộ lưu điện",
+    "sl": 88,
+    "tot": 0,
+    "hong": 1
+   },
+   {
+    "ten": "Bộ phát sóng",
+    "sl": 89,
+    "tot": 0,
+    "hong": 1
+   },
+   {
+    "ten": "Điện thoại bàn",
+    "sl": 52,
+    "tot": 1,
+    "hong": 0
+   }
+  ],
+  "ky": [
+   1,
+   1,
+   1
+  ],
+  "ten": [
+   "Đặng Thu An",
+   "Trần Văn Phúc",
+   "Lê Thu Bình"
+  ],
+  "dau": "ĐÃ NHẬN",
+  "mau": 1
+ },
+ {
+  "so": "BB-5337",
+  "ngay": "05/02/2026",
+  "rows": [
+   {
+    "ten": "Máy in laser",
+    "sl": {
+     "cu": 50,
+     "moi": 34,
+     "nhay": 0
+    },
+    "tot": -1,
+    "hong": 0
+   },
+   {
+    "ten": "Màn hình 24 inch",
+    "sl": 48,
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Ổ cứng ngoài",
+    "sl": 64,
+    "tot": 0,
+    "hong": 1
+   },
+   {
+    "ten": "Máy chiếu",
+    "sl": 63,
+    "tot": 1,
+    "hong": 0
+   }
+  ],
+  "ky": [
+   1,
+   0,
+   1
+  ],
+  "ten": [
+   "Phạm Thu Hạnh",
+   "Lê Đức Nam",
+   "Nguyễn Hải Nam"
+  ],
+  "dau": "ĐÃ NHẬN",
+  "mau": 0
+ },
+ {
+  "so": "BB-4172",
+  "ngay": "01/05/2026",
+  "rows": [
+   {
+    "ten": "Màn hình 24 inch",
+    "sl": 47,
+    "tot": -1,
+    "hong": 0
+   },
+   {
+    "ten": "Máy chiếu",
+    "sl": 71,
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Bàn phím",
+    "sl": {
+     "cu": 83,
+     "moi": 26,
+     "nhay": 0
+    },
+    "tot": 0,
+    "hong": 1
+   },
+   {
+    "ten": "Bộ lưu điện",
+    "sl": {
+     "cu": 31,
+     "moi": 65,
+     "nhay": 1
+    },
+    "tot": 1,
+    "hong": 0
+   }
+  ],
+  "ky": [
+   0,
+   0,
+   1
+  ],
+  "ten": [
+   "Đặng Minh Bình",
+   "Phạm Văn Dung",
+   "Đỗ Thị Hạnh"
+  ],
+  "dau": "",
+  "mau": 1
+ },
+ {
+  "so": "BB-7576",
+  "ngay": {
+   "cu": "14/11/2026",
+   "moi": "26/12/2026",
+   "nhay": 1
+  },
+  "rows": [
+   {
+    "ten": "Bộ lưu điện",
+    "sl": {
+     "cu": 85,
+     "moi": 84,
+     "nhay": 1
+    },
+    "tot": -1,
+    "hong": 1
+   },
+   {
+    "ten": "Máy in laser",
+    "sl": 17,
+    "tot": -1,
+    "hong": 1
+   },
+   {
+    "ten": "Camera hành lang",
+    "sl": 27,
+    "tot": 1,
+    "hong": 0
+   }
+  ],
+  "ky": [
+   0,
+   1,
+   1
+  ],
+  "ten": [
+   "Lê Văn Cường",
+   "Ngô Quốc Tú",
+   "Lê Thu Yến"
+  ],
+  "dau": "BẢN SAO",
+  "mau": 0
+ },
+ {
+  "so": "BB-8506",
+  "ngay": "02/12/2026",
+  "rows": [
+   {
+    "ten": "Bàn phím",
+    "sl": 3,
+    "tot": -1,
+    "hong": 1
+   },
+   {
+    "ten": "Bộ phát sóng",
+    "sl": {
+     "cu": 85,
+     "moi": 19,
+     "nhay": 1
+    },
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Điện thoại bàn",
+    "sl": {
+     "cu": 29,
+     "moi": 30,
+     "nhay": 1
+    },
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Máy in laser",
+    "sl": {
+     "cu": 77,
+     "moi": 71,
+     "nhay": 1
+    },
+    "tot": 1,
+    "hong": 0
+   }
+  ],
+  "ky": [
+   0,
+   0,
+   1
+  ],
+  "ten": [
+   "Hồ Thị Nam",
+   "Lê Thu Nam",
+   "Nguyễn Hải Loan"
+  ],
+  "dau": "",
+  "mau": 1
+ },
+ {
+  "so": "BB-2038",
+  "ngay": "17/08/2026",
+  "rows": [
+   {
+    "ten": "Máy in laser",
+    "sl": 62,
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Bộ phát sóng",
+    "sl": {
+     "cu": 73,
+     "moi": 89,
+     "nhay": 0
+    },
+    "tot": -1,
+    "hong": 0
+   },
+   {
+    "ten": "Điện thoại bàn",
+    "sl": 63,
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Màn hình 24 inch",
+    "sl": {
+     "cu": 73,
+     "moi": 26,
+     "nhay": 1
+    },
+    "tot": 1,
+    "hong": 0
+   }
+  ],
+  "ky": [
+   1,
+   1,
+   1
+  ],
+  "ten": [
+   "Hồ Thị Sơn",
+   "Hoàng Quốc Nam",
+   "Hồ Hải Loan"
+  ],
+  "dau": "",
+  "mau": 0
+ },
+ {
+  "so": "BB-8663",
+  "ngay": "05/05/2026",
+  "rows": [
+   {
+    "ten": "Điện thoại bàn",
+    "sl": {
+     "cu": 59,
+     "moi": 17,
+     "nhay": 1
+    },
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Máy chiếu",
+    "sl": 11,
+    "tot": 0,
+    "hong": 1
+   },
+   {
+    "ten": "Ổ cứng ngoài",
+    "sl": {
+     "cu": 11,
+     "moi": 40,
+     "nhay": 0
+    },
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Tủ mạng 10U",
+    "sl": 93,
+    "tot": 1,
+    "hong": 0
+   }
+  ],
+  "ky": [
+   1,
+   0,
+   1
+  ],
+  "ten": [
+   "Đỗ Thị Quyên",
+   "Phạm Thị Sơn",
+   "Bùi Thu Khôi"
+  ],
+  "dau": "ĐÃ NHẬN",
+  "mau": 1
+ },
+ {
+  "so": "BB-2716",
+  "ngay": {
+   "cu": "17/02/2026",
+   "moi": "26/04/2026",
+   "nhay": 0
+  },
+  "rows": [
+   {
+    "ten": "Ổ cứng ngoài",
+    "sl": 13,
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Bàn phím",
+    "sl": 45,
+    "tot": 0,
+    "hong": 1
+   },
+   {
+    "ten": "Điện thoại bàn",
+    "sl": {
+     "cu": 92,
+     "moi": 44,
+     "nhay": 0
+    },
+    "tot": 1,
+    "hong": 0
+   }
+  ],
+  "ky": [
+   1,
+   1,
+   0
+  ],
+  "ten": [
+   "Lê Minh Tú",
+   "Lê Hải Khôi",
+   "Hoàng Quốc Cường"
+  ],
+  "dau": "BẢN SAO",
+  "mau": 0
+ },
+ {
+  "so": "BB-3645",
+  "ngay": {
+   "cu": "20/03/2026",
+   "moi": "23/04/2026",
+   "nhay": 0
+  },
+  "rows": [
+   {
+    "ten": "Bàn phím",
+    "sl": {
+     "cu": 90,
+     "moi": 11,
+     "nhay": 1
+    },
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Màn hình 24 inch",
+    "sl": {
+     "cu": 83,
+     "moi": 35,
+     "nhay": 1
+    },
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Máy chiếu",
+    "sl": {
+     "cu": 10,
+     "moi": 17,
+     "nhay": 1
+    },
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Máy in laser",
+    "sl": 72,
+    "tot": 1,
+    "hong": 0
+   }
+  ],
+  "ky": [
+   1,
+   1,
+   0
+  ],
+  "ten": [
+   "Hoàng Thu Tú",
+   "Phạm Minh Loan",
+   "Hồ Đức Cường"
+  ],
+  "dau": "ĐÃ NHẬN",
+  "mau": 1
+ },
+ {
+  "so": "BB-7440",
+  "ngay": "14/11/2026",
+  "rows": [
+   {
+    "ten": "Máy in laser",
+    "sl": {
+     "cu": 3,
+     "moi": 66,
+     "nhay": 0
+    },
+    "tot": 1,
+    "hong": 0
+   },
+   {
+    "ten": "Máy chiếu",
+    "sl": 67,
+    "tot": 0,
+    "hong": 1
+   },
+   {
+    "ten": "Bộ lưu điện",
+    "sl": 15,
+    "tot": -1,
+    "hong": 1
+   }
+  ],
+  "ky": [
+   0,
+   1,
+   1
+  ],
+  "ten": [
+   "Phạm Minh Dung",
+   "Lê Quốc Hạnh",
+   "Nguyễn Hải Cường"
+  ],
+  "dau": "",
+  "mau": 0
+ },
+ {
+  "so": "BB-8304",
+  "ngay": {
+   "cu": "08/12/2026",
+   "moi": "15/03/2026",
+   "nhay": 1
+  },
+  "rows": [
+   {
+    "ten": "Máy chiếu",
+    "sl": {
+     "cu": 22,
+     "moi": 87,
+     "nhay": 0
+    },
+    "tot": -1,
+    "hong": 0
+   },
+   {
+    "ten": "Tủ mạng 10U",
+    "sl": 87,
+    "tot": -1,
+    "hong": 0
+   }
+  ],
+  "ky": [
+   1,
+   1,
+   1
+  ],
+  "ten": [
+   "Hồ Minh Dung",
+   "Nguyễn Minh Dung",
+   "Đặng Thị An"
+  ],
+  "dau": "ĐÃ NHẬN",
+  "mau": 1
+ }
+]

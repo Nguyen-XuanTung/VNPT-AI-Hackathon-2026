@@ -1,0 +1,29 @@
+d1.nhap-kho-theo-giao-hang.s0112
+kết thúc: finished | 142 giây | người soát: doubts | trạng thái: unverified
+lời gọi được 12 | 429 0 | treo, lỗi 1 | token 150,098
+
+    2.3s  chọn link: vào 907 ra 279 token, suy luận 1,036 ký tự
+    7.2s  chọn link: vào 1,414 ra 693 token, suy luận 2,283 ký tự
+   10.9s        ! đọc ảnh: treo hoặc mất kết nối sau 22 giây, lần thử 1
+   36.1s  đọc ảnh: vào 1,972 ra 829 token, suy luận 0 ký tự
+   41.7s  model chính: vào 10,939 ra 450 token, suy luận 927 ký tự
+                → view(3 mục) ⇒ 149 ký tự
+                → bash(python; 202 ký tự) ⇒ 112 ký tự
+   46.3s  model chính: vào 13,113 ra 242 token, suy luận 317 ký tự
+                → bash(web.get×1, python; 255 ký tự) ⇒ 5,209 ký tự
+   59.1s  model chính: vào 15,799 ra 1,817 token, suy luận 4,066 ký tự
+                → bash(python; 623 ký tự) ⇒ 1,028 ký tự
+   61.9s  model chính: vào 17,887 ra 382 token, suy luận 161 ký tự
+                → bash(python; 663 ký tự) ⇒ 1,073 ký tự
+   77.8s  model chính: vào 14,962 ra 583 token, suy luận 885 ký tự
+                → bash(python; 482 ký tự) ⇒ 407 ký tự
+   84.4s  model chính: vào 14,402 ra 545 token, suy luận 597 ký tự
+                → finish ⇒ 2,810 ký tự
+   84.8s        = báo xong lần 1; kết quả soát tới lúc này: none
+  116.2s  người soát: vào 14,736 ra 3,845 token, suy luận 9,726 ký tự
+  120.2s  model chính: vào 15,842 ra 261 token, suy luận 444 ký tự
+                → bash(web.get×1, python; 164 ký tự) ⇒ 3,471 ký tự
+  140.3s  model chính: vào 17,623 ra 576 token, suy luận 664 ký tự
+                → finish ⇒ 70 ký tự
+  142.0s        = báo xong lần 2; kết quả soát tới lúc này: doubts
+  142.0s        = chấp nhận bài: unverified

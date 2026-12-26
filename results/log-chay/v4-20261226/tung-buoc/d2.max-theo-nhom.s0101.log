@@ -1,0 +1,38 @@
+d2.max-theo-nhom.s0101
+kết thúc: finished | 180 giây | người soát: failed | trạng thái: unverified
+lời gọi được 17 | 429 0 | treo, lỗi 0 | token 196,622
+
+    1.9s  model chính: vào 3,186 ra 106 token, suy luận 46 ký tự
+                → bash(python; 209 ký tự) ⇒ 5,359 ký tự
+   28.9s  model chính: vào 6,738 ra 5,000 token, suy luận 7,816 ký tự | BỊ CẮT
+   33.6s  model chính: vào 11,767 ra 1,434 token, suy luận 134 ký tự
+                → bash(python; 4002 ký tự) ⇒ 849 ký tự  [exit 1; lỗi Python ValueError]
+   38.3s  model chính: vào 10,454 ra 378 token, suy luận 932 ký tự
+                → bash(python; 282 ký tự) ⇒ 2,231 ký tự
+   45.6s  model chính: vào 7,222 ra 560 token, suy luận 1,495 ký tự
+                → bash(python; 185 ký tự) ⇒ 6,687 ký tự
+   73.1s  model chính: vào 11,126 ra 3,699 token, suy luận 8,130 ký tự
+                → bash(lệnh thường; 71 ký tự) ⇒ 815 ký tự
+   79.9s  model chính: vào 14,207 ra 109 token, suy luận 239 ký tự
+                → bash(lệnh thường; 63 ký tự) ⇒ 330 ký tự
+   81.9s  model chính: vào 9,961 ra 383 token, suy luận 606 ký tự
+                → edit(2 chỗ) ⇒ 53 ký tự
+   84.2s  model chính: vào 7,047 ra 146 token, suy luận 288 ký tự
+                → bash(python; 59 ký tự) ⇒ 6,688 ký tự
+  104.4s  model chính: vào 11,790 ra 1,491 token, suy luận 3,002 ký tự
+                → bash(lệnh thường; 66 ký tự) ⇒ 2,054 ký tự
+  108.4s  model chính: vào 13,971 ra 331 token, suy luận 424 ký tự
+                → bash(python; 641 ký tự) ⇒ 708 ký tự
+  119.9s  model chính: vào 10,507 ra 621 token, suy luận 866 ký tự
+                → finish ⇒ 2,921 ký tự
+  120.5s        = báo xong lần 1; kết quả soát tới lúc này: none
+  155.0s  người soát: vào 6,836 ra 8,500 token, suy luận 12,883 ký tự | BỊ CẮT
+  155.7s  người soát: vào 8,683 ra 2 token, suy luận 0 ký tự
+  169.0s  model chính: vào 11,241 ra 1,708 token, suy luận 3,337 ký tự
+                → bash(python; 229 ký tự) ⇒ 1,137 ký tự
+  173.7s  model chính: vào 13,764 ra 279 token, suy luận 526 ký tự
+                → bash(lệnh thường; 60 ký tự) ⇒ 564 ký tự
+  179.9s  model chính: vào 12,818 ra 557 token, suy luận 536 ký tự
+                → finish ⇒ 70 ký tự
+  180.4s        = báo xong lần 2; kết quả soát tới lúc này: failed
+  180.4s        = chấp nhận bài: unverified

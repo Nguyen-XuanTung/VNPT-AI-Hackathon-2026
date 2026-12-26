@@ -1,0 +1,1 @@
+Đọc các biên bản trong /app/files/bien_ban.

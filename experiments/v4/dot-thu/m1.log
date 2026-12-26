@@ -1,0 +1,13 @@
+mã <repo>\runs\v4_dev\snap\25195114
+P t4-m1-P-f-1 1.0 finished failed:cut 205.8 s, W 415280 tok {'v-pro': 103820} 429 1 lỗi 0  cả vòng 279s
+F t4-m1-F-s-1 0.3844 finished failed:cut 296.6 s, W 200391 tok {'v-flash': 200391} 429 4 lỗi 1  cả vòng 366s
+S t4-m1-S-f-2 0.4138 finished  556.1 s, W 1148322 tok {'v-swift': 574161} 429 0 lỗi 0  cả vòng 627s
+P t4-m1-P-g-1 1.0 finished doubts 373.6 s, W 813544 tok {'v-pro': 203386} 429 3 lỗi 0  cả vòng 438s
+F t4-m1-F-g-3 0.1667 out_of_time  567.8 s, W 416937 tok {'v-flash': 416937} 429 4 lỗi 3  cả vòng 636s
+S t4-m1-S-g-2 0.0 out_of_time  578.8 s, W 586147 tok {'v-swift': 292044, 'v-flash': 2059} 429 4 lỗi 2  cả vòng 646s
+P t4-m1-P-w-1 1.0 finished  559.8 s, W 1955716 tok {'v-pro': 488929} 429 0 lỗi 0  cả vòng 619s
+F t4-m1-F-f-3 0.3913 running  536.7 s, W 482417 tok {'v-flash': 482417} 429 6 lỗi 0 BudgetStop cả vòng 609s
+S t4-m1-S-w-2 0.0484 running  523.1 s, W 969296 tok {'v-swift': 484648} 429 5 lỗi 0 BudgetStop cả vòng 590s
+P t4-m1-P-f-2 1.0 finished failed:cut 506.7 s, W 910480 tok {'v-pro': 227620} 429 6 lỗi 0  cả vòng 566s
+F t4-m1-F-x-1 0.0 out_of_time  568.6 s, W 251967 tok {'v-flash': 251967} 429 4 lỗi 3  cả vòng 651s
+XONG

@@ -1,0 +1,516 @@
+{
+ "pages": [
+  {
+   "so": "PN-2101",
+   "ngay": "02/10/2026",
+   "ncc": "Công ty Vật tư Phú Thịnh",
+   "dong": [
+    {
+     "ma": "VT-106",
+     "ten": "Ống nhựa PVC phi 21",
+     "dvt": "cây",
+     "ct": 120,
+     "tn": 118,
+     "dat": 1,
+     "kd": 0
+    },
+    {
+     "ma": "VT-214",
+     "ten": "Keo dán ống 500 g",
+     "dvt": "hộp",
+     "ct": 40,
+     "tn": 40,
+     "dat": 1,
+     "kd": 0
+    }
+   ],
+   "ky": {
+    "nguoi_giao": 1,
+    "thu_kho": 1,
+    "kcs": 0
+   },
+   "dau": []
+  },
+  {
+   "so": "PN-2102",
+   "ngay": "05/10/2026",
+   "ncc": "Công ty Vật tư Phú Thịnh",
+   "dong": [
+    {
+     "ma": "VT-160",
+     "ten": "Ống nhựa PVC phi 60",
+     "dvt": "cây",
+     "ct": 85,
+     "tn": {
+      "cu": 85,
+      "moi": 58,
+      "nhay": 1
+     },
+     "dat": 1,
+     "kd": 0
+    },
+    {
+     "ma": "VT-241",
+     "ten": "Keo silicon trong",
+     "dvt": "tuýp",
+     "ct": 30,
+     "tn": 30,
+     "dat": 0,
+     "kd": 1
+    }
+   ],
+   "ky": {
+    "nguoi_giao": 1,
+    "thu_kho": 1,
+    "kcs": 1
+   },
+   "dau": []
+  },
+  {
+   "so": "PN-2103",
+   "ngay": "07/10/2026",
+   "ncc": "Công ty Vật tư Phú Thịnh",
+   "dong": [
+    {
+     "ma": "VT-106",
+     "ten": "Ống nhựa PVC phi 21",
+     "dvt": "cây",
+     "ct": 64,
+     "tn": {
+      "cu": 64,
+      "moi": 46,
+      "nhay": 0
+     },
+     "dat": 1,
+     "kd": 0
+    },
+    {
+     "ma": "VT-305",
+     "ten": "Băng tan",
+     "dvt": "cuộn",
+     "ct": 200,
+     "tn": 200,
+     "dat": 1,
+     "kd": 0
+    }
+   ],
+   "ky": {
+    "nguoi_giao": 1,
+    "thu_kho": 1,
+    "kcs": 1
+   },
+   "dau": [
+    "ĐÃ ĐỐI CHIẾU"
+   ]
+  },
+  {
+   "so": "PN-2104",
+   "ngay": "08/10/2026",
+   "ncc": "Công ty Vật tư Phú Thịnh",
+   "dong": [
+    {
+     "ma": "VT-160",
+     "ten": "Ống nhựa PVC phi 60",
+     "dvt": "cây",
+     "ct": 75,
+     "tn": 75,
+     "dat": 1,
+     "kd": 0
+    },
+    {
+     "ma": "VT-214",
+     "ten": "Keo dán ống 500 g",
+     "dvt": "hộp",
+     "ct": 24,
+     "tn": 24,
+     "dat": 1,
+     "kd": 0
+    }
+   ],
+   "ky": {
+    "nguoi_giao": 1,
+    "thu_kho": 1,
+    "kcs": 1
+   },
+   "dau": [
+    "ĐÃ HỦY"
+   ]
+  },
+  {
+   "so": "PN-2105",
+   "ngay": "12/10/2026",
+   "ncc": "Công ty Vật tư Phú Thịnh",
+   "dong": [
+    {
+     "ma": "VT-241",
+     "ten": "Keo silicon trong",
+     "dvt": "tuýp",
+     "ct": 48,
+     "tn": 48,
+     "dat": 1,
+     "kd": 0
+    },
+    {
+     "ma": "VT-106",
+     "ten": "Ống nhựa PVC phi 21",
+     "dvt": "cây",
+     "ct": 35,
+     "tn": 35,
+     "dat": 1,
+     "kd": 0
+    }
+   ],
+   "ky": {
+    "nguoi_giao": 1,
+    "thu_kho": 0,
+    "kcs": 1
+   },
+   "dau": []
+  },
+  {
+   "so": "PN-2106",
+   "ngay": "14/10/2026",
+   "ncc": "Công ty Vật tư Phú Thịnh",
+   "dong": [
+    {
+     "ma": "VT-160",
+     "ten": "Ống nhựa PVC phi 60",
+     "dvt": "cây",
+     "ct": 60,
+     "tn": 57,
+     "dat": 1,
+     "kd": 0
+    },
+    {
+     "ma": "VT-305",
+     "ten": "Băng tan",
+     "dvt": "cuộn",
+     "ct": 90,
+     "tn": 90,
+     "dat": 1,
+     "kd": 0
+    }
+   ],
+   "ky": {
+    "nguoi_giao": 0,
+    "thu_kho": 1,
+    "kcs": 0
+   },
+   "dau": [
+    "ĐÃ ĐỐI CHIẾU"
+   ]
+  },
+  {
+   "so": "PN-2107",
+   "ngay": "15/10/2026",
+   "ncc": "Công ty Vật tư Phú Thịnh",
+   "dong": [
+    {
+     "ma": "VT-214",
+     "ten": "Keo dán ống 500 g",
+     "dvt": "hộp",
+     "ct": 36,
+     "tn": 36,
+     "dat": 1,
+     "kd": 0
+    },
+    {
+     "ma": "VT-241",
+     "ten": "Keo silicon trong",
+     "dvt": "tuýp",
+     "ct": 25,
+     "tn": 25,
+     "dat": 1,
+     "kd": 0
+    }
+   ],
+   "ky": {
+    "nguoi_giao": 1,
+    "thu_kho": 1,
+    "kcs": 0
+   },
+   "dau": []
+  },
+  {
+   "so": "PN-2108",
+   "ngay": "16/10/2026",
+   "ncc": "Công ty Vật tư Phú Thịnh",
+   "dong": [
+    {
+     "ma": "VT-305",
+     "ten": "Băng tan",
+     "dvt": "cuộn",
+     "ct": 150,
+     "tn": 150,
+     "dat": -1,
+     "kd": 1
+    },
+    {
+     "ma": "VT-106",
+     "ten": "Ống nhựa PVC phi 21",
+     "dvt": "cây",
+     "ct": 42,
+     "tn": 42,
+     "dat": 1,
+     "kd": 0
+    }
+   ],
+   "ky": {
+    "nguoi_giao": 1,
+    "thu_kho": 1,
+    "kcs": 1
+   },
+   "dau": []
+  },
+  {
+   "so": "PN-2109",
+   "ngay": "19/10/2026",
+   "ncc": "Công ty Văn phòng phẩm An Khang",
+   "dong": [
+    {
+     "ma": "VP-021",
+     "ten": "Giấy in A4",
+     "dvt": "thùng",
+     "ct": 6,
+     "tn": 6,
+     "dat": 1,
+     "kd": 0
+    },
+    {
+     "ma": "VP-012",
+     "ten": "Bút bi xanh",
+     "dvt": "hộp",
+     "ct": 36,
+     "tn": 36,
+     "dat": 1,
+     "kd": 0
+    }
+   ],
+   "ky": {
+    "nguoi_giao": 1,
+    "thu_kho": 1,
+    "kcs": 0
+   },
+   "dau": []
+  },
+  {
+   "so": "PN-2110",
+   "ngay": "20/10/2026",
+   "ncc": "Công ty Văn phòng phẩm An Khang",
+   "dong": [
+    {
+     "ma": "VP-120",
+     "ten": "Bìa còng 7 cm",
+     "dvt": "cái",
+     "ct": 100,
+     "tn": 100,
+     "dat": 1,
+     "kd": 0
+    },
+    {
+     "ma": "VP-012",
+     "ten": "Bút bi xanh",
+     "dvt": "hộp",
+     "ct": 20,
+     "tn": 20,
+     "dat": 1,
+     "kd": 0
+    }
+   ],
+   "ky": {
+    "nguoi_giao": 1,
+    "thu_kho": 1,
+    "kcs": 0
+   },
+   "dau": []
+  },
+  {
+   "so": "PN-2111",
+   "ngay": "22/10/2026",
+   "ncc": "Công ty Vật tư Phú Thịnh",
+   "dong": [
+    {
+     "ma": "VT-160",
+     "ten": "Ống nhựa PVC phi 60",
+     "dvt": "cây",
+     "ct": 33,
+     "tn": 33,
+     "dat": 1,
+     "kd": 0
+    },
+    {
+     "ma": "VT-214",
+     "ten": "Keo dán ống 500 g",
+     "dvt": "hộp",
+     "ct": 18,
+     "tn": 18,
+     "dat": -1,
+     "kd": 0
+    }
+   ],
+   "ky": {
+    "nguoi_giao": 1,
+    "thu_kho": 1,
+    "kcs": 1
+   },
+   "dau": []
+  },
+  {
+   "so": "PN-2112",
+   "ngay": {
+    "cu": "30/10/2026",
+    "moi": "02/11/2026",
+    "nhay": 1
+   },
+   "ncc": "Công ty Vật tư Phú Thịnh",
+   "dong": [
+    {
+     "ma": "VT-106",
+     "ten": "Ống nhựa PVC phi 21",
+     "dvt": "cây",
+     "ct": 70,
+     "tn": 70,
+     "dat": 1,
+     "kd": 0
+    },
+    {
+     "ma": "VT-241",
+     "ten": "Keo silicon trong",
+     "dvt": "tuýp",
+     "ct": 15,
+     "tn": 15,
+     "dat": 1,
+     "kd": 0
+    }
+   ],
+   "ky": {
+    "nguoi_giao": 1,
+    "thu_kho": 1,
+    "kcs": 1
+   },
+   "dau": []
+  },
+  {
+   "so": "PN-2113",
+   "ngay": {
+    "cu": "31/10/2026",
+    "moi": "01/11/2026",
+    "nhay": 0
+   },
+   "ncc": "Công ty Vật tư Phú Thịnh",
+   "dong": [
+    {
+     "ma": "VT-241",
+     "ten": "Keo silicon trong",
+     "dvt": "tuýp",
+     "ct": 65,
+     "tn": 65,
+     "dat": 1,
+     "kd": 0
+    },
+    {
+     "ma": "VT-160",
+     "ten": "Ống nhựa PVC phi 60",
+     "dvt": "cây",
+     "ct": 27,
+     "tn": 27,
+     "dat": 1,
+     "kd": 0
+    }
+   ],
+   "ky": {
+    "nguoi_giao": 1,
+    "thu_kho": 1,
+    "kcs": 1
+   },
+   "dau": []
+  },
+  {
+   "so": "PN-2114",
+   "ngay": "28/10/2026",
+   "ncc": "Công ty Vật tư Phú Thịnh",
+   "dong": [
+    {
+     "ma": "VT-305",
+     "ten": "Băng tan",
+     "dvt": "cuộn",
+     "ct": 80,
+     "tn": 80,
+     "dat": 1,
+     "kd": 0
+    },
+    {
+     "ma": "VT-214",
+     "ten": "Keo dán ống 500 g",
+     "dvt": "hộp",
+     "ct": 52,
+     "tn": {
+      "cu": 52,
+      "moi": 25,
+      "nhay": 1
+     },
+     "dat": 1,
+     "kd": 0
+    }
+   ],
+   "ky": {
+    "nguoi_giao": 1,
+    "thu_kho": 1,
+    "kcs": 0
+   },
+   "dau": []
+  },
+  {
+   "so": "PN-2114",
+   "ngay": "28/10/2026",
+   "ncc": "Công ty Vật tư Phú Thịnh",
+   "dong": [
+    {
+     "ma": "VT-305",
+     "ten": "Băng tan",
+     "dvt": "cuộn",
+     "ct": 80,
+     "tn": 80,
+     "dat": 1,
+     "kd": 0
+    },
+    {
+     "ma": "VT-214",
+     "ten": "Keo dán ống 500 g",
+     "dvt": "hộp",
+     "ct": 52,
+     "tn": {
+      "cu": 52,
+      "moi": 25,
+      "nhay": 1
+     },
+     "dat": 1,
+     "kd": 0
+    }
+   ],
+   "ky": {
+    "nguoi_giao": 1,
+    "thu_kho": 1,
+    "kcs": 1
+   },
+   "dau": []
+  }
+ ],
+ "file": {
+  "quet_01.pdf": "PN-2113",
+  "quet_02.pdf": "PN-2101",
+  "quet_03.pdf": "PN-2103",
+  "quet_04.pdf": "PN-2106",
+  "quet_05.pdf": "PN-2102",
+  "quet_06.pdf": "PN-2107",
+  "quet_07.pdf": "PN-2104",
+  "quet_08.pdf": "PN-2112",
+  "quet_09.pdf": "PN-2108",
+  "quet_10.pdf": "PN-2110",
+  "quet_11.pdf": "PN-2111",
+  "quet_12.pdf": "PN-2105",
+  "quet_13.pdf": "PN-2114",
+  "quet_14.pdf": "PN-2109",
+  "quet_15.pdf": "PN-2114"
+ }
+}

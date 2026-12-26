@@ -1,0 +1,17 @@
+d4.tra-danh-sach.s0102
+kết thúc: finished | 37 giây | người soát: ok | trạng thái: checked
+lời gọi được 6 | 429 0 | treo, lỗi 0 | token 36,068
+
+    4.2s  model chính: vào 3,173 ra 439 token, suy luận 1,039 ký tự
+                → bash(lệnh thường; 155 ký tự) ⇒ 2,243 ký tự
+   11.5s  model chính: vào 4,771 ra 539 token, suy luận 1,017 ký tự
+                → bash(python; 302 ký tự) ⇒ 528 ký tự
+   13.7s  model chính: vào 5,547 ra 141 token, suy luận 392 ký tự
+                → view(3 mục) ⇒ 94 ký tự
+   19.2s  model chính: vào 6,498 ra 829 token, suy luận 625 ký tự
+                → bash(python; 1327 ký tự) ⇒ 2,926 ký tự
+   22.0s  model chính: vào 8,538 ra 416 token, suy luận 699 ký tự
+                → finish ⇒ 28 ký tự
+   22.4s        = báo xong lần 1; kết quả soát tới lúc này: none
+   37.2s  người soát: vào 3,120 ra 2,057 token, suy luận 3,749 ký tự
+   37.2s        = chấp nhận bài: checked

@@ -1,0 +1,52 @@
+[
+ {
+  "viec": "KHOA",
+  "ma": "TK-303",
+  "gia_tri": "KHONG_SU_DUNG"
+ },
+ {
+  "viec": "KHOA",
+  "ma": "TK-304",
+  "gia_tri": "KHONG_SU_DUNG"
+ },
+ {
+  "viec": "KHOA",
+  "ma": "TK-305",
+  "gia_tri": "KHONG_SU_DUNG"
+ },
+ {
+  "viec": "DOI_VAI_TRO",
+  "ma": "TK-319",
+  "gia_tri": "Xem"
+ },
+ {
+  "viec": "KHOA",
+  "ma": "TK-321",
+  "gia_tri": "HET_HAN"
+ },
+ {
+  "viec": "KHOA",
+  "ma": "TK-325",
+  "gia_tri": "KHONG_SU_DUNG"
+ },
+ {
+  "viec": "KHOA",
+  "ma": "TK-332",
+  "gia_tri": "NGHI_VIEC"
+ },
+ {
+  "viec": "KHOA",
+  "ma": "TK-334",
+  "gia_tri": "NGHI_VIEC"
+ },
+ {
+  "viec": "KHOA",
+  "ma": "TK-335",
+  "gia_tri": "KHONG_SU_DUNG"
+ },
+ {
+  "viec": "KHOA",
+  "ma": "TK-336",
+  "gia_tri": "HET_HAN"
+ }
+]

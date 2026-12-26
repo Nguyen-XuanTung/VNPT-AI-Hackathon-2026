@@ -1,0 +1,1 @@
+B-021: chỗ sửa tháng nạp ở BB-208 không có ký nháy nên biên bản không hợp lệ, phải KIEM_TRA_LAI.

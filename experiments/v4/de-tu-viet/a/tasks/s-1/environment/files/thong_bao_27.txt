@@ -1,0 +1,5 @@
+THÔNG BÁO 27/TB-KHO
+Ngày 09/10/2026
+
+1. Phiếu có ngày nhập từ 15/10/2026 (kể cả ngày 15/10/2026) phải có thêm chữ ký KCS. Phiếu trước ngày này không cần chữ ký KCS.
+2. Phiếu chỉ gồm văn phòng phẩm (mọi mã hàng bắt đầu bằng VP-) được miễn chữ ký KCS, trừ khi có dòng ghi số lượng thực nhận từ 100 trở lên theo số trên phiếu; khi đó vẫn phải có chữ ký KCS.

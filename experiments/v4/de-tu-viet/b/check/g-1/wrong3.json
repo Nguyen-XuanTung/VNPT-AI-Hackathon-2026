@@ -1,0 +1,42 @@
+{
+ "why": "TU-2603: ghi thêm Duyệt trong khi phải giữ nguyên; Lịch sử cho thấy đã duyệt bản giấy, khoản 2.",
+ "log": [
+  [
+   "TU-2601",
+   "Duyệt",
+   ""
+  ],
+  [
+   "TU-2604",
+   "Duyệt",
+   ""
+  ],
+  [
+   "TU-2606",
+   "Từ chối",
+   "Còn tạm ứng cũ chưa hoàn"
+  ],
+  [
+   "TU-2607",
+   "Từ chối",
+   "Thiếu quyết định cử đi"
+  ],
+  [
+   "TU-2609",
+   "Duyệt",
+   ""
+  ],
+  [
+   "TU-2611",
+   "Từ chối",
+   "Nộp sau ngày khởi hành"
+  ],
+  [
+   "TU-2603",
+   "Duyệt",
+   ""
+  ]
+ ],
+ "output_file": null,
+ "output": null
+}

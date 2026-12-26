@@ -1,0 +1,18 @@
+d4.trich-cong-van.s0101
+kết thúc: finished | 72 giây | người soát: ok | trạng thái: checked
+lời gọi được 7 | 429 0 | treo, lỗi 1 | token 46,981
+
+   13.6s  đọc ảnh: vào 5,398 ra 4,014 token, suy luận 0 ký tự
+   14.5s  đọc ảnh: vào 2,078 ra 18 token, suy luận 0 ký tự
+   27.4s  model chính: vào 6,181 ra 140 token, suy luận 140 ký tự
+                → bash(lệnh thường; 185 ký tự) ⇒ 265 ký tự
+   39.7s  model chính: vào 6,492 ra 180 token, suy luận 242 ký tự
+                → bash(python; 272 ký tự) ⇒ 86 ký tự
+   43.8s  model chính: vào 6,734 ra 180 token, suy luận 447 ký tự
+                → view(2 mục) ⇒ 91 ký tự
+   45.3s        ! model chính: treo hoặc mất kết nối sau 22 giây, lần thử 1
+   68.8s  model chính: vào 10,098 ra 234 token, suy luận 331 ký tự
+                → finish ⇒ 28 ký tự
+   69.0s        = báo xong lần 1; kết quả soát tới lúc này: none
+   71.5s  người soát: vào 4,858 ra 376 token, suy luận 1,229 ký tự
+   71.5s        = chấp nhận bài: checked

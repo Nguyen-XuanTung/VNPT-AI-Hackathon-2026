@@ -1,0 +1,1 @@
+VD2604184: bài này ra [KL 24.5 kg, cước 312800, bảng kê 337824, chênh 25024, THU_THUA], đúng là [KL 24.5 kg, cước 312800, bảng kê 312800, chênh 0, KHOP]; lỗi: không tách VAT khỏi số tiền kỳ 2 (Ghi chú bảng kê, mục 2)

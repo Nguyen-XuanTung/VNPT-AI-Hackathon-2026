@@ -1,0 +1,12 @@
+CÔNG VĂN 143/CV-HS
+Ngày 25/06/2026
+
+V/v thu hồi pin phồng dòng K7
+
+1. Thiết bị có serial từ K7-24-0300 đến K7-24-0349 (kể cả hai đầu) gặp lỗi E07 được sửa miễn phí, không xét thời hạn bảo hành.
+2. Áp dụng cho yêu cầu tiếp nhận đến hết ngày 30/09/2026. Dải serial tính theo serial ghi trên yêu cầu.
+
+----
+ĐÍNH CHÍNH ngày 28/06/2026
+
+Mục 1 của Công văn 143 ghi nhầm dải serial. Dải đúng là từ K7-24-0300 đến K7-24-0339 (kể cả hai đầu). Dải đính chính thay cho dải cũ kể từ ngày ban hành công văn.

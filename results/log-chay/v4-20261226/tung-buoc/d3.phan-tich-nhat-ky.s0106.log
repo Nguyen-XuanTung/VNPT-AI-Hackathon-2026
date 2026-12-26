@@ -1,0 +1,23 @@
+d3.phan-tich-nhat-ky.s0106
+kết thúc: finished | 51 giây | người soát: ok | trạng thái: checked
+lời gọi được 9 | 429 0 | treo, lỗi 0 | token 59,862
+
+    1.6s  đọc ảnh: vào 776 ra 117 token, suy luận 0 ký tự
+    3.2s  model chính: vào 4,164 ra 187 token, suy luận 254 ký tự
+                → bash(lệnh thường; 111 ký tự) ⇒ 1,333 ký tự
+                → bash(lệnh thường; 99 ký tự) ⇒ 125 ký tự
+   11.4s  model chính: vào 5,100 ra 620 token, suy luận 1,810 ký tự
+                → view(1 mục) ⇒ 68 ký tự
+   19.9s  model chính: vào 6,164 ra 2,504 token, suy luận 1,009 ký tự
+                → bash(python; 6266 ký tự) ⇒ 1,203 ký tự  [exit 1; lỗi Python ValueError]
+   33.2s  model chính: vào 8,791 ra 334 token, suy luận 63 ký tự
+                → edit(2 chỗ) ⇒ 55 ký tự
+   38.2s  model chính: vào 8,759 ra 417 token, suy luận 771 ký tự
+                → bash(python; 591 ký tự) ⇒ 1,183 ký tự  [exit 1; lỗi Python TypeError]
+   40.3s  model chính: vào 7,355 ra 158 token, suy luận 197 ký tự
+                → bash(python; 268 ký tự) ⇒ 1,680 ký tự
+   44.7s  model chính: vào 8,511 ra 396 token, suy luận 377 ký tự
+                → finish ⇒ 28 ký tự
+   45.0s        = báo xong lần 1; kết quả soát tới lúc này: none
+   50.9s  người soát: vào 4,705 ra 804 token, suy luận 2,076 ký tự
+   50.9s        = chấp nhận bài: checked

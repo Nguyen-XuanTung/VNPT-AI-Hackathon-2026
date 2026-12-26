@@ -1,0 +1,12 @@
+P t4-m20-A-x-1 runs/v4_blind/b/tasks x-1 mode=a
+P t4-m20-A-g-1 runs/v4_blind/b/tasks g-1 mode=a
+P t4-m20-A-x-1b runs/v4_blind/b/tasks x-1 mode=a
+P t4-m20-A-g-3 runs/v4_blind/b/tasks g-3 mode=a
+P t4-m20-A-x-1c runs/v4_blind/b/tasks x-1 mode=a
+P t4-m20-A-g-2 runs/v4_blind/b/tasks g-2 mode=a
+P t4-m20-A-s-1 runs/v4_blind/a/tasks s-1 mode=a
+P t4-m20-A-f-3 runs/v4_blind/a/tasks f-3 mode=a
+P t4-m20-A-w-1 runs/v4_blind/a/tasks w-1 mode=a
+P t4-m20-A-f-2 runs/v4_blind/a/tasks f-2 mode=a
+P t4-m20-A-g-1b runs/v4_blind/b/tasks g-1 mode=a
+P t4-m20-A-g-3b runs/v4_blind/b/tasks g-3 mode=a

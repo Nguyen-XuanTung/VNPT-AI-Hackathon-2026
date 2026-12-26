@@ -1,0 +1,31 @@
+d1.nhap-kho-theo-giao-hang.s0105
+kết thúc: finished | 214 giây | người soát: ok | trạng thái: checked
+lời gọi được 13 | 429 1 | treo, lỗi 0 | token 155,059
+
+   27.6s  chọn link: vào 2,055 ra 4,000 token, suy luận 15,216 ký tự | BỊ CẮT
+   27.6s        = khảo sát web: câu trả lời chọn link bị cắt hoặc sai dạng, không dùng
+   60.3s  chọn link: vào 0 ra 0 token, suy luận 11,217 ký tự
+   63.6s  chọn link: vào 1,111 ra 300 token, suy luận 1,212 ký tự
+   70.9s  đọc ảnh: vào 2,108 ra 1,035 token, suy luận 0 ký tự
+   71.7s  đọc ảnh: vào 2,223 ra 57 token, suy luận 0 ký tự
+   76.3s  model chính: vào 10,675 ra 296 token, suy luận 658 ký tự
+                → bash(lệnh thường; 88 ký tự) ⇒ 403 ký tự
+                → view(3 mục) ⇒ 169 ký tự
+   86.9s  model chính: vào 13,006 ra 705 token, suy luận 1,282 ký tự
+                → bash(web.get×1, python; 237 ký tự) ⇒ 3,771 ký tự
+                → bash(lệnh thường; 73 ký tự) ⇒ 1,879 ký tự
+   98.6s  model chính: vào 16,221 ra 1,758 token, suy luận 3,609 ký tự
+                → bash(lệnh thường; 37 ký tự) ⇒ 7,127 ký tự
+                → bash(web.get×1, web.crawl×1, python; 435 ký tự) ⇒ 807 ký tự
+  141.9s  model chính: vào 20,530 ra 4,160 token, suy luận 6,989 ký tự
+                → bash(web.get×1, web.crawl×1, python; 3500 ký tự) ⇒ 2,853 ký tự
+  146.1s  model chính: vào 20,903 ra 350 token, suy luận 690 ký tự
+                → bash(web.post_json×1, python; 359 ký tự) ⇒ 162 ký tự
+  148.8s  model chính: vào 17,908 ra 341 token, suy luận 239 ký tự
+                → bash(web.get×2, python; 726 ký tự) ⇒ 2,511 ký tự
+  149.1s        ! model chính: bị 429 sau 0 giây, lần thử 1
+  169.3s  model chính: vào 14,649 ra 692 token, suy luận 788 ký tự
+                → finish ⇒ 29 ký tự
+  169.8s        = báo xong lần 1; kết quả soát tới lúc này: none
+  213.9s  người soát: vào 14,045 ra 5,931 token, suy luận 14,466 ký tự
+  214.0s        = chấp nhận bài: checked

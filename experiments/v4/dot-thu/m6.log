@@ -1,0 +1,9 @@
+mã <repo>\runs\v4_dev\snap\25221011
+P t4-m6-A-s-1 1.0 finished doubts 413.2 s, W 1147404 tok {'v-flash': 32284, 'v-pro': 278780} 429 1 lỗi 2  cả vòng 521s, mạng xấu 0/13
+P t4-m6-D-w-2 1.0 finished  553.4 s, W 1218142 tok {'v-pro': 288334, 'v-swift': 32403} 429 1 lỗi 1  cả vòng 664s, mạng xấu 2/16
+P t4-m6-A-w-2 chưa chạy được, thử lại sau 30 giây
+P t4-m6-A-w-2 chưa chạy được, thử lại sau 30 giây
+P t4-m6-A-w-2 1.0 finished failed:cut 513.6 s, W 782057 tok {'v-pro': 193343, 'v-flash': 8685} 429 8 lỗi 0  cả vòng 625s, mạng xấu 0/15
+P t4-m6-B-f-2 1.0 finished failed:cut 391.1 s, W 798616 tok {'v-pro': 199654} 429 0 lỗi 0  cả vòng 510s, mạng xấu 1/13
+P t4-m6-A-g-3 1.0 finished  518.0 s, W 1175708 tok {'v-pro': 293927} 429 2 lỗi 1  cả vòng 635s, mạng xấu 1/16
+XONG

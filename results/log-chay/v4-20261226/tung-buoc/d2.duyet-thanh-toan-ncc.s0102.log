@@ -1,0 +1,14 @@
+d2.duyet-thanh-toan-ncc.s0102
+kết thúc: finished | 66 giây | người soát: ok | trạng thái: checked
+lời gọi được 4 | 429 0 | treo, lỗi 0 | token 43,336
+
+    2.1s  model chính: vào 5,397 ra 165 token, suy luận 100 ký tự
+                → bash(python; 194 ký tự) ⇒ 2,713 ký tự
+                → bash(lệnh thường; 77 ký tự) ⇒ 3,496 ký tự
+   37.7s  model chính: vào 8,684 ra 3,462 token, suy luận 5,015 ký tự
+                → bash(python; 3585 ký tự) ⇒ 1,592 ký tự
+   42.0s  model chính: vào 13,089 ra 621 token, suy luận 682 ký tự
+                → finish ⇒ 28 ký tự
+   42.5s        = báo xong lần 1; kết quả soát tới lúc này: none
+   66.4s  người soát: vào 8,199 ra 3,719 token, suy luận 8,390 ký tự
+   66.4s        = chấp nhận bài: checked

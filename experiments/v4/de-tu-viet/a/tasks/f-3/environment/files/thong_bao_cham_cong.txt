@@ -1,0 +1,7 @@
+THÔNG BÁO 17/TB-HC
+Ngày 25/06/2026
+
+V/v ghi nhận nghỉ không phép
+
+Từ tháng 7/2026, phần mềm chấm công ghi số lượng nghỉ không phép theo buổi (2 buổi bằng 1 ngày). Dữ liệu từ tháng 1 đến tháng 6/2026 vẫn theo ngày và không chuyển đổi lại.
+Cột so_luong trong file xuất ra giữ nguyên số phần mềm đã ghi.

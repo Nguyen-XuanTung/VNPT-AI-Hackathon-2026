@@ -1,0 +1,36 @@
+{
+ "why": "HD-02: người phụ trách ghi Cao Thị Bích giữ nguyên (không lưu) thay vì Cao Thị Bình theo PL-02/1; tệp tổng hợp khớp với lỗi đó.",
+ "log": [
+  [
+   "HD-01",
+   4900000,
+   "Lâm Quang Vinh"
+  ],
+  [
+   "HD-04",
+   9100000,
+   "Quách Thu Hiền"
+  ],
+  [
+   "HD-06",
+   6300000,
+   "Trịnh Đức Anh"
+  ],
+  [
+   "HD-08",
+   2150000,
+   "Mạc Văn Toàn"
+  ]
+ ],
+ "output_file": "tong_hop.json",
+ "output": {
+  "da_sua": [
+   "HD-01",
+   "HD-04",
+   "HD-06",
+   "HD-08"
+  ],
+  "so_hop_dong_khong_doi": 4,
+  "tong_phi_hang_thang": 51650000
+ }
+}

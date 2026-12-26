@@ -1,0 +1,22 @@
+d1.nhap-kho-theo-giao-hang.s0125
+kết thúc: finished | 113 giây | người soát: ok | trạng thái: checked
+lời gọi được 9 | 429 0 | treo, lỗi 2 | token 75,854
+
+    2.8s  chọn link: vào 1,019 ra 331 token, suy luận 1,134 ký tự
+    4.7s  chọn link: vào 1,092 ra 211 token, suy luận 900 ký tự
+    7.5s        ! đọc ảnh: treo hoặc mất kết nối sau 22 giây, lần thử 1
+   29.7s        ! đọc ảnh: treo hoặc mất kết nối sau 22 giây, lần thử 1
+   54.0s  đọc ảnh: vào 942 ra 351 token, suy luận 0 ký tự
+   58.2s  đọc ảnh: vào 1,423 ra 594 token, suy luận 0 ký tự
+   67.7s  model chính: vào 8,827 ra 721 token, suy luận 1,921 ký tự
+                → view(3 mục) ⇒ 149 ký tự
+                → bash(web.get×1, python; 187 ký tự) ⇒ 4,678 ký tự
+   79.8s  model chính: vào 13,405 ra 2,266 token, suy luận 4,306 ký tự
+                → bash(python; 550 ký tự) ⇒ 966 ký tự
+   85.1s  model chính: vào 16,264 ra 577 token, suy luận 402 ký tự
+                → bash(web.get×1, python; 889 ký tự) ⇒ 929 ký tự
+   91.1s  model chính: vào 14,996 ra 618 token, suy luận 476 ký tự
+                → finish ⇒ 29 ký tự
+   91.5s        = báo xong lần 1; kết quả soát tới lúc này: none
+  113.0s  người soát: vào 10,335 ra 1,882 token, suy luận 4,072 ký tự
+  113.0s        = chấp nhận bài: checked

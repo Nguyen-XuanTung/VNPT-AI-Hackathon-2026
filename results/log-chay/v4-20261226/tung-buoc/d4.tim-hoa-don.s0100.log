@@ -1,0 +1,28 @@
+d4.tim-hoa-don.s0100
+kết thúc: finished | 89 giây | người soát: ok | trạng thái: checked
+lời gọi được 11 | 429 0 | treo, lỗi 1 | token 79,145
+
+    5.8s  đọc ảnh: vào 3,139 ra 1,563 token, suy luận 0 ký tự
+    7.6s  model chính: vào 4,087 ra 216 token, suy luận 349 ký tự
+                → view(3 mục) ⇒ 125 ký tự
+                → bash(lệnh thường; 43 ký tự) ⇒ 29 ký tự
+   10.4s  model chính: vào 5,273 ra 156 token, suy luận 186 ký tự
+                → bash(python; 205 ký tự) ⇒ 179 ký tự
+   15.2s  model chính: vào 5,539 ra 245 token, suy luận 563 ký tự
+                → bash(lệnh thường; 220 ký tự) ⇒ 94 ký tự
+   19.2s  model chính: vào 5,867 ra 117 token, suy luận 413 ký tự
+                → view(2 mục) ⇒ 82 ký tự
+   24.1s  model chính: vào 9,078 ra 668 token, suy luận 1,192 ký tự
+                → bash(python; 538 ký tự) ⇒ 337 ký tự
+   31.0s  model chính: vào 9,927 ra 438 token, suy luận 478 ký tự
+                → finish ⇒ 1,461 ký tự
+   31.3s        = báo xong lần 1; kết quả soát tới lúc này: none
+   40.9s  người soát: vào 2,812 ra 1,707 token, suy luận 3,734 ký tự
+   49.9s  model chính: vào 10,877 ra 716 token, suy luận 986 ký tự
+                → bash(python; 558 ký tự) ⇒ 172 ký tự
+   50.1s        ! model chính: treo hoặc mất kết nối sau 22 giây, lần thử 1
+   78.0s  model chính: vào 11,702 ra 221 token, suy luận 116 ký tự
+                → finish ⇒ 28 ký tự
+   78.3s        = báo xong lần 2; kết quả soát tới lúc này: doubts
+   89.1s  người soát: vào 2,817 ra 1,980 token, suy luận 4,825 ký tự
+   89.1s        = chấp nhận bài: checked

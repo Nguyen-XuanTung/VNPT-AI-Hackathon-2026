@@ -1,0 +1,14 @@
+mã <repo>\runs\v4_dev\snap\26012912
+P t4-m8-D-d1 0.375 finished ok 225.6 s, W 277836 tok {'v-pro': 34188, 'v-swift': 70542} 429 0 lỗi 0  cả vòng 324s, mạng xấu 0/8
+P t4-m8-A-d1 0.375 finished ok 319.1 s, W 473800 tok {'v-pro': 118450} 429 0 lỗi 0  cả vòng 401s, mạng xấu 0/10
+P t4-m8-A-d2 1.0 finished ok 64.9 s, W 65016 tok {'v-pro': 16254} 429 0 lỗi 0  cả vòng 151s, mạng xấu 0/4
+P t4-m8-D-d2 1.0 finished ok 53.9 s, W 42936 tok {'v-pro': 8733, 'v-swift': 4002} 429 0 lỗi 0  cả vòng 131s, mạng xấu 0/3
+P t4-m8-D-d3 1.0 finished ok 386.2 s, W 604554 tok {'v-pro': 78274, 'v-swift': 145729} 429 0 lỗi 0  cả vòng 471s, mạng xấu 0/12
+P t4-m8-A-d3 1.0 finished ok 296.6 s, W 549088 tok {'v-pro': 137272} 429 0 lỗi 0  cả vòng 379s, mạng xấu 0/10
+P t4-m8-A-d4 1.0 finished ok 58.3 s, W 38236 tok {'v-flash': 1624, 'v-pro': 9153} 429 0 lỗi 0  cả vòng 124s, mạng xấu 0/3
+P t4-m8-D-d4 1.0 finished ok 69.4 s, W 46486 tok {'v-flash': 1624, 'v-pro': 9079, 'v-swift': 4273} 429 0 lỗi 0  cả vòng 154s, mạng xấu 0/4
+P t4-m8-D-d5 1.0 finished ok 317.6 s, W 466967 tok {'v-pro': 90811, 'v-flash': 979, 'v-swift': 51372} 429 0 lỗi 0  cả vòng 386s, mạng xấu 0/10
+P t4-m8-A-d5 1.0 finished ok 278.8 s, W 379035 tok {'v-pro': 94514, 'v-flash': 979} 429 0 lỗi 0  cả vòng 369s, mạng xấu 0/9
+P t4-m8-A-d6 1.0 finished ok 210.5 s, W 234832 tok {'v-pro': 58708} 429 0 lỗi 0  cả vòng 308s, mạng xấu 0/8
+P t4-m8-D-d6 1.0 finished ok 324.4 s, W 452862 tok {'v-pro': 19850, 'v-swift': 185980, 'v-flash': 1502} 429 0 lỗi 0  cả vòng 400s, mạng xấu 0/10
+XONG

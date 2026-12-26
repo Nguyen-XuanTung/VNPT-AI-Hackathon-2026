@@ -1,0 +1,38 @@
+rc=0
+trang 36 cỡ 1158 1639 token/trang 1853
+chep v-flash lô 9 lần 0 lô bắt đầu 9 sai: []
+chep v-flash lô 9 lần 0 lô bắt đầu 27 sai: [('m3_0.jpg', '?', 1), ('m3_1.jpg', '?', 1), ('m3_2.jpg', '?', 1), ('m3_3.jpg', 'thật trống'), ('m3_4.jpg', 'thật trống'), ('m3_7.jpg', '?', 1), ('m3_8.jpg', 'thật trống')]
+chep v-flash lô 9 lần 0 lô bắt đầu 0 sai: [('m0_1.jpg', 'thật trống'), ('m0_2.jpg', 'thật trống'), ('m0_3.jpg', 'thật trống'), ('m0_7.jpg', 'thật trống')]
+chep v-swift lô 9 lần 0 lô bắt đầu 9 sai: [('m1_2.jpg', '?', 1), ('m1_3.jpg', '?', 1), ('m1_4.jpg', '?', 0), ('m1_7.jpg', '?', 1)]
+hep v-flash lô 9 lần 0 lô bắt đầu 0 sai: [('m0_3.jpg', 'thật có'), ('m0_5.jpg', 'thật có'), ('m0_6.jpg', 'thật có'), ('m0_8.jpg', 'thật có')]
+hep v-flash lô 9 lần 0 lô bắt đầu 9 sai: []
+hep v-flash lô 9 lần 0 lô bắt đầu 18 sai: [('m2_1.jpg', 'thật có'), ('m2_4.jpg', 'thật có'), ('m2_7.jpg', 'thật có')]
+hep v-swift lô 9 lần 0 lô bắt đầu 9 sai: []
+hep v-swift lô 9 lần 0 lô bắt đầu 18 sai: []
+hep v-swift lô 9 lần 0 lô bắt đầu 0 sai: []
+hep v-swift lô 9 lần 0 lô bắt đầu 27 sai: []
+hep v-flash lô 9 lần 0 lô bắt đầu 27 sai: [('m3_3.jpg', 'thật trống'), ('m3_4.jpg', 'thật trống'), ('m3_8.jpg', 'thật trống')]
+chep v-flash lô 9 lần 0 lô bắt đầu 18 sai: [('m2_0.jpg', '?', 2), ('m2_7.jpg', 'thật trống')]
+chep v-swift lô 9 lần 0 lô bắt đầu 0 sai: [('m0_1.jpg', 'thật trống'), ('m0_2.jpg', 'thật trống')]
+chep v-swift lô 9 lần 0 lô bắt đầu 18 sai: [('m2_0.jpg', '?', 2), ('m2_3.jpg', '?', 2), ('m2_4.jpg', '?', 2), ('m2_7.jpg', '?', 2)]
+chep v-swift lô 9 lần 0 lô bắt đầu 27 sai: [('m3_3.jpg', 'thật trống'), ('m3_4.jpg', 'thật trống'), ('m3_8.jpg', 'thật trống')]
+chep v-flash lô 9 lần 1 lô bắt đầu 0 sai: [('m0_1.jpg', 'thật trống'), ('m0_2.jpg', 'thật trống'), ('m0_3.jpg', 'thật trống'), ('m0_7.jpg', 'thật trống')]
+chep v-flash lô 9 lần 1 lô bắt đầu 9 sai: [('m1_2.jpg', '?', 1), ('m1_3.jpg', '?', 0), ('m1_4.jpg', '?', 0), ('m1_7.jpg', '?', 1)]
+chep v-flash lô 9 lần 1 lô bắt đầu 27 sai: [('m3_0.jpg', '?', 1), ('m3_1.jpg', '?', 1), ('m3_2.jpg', '?', 1), ('m3_3.jpg', 'thật trống'), ('m3_4.jpg', 'thật trống'), ('m3_7.jpg', '?', 1), ('m3_8.jpg', 'thật trống')]
+chep v-flash lô 9 lần 1 lô bắt đầu 18 sai: [('m2_0.jpg', 'thật trống'), ('m2_0.jpg', 'thật trống'), ('m2_3.jpg', '?', 2), ('m2_4.jpg', '?', 2), ('m2_7.jpg', '?', 1), ('m2_8.jpg', '?', 1)]
+hep v-flash lô 9 lần 1 lô bắt đầu 0 sai: [('m0_3.jpg', 'thật có'), ('m0_6.jpg', 'thật có'), ('m0_8.jpg', 'thật có')]
+chep v-swift lô 9 lần 1 lô bắt đầu 0 sai: [('m0_1.jpg', '?', 2), ('m0_2.jpg', 'thật trống'), ('m0_3.jpg', '?', 2), ('m0_4.jpg', '?', 2), ('m0_6.jpg', '?', 2), ('m0_7.jpg', '?', 1)]
+hep v-flash lô 9 lần 1 lô bắt đầu 9 sai: []
+hep v-swift lô 9 lần 1 lô bắt đầu 0 sai: []
+chep v-swift lô 9 lần 1 lô bắt đầu 27 sai: [('m3_0.jpg', '?', 1), ('m3_1.jpg', '?', 1), ('m3_2.jpg', '?', 1), ('m3_3.jpg', '?', 1), ('m3_4.jpg', '?', 1), ('m3_7.jpg', '?', 1), ('m3_8.jpg', '?', 1)]
+hep v-flash lô 9 lần 1 lô bắt đầu 18 sai: [('m2_1.jpg', 'thật có'), ('m2_2.jpg', 'thật có'), ('m2_4.jpg', 'thật có'), ('m2_6.jpg', 'thật có'), ('m2_7.jpg', 'thật có'), ('m2_8.jpg', 'thật có')]
+chep v-swift lô 9 lần 1 lô bắt đầu 18 sai: [('m2_0.jpg', '?', 2), ('m2_3.jpg', '?', 2), ('m2_4.jpg', '?', 2), ('m2_7.jpg', '?', 2), ('m2_8.jpg', '?', 1)]
+hep v-flash lô 9 lần 1 lô bắt đầu 27 sai: [('m3_3.jpg', 'thật trống'), ('m3_4.jpg', 'thật trống'), ('m3_8.jpg', 'thật trống')]
+chep v-swift lô 9 lần 1 lô bắt đầu 9 sai: [('m1_2.jpg', '?', 1), ('m1_3.jpg', '?', 1), ('m1_4.jpg', '?', 0), ('m1_7.jpg', '?', 1)]
+hep v-swift lô 9 lần 1 lô bắt đầu 18 sai: []
+hep v-swift lô 9 lần 1 lô bắt đầu 9 sai: []
+hep v-swift lô 9 lần 1 lô bắt đầu 27 sai: [('m3_3.jpg', 'thật trống'), ('m3_4.jpg', 'thật trống'), ('m3_8.jpg', 'thật trống')]
+TỔNG ('chep', 'v-flash', 9) {'ô trống thấy đúng': 21, 'ô trống': 38, 'ô có ký thấy đúng': 103, 'ô có ký': 103, 'không đọc ra': 39, 'token vào': 135696, 'token ra': 12677}
+TỔNG ('chep', 'v-swift', 9) {'ô trống thấy đúng': 13, 'ô trống': 19, 'ô có ký thấy đúng': 89, 'ô có ký': 89, 'không đọc ra': 72, 'token vào': 135696, 'token ra': 11380}
+TỔNG ('hep', 'v-flash', 9) {'ô trống thấy đúng': 54, 'ô trống': 60, 'ô có ký thấy đúng': 104, 'ô có ký': 120, 'không đọc ra': 0, 'token vào': 136512, 'token ra': 2124}
+TỔNG ('hep', 'v-swift', 9) {'ô trống thấy đúng': 57, 'ô trống': 60, 'ô có ký thấy đúng': 120, 'ô có ký': 120, 'không đọc ra': 0, 'token vào': 136512, 'token ra': 1926}

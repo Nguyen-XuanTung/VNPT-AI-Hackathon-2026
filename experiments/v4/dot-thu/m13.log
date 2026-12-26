@@ -1,0 +1,8 @@
+mã <repo>\runs\v4_dev\snap\26050317
+P t4-m13-A-x-1 1.0 finished failed:cut 471.5 s, W 985917 tok {'v-pro': 244308, 'v-flash': 8685} 429 0 lỗi 0  cả vòng 510s, mạng xấu 0/14
+P t4-m13-A-g-3 1.0 finished doubts 514.2 s, W 1046588 tok {'v-pro': 261647} 429 0 lỗi 2  cả vòng 559s, mạng xấu 0/15
+P t4-m13-A-x-1b 1.0 finished failed:APIConnectionError 471.9 s, W 1102140 tok {'v-pro': 275535} 429 0 lỗi 1  cả vòng 510s, mạng xấu 0/14
+P t4-m13-A-g-1 0.4167 finished doubts 546.9 s, W 1452108 tok {'v-pro': 363027} 429 0 lỗi 1  cả vòng 593s, mạng xấu 0/17
+P t4-m13-A-x-1c 0.2 out_of_time  574.1 s, W 1305612 tok {'v-pro': 326403} 429 0 lỗi 2  cả vòng 613s, mạng xấu 0/16
+XONG
+HET

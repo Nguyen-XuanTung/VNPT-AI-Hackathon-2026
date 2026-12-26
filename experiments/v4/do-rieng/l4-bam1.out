@@ -1,0 +1,27 @@
+rc=0
+cỡ {'gốc': (1280, 720), 'co': (1000, 1000)}
+ghi gốc 0 trượt [('click', 344, 263)] cần [(568, 16), (757, 18)] | nghĩ tới pixel: False ra 310
+mở co 0 trượt [('double_click', 68, 183)] cần [(224.5, 19)] | nghĩ tới pixel: False ra 184
+mở gốc 0 trượt [] cần [(224.5, 19)] | nghĩ tới pixel: False ra 134
+ghi co 0 trượt [('click', 341, 261)] cần [(568, 16), (757, 18)] | nghĩ tới pixel: False ra 646
+mở gốc 1 trúng [('double_click', 65, 353)] cần [(355.0, 19)] | nghĩ tới pixel: False ra 160
+ghi gốc 1 trượt [('click', 346, 262)] cần [(568, 16), (757, 18)] | nghĩ tới pixel: False ra 329
+ghi co 1 trượt [('click', 341, 261)] cần [(568, 16), (757, 18)] | nghĩ tới pixel: False ra 570
+mở co 1 trượt [('double_click', 65, 183)] cần [(355.0, 19)] | nghĩ tới pixel: False ra 638
+mở gốc 2 trúng [('double_click', 122, 489)] cần [(485.5, 19)] | nghĩ tới pixel: False ra 121
+ghi gốc 2 trượt [('click', 345, 264)] cần [(568, 16), (757, 18)] | nghĩ tới pixel: False ra 725
+mở co 2 trúng [('double_click', 65, 497)] cần [(485.5, 19)] | nghĩ tới pixel: False ra 171
+ghi co 2 trượt [('click', 340, 261)] cần [(568, 16), (757, 18)] | nghĩ tới pixel: False ra 337
+mở gốc 3 trúng [('double_click', 65, 619)] cần [(616.0, 19)] | nghĩ tới pixel: False ra 73
+ghi gốc 3 trượt [('click', 345, 262)] cần [(568, 16), (757, 18)] | nghĩ tới pixel: False ra 350
+mở co 3 trượt [('scroll', 500, 400)] cần [(616.0, 19)] | nghĩ tới pixel: False ra 120
+ghi co 3 trượt [('click', 341, 261)] cần [(568, 16), (757, 18)] | nghĩ tới pixel: False ra 444
+mở gốc 4 điểm ảnh [('double_click', 80, 161)] cần [(224.5, 19)] | nghĩ tới pixel: False ra 192
+ghi gốc 4 trượt [('click', 345, 263), ('click', 315, 756), ('double_click', 69, 224), ('click', 345, 263), ('click', 315, 756), ('double_click', 69, 267), ('click', 345, 263), ('click', 315, 756), ('double_click', 69, 311), ('click', 345, 263), ('click', 315, 756)] cần [(568, 16), (757, 18)] | nghĩ tới pixel: True ra 1572
+mở co 4 trúng [('double_click', 60, 226)] cần [(224.5, 19)] | nghĩ tới pixel: False ra 159
+ghi co 4 trượt [('click', 344, 261)] cần [(568, 16), (757, 18)] | nghĩ tới pixel: False ra 593
+mở gốc 5 trúng [('double_click', 65, 352)] cần [(355.0, 19)] | nghĩ tới pixel: False ra 73
+ghi gốc 5 trượt [('click', 346, 264)] cần [(568, 16), (757, 18)] | nghĩ tới pixel: False ra 735
+mở co 5 trúng [('double_click', 68, 359)] cần [(355.0, 19)] | nghĩ tới pixel: False ra 102
+ghi co 5 trượt [('click', 339, 261)] cần [(568, 16), (757, 18)] | nghĩ tới pixel: False ra 743
+TỔNG {'ghi gốc': {'trượt': 6}, 'mở co': {'trúng': 3, 'trượt': 3}, 'mở gốc': {'điểm ảnh': 1, 'trúng': 4, 'trượt': 1}, 'ghi co': {'trượt': 6}}

@@ -1,0 +1,9 @@
+mã <repo>\runs\v4_dev\snap\26063602
+P t4-m17-A-x-1 0.4 out_of_time  566.5 s, W 1412353 tok {'v-pro': 347877, 'v-flash': 9439, 'v-swift': 5703} 429 0 lỗi 2  cả vòng 605s, mạng xấu 0/17
+P t4-m17-A-g-1 1.0 finished ok 369.6 s, W 784594 tok {'v-pro': 192242, 'v-flash': 15626} 429 0 lỗi 0  cả vòng 418s, mạng xấu 0/11
+P t4-m17-A-g-3 1.0 finished ok 420.9 s, W 829316 tok {'v-pro': 207329} 429 0 lỗi 1  cả vòng 465s, mạng xấu 0/13
+P t4-m17-A-x-1b 1.0 finished  506.8 s, W 1289440 tok {'v-pro': 313612, 'v-flash': 0, 'v-swift': 17496} 429 0 lỗi 4  cả vòng 547s, mạng xấu 0/15
+P t4-m17-A-g-2 1.0 finished ok 332.0 s, W 564072 tok {'v-pro': 141018} 429 0 lỗi 1  cả vòng 376s, mạng xấu 0/10
+P t4-m17-A-g-1b 1.0 finished failed:cut 540.0 s, W 1017204 tok {'v-pro': 254301} 429 3 lỗi 2  cả vòng 590s, mạng xấu 0/16
+XONG
+HET

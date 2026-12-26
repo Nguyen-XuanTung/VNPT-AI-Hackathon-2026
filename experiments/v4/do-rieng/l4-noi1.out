@@ -1,0 +1,23 @@
+rc=0
+tên miền 0.001 s, số địa chỉ 1 IPv6 0
+tên miền 0.0 s, số địa chỉ 1 IPv6 0
+tên miền 0.0 s, số địa chỉ 1 IPv6 0
+tên miền 0.0 s, số địa chỉ 1 IPv6 0
+model ['v-swift', 'v-flash', 'v-pro']
+0 v-pro chung đầu trả lời 12.06 chữ đầu 12.11 hết 13.0 [('connect_tcp.complete', 0.13), ('start_tls.complete', 0.2), ('send_request_body.complete', 0.2), ('receive_response_headers.complete', 12.06)]
+   tiêu đề {'content-type': 'text/event-stream', 'transfer-encoding': 'chunked', 'connection': 'keep-alive', 'server': 'gunicorn', 'date': 'Fri, 25 Dec 2026 21:19:18 GMT', 'cache-control': 'no-cache', 'vary': 'Origin', 'access-control-allow-credentials': 'true', 'x-kong-upstream-latency': '11854', 'x-kong-proxy-latency': '0', 'via': '1.1 kong/3.9.1', 'x-kong-request-id': '…'}
+1 v-pro mới đầu trả lời 1.29 chữ đầu 1.3 hết 1.37 [('connect_tcp.complete', 0.01), ('start_tls.complete', 0.08), ('send_request_body.complete', 0.08), ('receive_response_headers.complete', 1.29)]
+   tiêu đề {'content-type': 'text/event-stream', 'transfer-encoding': 'chunked', 'connection': 'keep-alive', 'server': 'gunicorn', 'date': 'Fri, 25 Dec 2026 21:19:22 GMT', 'cache-control': 'no-cache', 'vary': 'Origin', 'access-control-allow-credentials': 'true', 'x-kong-upstream-latency': '1201', 'x-kong-proxy-latency': '1', 'via': '1.1 kong/3.9.1', 'x-kong-request-id': '…'}
+2 v-flash chung đầu trả lời 10.19 chữ đầu 10.2 hết 10.33 [('send_request_body.complete', 0.0), ('receive_response_headers.complete', 10.19)]
+3 v-flash mới đầu trả lời 10.29 chữ đầu 10.29 hết 10.36 [('connect_tcp.complete', 0.01), ('start_tls.complete', 0.08), ('send_request_body.complete', 0.08), ('receive_response_headers.complete', 10.29)]
+4 v-pro chung đầu trả lời 10.62 chữ đầu 10.63 hết 10.92 [('connect_tcp.complete', 0.01), ('start_tls.complete', 0.03), ('send_request_body.complete', 0.03), ('receive_response_headers.complete', 10.62)]
+5 v-pro mới đầu trả lời 13.07 chữ đầu 13.08 hết 13.14 [('connect_tcp.complete', 0.01), ('start_tls.complete', 0.03), ('send_request_body.complete', 0.03), ('receive_response_headers.complete', 13.07)]
+6 v-flash chung đầu trả lời 10.29 chữ đầu 10.29 hết 10.43 [('connect_tcp.complete', 0.01), ('start_tls.complete', 0.07), ('send_request_body.complete', 0.07), ('receive_response_headers.complete', 10.28)]
+7 v-flash mới đầu trả lời 10.27 chữ đầu 10.27 hết 10.42 [('connect_tcp.complete', 0.01), ('start_tls.complete', 0.08), ('send_request_body.complete', 0.08), ('receive_response_headers.complete', 10.27)]
+8 v-pro chung đầu trả lời 10.36 chữ đầu 10.36 hết 10.47 [('connect_tcp.complete', 0.01), ('start_tls.complete', 0.02), ('send_request_body.complete', 0.02), ('receive_response_headers.complete', 10.36)]
+9 v-pro mới đầu trả lời 10.31 chữ đầu 10.31 hết 10.36 [('connect_tcp.complete', 0.01), ('start_tls.complete', 0.02), ('send_request_body.complete', 0.02), ('receive_response_headers.complete', 10.31)]
+10 v-flash chung đầu trả lời 10.23 chữ đầu 10.24 hết 10.41 [('connect_tcp.complete', 0.01), ('start_tls.complete', 0.07), ('send_request_body.complete', 0.07), ('receive_response_headers.complete', 10.23)]
+11 v-flash mới đầu trả lời 10.36 chữ đầu 10.37 hết 10.52 [('connect_tcp.complete', 0.01), ('start_tls.complete', 0.06), ('send_request_body.complete', 0.06), ('receive_response_headers.complete', 10.36)]
+12 v-pro chung đầu trả lời 10.21 chữ đầu 10.21 hết 10.34 [('connect_tcp.complete', 0.01), ('start_tls.complete', 0.03), ('send_request_body.complete', 0.03), ('receive_response_headers.complete', 10.21)]
+13 v-pro mới đầu trả lời 1.36 chữ đầu 1.38 hết 1.44 [('connect_tcp.complete', 0.01), ('start_tls.complete', 0.02), ('send_request_body.complete', 0.02), ('receive_response_headers.complete', 1.36)]
+TỔNG

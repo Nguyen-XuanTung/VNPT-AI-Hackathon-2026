@@ -1,0 +1,1 @@
+CS2-007: số ngày quá hạn tính cả Chủ nhật và ngày đóng cửa; Điều 4 khoản 1 chỉ tính ngày mở cửa.

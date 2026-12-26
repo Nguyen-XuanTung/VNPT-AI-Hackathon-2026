@@ -1,0 +1,24 @@
+d4.tong-theo-cua-hang.s0104
+kết thúc: finished | 88 giây | người soát: ok | trạng thái: checked
+lời gọi được 10 | 429 0 | treo, lỗi 0 | token 85,633
+
+    7.2s  đọc ảnh: vào 3,116 ra 1,325 token, suy luận 0 ký tự
+   20.4s  model chính: vào 3,738 ra 1,485 token, suy luận 4,185 ký tự
+                → view(7 mục) ⇒ 313 ký tự
+   32.5s  model chính: vào 8,092 ra 1,914 token, suy luận 5,119 ký tự
+                → bash(lệnh thường; 152 ký tự) ⇒ 261 ký tự
+   37.1s  model chính: vào 10,228 ra 276 token, suy luận 426 ký tự
+                → bash(lệnh thường; 169 ký tự) ⇒ 30 ký tự
+   40.1s  model chính: vào 9,349 ra 70 token, suy luận 60 ký tự
+                → view(2 mục) ⇒ 95 ký tự
+   48.5s  model chính: vào 10,112 ra 331 token, suy luận 629 ký tự
+                → bash(lệnh thường; 139 ký tự) ⇒ 30 ký tự
+   51.6s  model chính: vào 10,474 ra 131 token, suy luận 208 ký tự
+                → view(2 mục) ⇒ 103 ký tự
+   72.3s  model chính: vào 8,500 ra 1,137 token, suy luận 1,340 ký tự
+                → bash(python; 1332 ký tự) ⇒ 582 ký tự
+   76.3s  model chính: vào 9,990 ra 258 token, suy luận 264 ký tự
+                → finish ⇒ 28 ký tự
+   76.9s        = báo xong lần 1; kết quả soát tới lúc này: none
+   88.3s  người soát: vào 2,460 ra 2,647 token, suy luận 5,519 ký tự
+   88.3s        = chấp nhận bài: checked

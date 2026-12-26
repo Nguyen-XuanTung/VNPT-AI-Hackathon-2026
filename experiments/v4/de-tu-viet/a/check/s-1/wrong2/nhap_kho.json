@@ -1,0 +1,27 @@
+{
+ "phieu": {
+  "PN-2101": "GHI_SO",
+  "PN-2102": "GHI_SO",
+  "PN-2103": "GHI_SO",
+  "PN-2104": "HUY",
+  "PN-2105": "TRA_LAI",
+  "PN-2106": "GHI_SO",
+  "PN-2107": "TRA_LAI",
+  "PN-2108": "GHI_SO",
+  "PN-2109": "GHI_SO",
+  "PN-2110": "TRA_LAI",
+  "PN-2111": "TRA_LAI",
+  "PN-2112": "NGOAI_KY",
+  "PN-2113": "GHI_SO",
+  "PN-2114": "GHI_SO"
+ },
+ "nhap_kho": {
+  "VP-012": 36,
+  "VP-021": 30,
+  "VT-106": 224,
+  "VT-160": 142,
+  "VT-214": 65,
+  "VT-241": 65,
+  "VT-305": 520
+ }
+}

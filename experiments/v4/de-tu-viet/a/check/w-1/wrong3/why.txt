@@ -1,0 +1,1 @@
+HP-2056: bài này ra [HOAN 3180000], đúng là [HOAN 3600000]; lỗi: vẫn hoàn 80% cho yêu cầu nộp từ 15/10/2026 (Thông báo TB-09, mục 1)

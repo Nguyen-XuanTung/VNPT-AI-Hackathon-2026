@@ -1,0 +1,173 @@
+[
+ {
+  "path": "/yeu-cau/YC-1185/xu-ly",
+  "page": "/yeu-cau/YC-1185",
+  "form": {
+   "ket_qua": "DUYET",
+   "loai_xe": "7 chỗ",
+   "ly_do": ""
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1186/xu-ly",
+  "page": "/yeu-cau/YC-1186",
+  "form": {
+   "ket_qua": "DUYET",
+   "loai_xe": "bán tải",
+   "ly_do": ""
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1188/xu-ly",
+  "page": "/yeu-cau/YC-1188",
+  "form": {
+   "ket_qua": "TU_CHOI",
+   "loai_xe": "",
+   "ly_do": "CU_LY_NGAN"
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1190/xu-ly",
+  "page": "/yeu-cau/YC-1190",
+  "form": {
+   "ket_qua": "TU_CHOI",
+   "loai_xe": "",
+   "ly_do": "KHONG_CO_XE"
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1192/xu-ly",
+  "page": "/yeu-cau/YC-1192",
+  "form": {
+   "ket_qua": "DUYET",
+   "loai_xe": "16 chỗ",
+   "ly_do": ""
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1193/xu-ly",
+  "page": "/yeu-cau/YC-1193",
+  "form": {
+   "ket_qua": "TU_CHOI",
+   "loai_xe": "",
+   "ly_do": "CU_LY_NGAN"
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1194/xu-ly",
+  "page": "/yeu-cau/YC-1194",
+  "form": {
+   "ket_qua": "TU_CHOI",
+   "loai_xe": "",
+   "ly_do": "CU_LY_NGAN"
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1195/xu-ly",
+  "page": "/yeu-cau/YC-1195",
+  "form": {
+   "ket_qua": "DUYET",
+   "loai_xe": "5 chỗ",
+   "ly_do": ""
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1196/xu-ly",
+  "page": "/yeu-cau/YC-1196",
+  "form": {
+   "ket_qua": "DUYET",
+   "loai_xe": "5 chỗ",
+   "ly_do": ""
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1199/xu-ly",
+  "page": "/yeu-cau/YC-1199",
+  "form": {
+   "ket_qua": "CHUYEN_GD",
+   "loai_xe": "",
+   "ly_do": ""
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1200/xu-ly",
+  "page": "/yeu-cau/YC-1200",
+  "form": {
+   "ket_qua": "DUYET",
+   "loai_xe": "5 chỗ",
+   "ly_do": ""
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1201/xu-ly",
+  "page": "/yeu-cau/YC-1201",
+  "form": {
+   "ket_qua": "CHUYEN_GD",
+   "loai_xe": "",
+   "ly_do": ""
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1202/xu-ly",
+  "page": "/yeu-cau/YC-1202",
+  "form": {
+   "ket_qua": "TU_CHOI",
+   "loai_xe": "",
+   "ly_do": "HET_DINH_MUC"
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1203/xu-ly",
+  "page": "/yeu-cau/YC-1203",
+  "form": {
+   "ket_qua": "DUYET",
+   "loai_xe": "5 chỗ",
+   "ly_do": ""
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1204/xu-ly",
+  "page": "/yeu-cau/YC-1204",
+  "form": {
+   "ket_qua": "DUYET",
+   "loai_xe": "5 chỗ",
+   "ly_do": ""
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1207/xu-ly",
+  "page": "/yeu-cau/YC-1207",
+  "form": {
+   "ket_qua": "TU_CHOI",
+   "loai_xe": "",
+   "ly_do": "GUI_MUON"
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1208/xu-ly",
+  "page": "/yeu-cau/YC-1208",
+  "form": {
+   "ket_qua": "DUYET",
+   "loai_xe": "7 chỗ",
+   "ly_do": ""
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1210/xu-ly",
+  "page": "/yeu-cau/YC-1210",
+  "form": {
+   "ket_qua": "DUYET",
+   "loai_xe": "5 chỗ",
+   "ly_do": ""
+  }
+ },
+ {
+  "path": "/yeu-cau/YC-1211/xu-ly",
+  "page": "/yeu-cau/YC-1211",
+  "form": {
+   "ket_qua": "TU_CHOI",
+   "loai_xe": "",
+   "ly_do": "GUI_MUON"
+  }
+ }
+]

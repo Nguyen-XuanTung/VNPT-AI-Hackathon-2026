@@ -1,0 +1,13 @@
+mã <repo>\runs\v4_dev\snap\26040809
+P t4-m11-L-x-1 1.0 finished  525.8 s, W 904196 tok {'v-pro': 226049} 429 0 lỗi 3  cả vòng 564s, mạng xấu 1/15
+XONG
+mã <repo>\runs\v4_dev\snap\26041733
+P t4-m11-A-x-1 0.3 out_of_time  574.0 s, W 1171996 tok {'v-pro': 292999} 429 0 lỗi 1  cả vòng 610s, mạng xấu 0/17
+XONG
+mã <repo>\runs\v4_dev\snap\26042743
+P t4-m11-L-g-3 1.0 finished doubts 464.1 s, W 854764 tok {'v-pro': 213691} 429 0 lỗi 1  cả vòng 512s, mạng xấu 0/14
+P t4-m11-L-g-1 0.25 out_of_time  585.5 s, W 800272 tok {'v-pro': 200068} 429 0 lỗi 7  cả vòng 631s, mạng xấu 0/17
+P t4-m11-L-x-1b 0.0 finished failed:APIConnectionError 459.6 s, W 967472 tok {'v-pro': 241868} 429 0 lỗi 1  cả vòng 498s, mạng xấu 0/14
+P t4-m11-L-g-2 1.0 finished ok 403.5 s, W 799016 tok {'v-pro': 199754} 429 0 lỗi 1  cả vòng 450s, mạng xấu 0/12
+XONG
+HET

@@ -1,0 +1,1 @@
+NV-1028: bài này ra [điểm 8.12, KHONG], đúng là [điểm 8.12, LDTT]; lỗi: coi số buổi nghỉ từ tháng 7 là số ngày (Thông báo chấm công)

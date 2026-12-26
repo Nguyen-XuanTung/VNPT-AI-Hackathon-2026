@@ -1,0 +1,49 @@
+d3.phan-tich-nhat-ky.s0102
+kết thúc: finished | 348 giây | người soát: failed | trạng thái: unverified
+lời gọi được 21 | 429 0 | treo, lỗi 0 | token 349,539
+
+    2.0s  đọc ảnh: vào 1,097 ra 289 token, suy luận 0 ký tự
+   29.6s  model chính: vào 5,568 ra 121 token, suy luận 85 ký tự
+                → bash(lệnh thường; 68 ký tự) ⇒ 5,604 ký tự
+                → bash(lệnh thường; 60 ký tự) ⇒ 889 ký tự
+   34.2s  model chính: vào 8,727 ra 416 token, suy luận 816 ký tự
+                → bash(lệnh thường; 192 ký tự) ⇒ 4,680 ký tự
+                → view(2 mục) ⇒ 118 ký tự
+   70.7s  model chính: vào 12,184 ra 4,306 token, suy luận 5,527 ký tự
+                → bash(python; 5914 ký tự) ⇒ 1,035 ký tự  [exit 1; lỗi Python IndexError]
+   74.8s  model chính: vào 14,562 ra 139 token, suy luận 89 ký tự
+                → edit(1 chỗ) ⇒ 8,396 ký tự
+   80.7s  model chính: vào 17,006 ra 740 token, suy luận 1,231 ký tự
+                → edit(1 chỗ) ⇒ 4,256 ký tự
+  109.0s  model chính: vào 17,537 ra 2,044 token, suy luận 3,742 ký tự
+                → bash(lệnh thường; 185 ký tự) ⇒ 4,475 ký tự
+                → bash(python; 612 ký tự) ⇒ 175 ký tự  [exit 1; lỗi Python FileNotFoundError]
+  129.4s  model chính: vào 17,517 ra 2,542 token, suy luận 4,707 ký tự
+                → bash(lệnh thường; 294 ký tự) ⇒ 2,605 ký tự
+  146.5s  model chính: vào 19,288 ra 3,554 token, suy luận 7,041 ký tự
+                → bash(lệnh thường; 66 ký tự) ⇒ 3,130 ký tự
+  161.1s  model chính: vào 21,193 ra 2,107 token, suy luận 4,856 ký tự
+                → bash(lệnh thường; 304 ký tự) ⇒ 3,618 ký tự
+  165.5s  model chính: vào 21,676 ra 475 token, suy luận 912 ký tự
+                → bash(python; 609 ký tự) ⇒ 599 ký tự  [exit 1; lỗi Python FileNotFoundError]
+  168.6s  model chính: vào 17,738 ra 134 token, suy luận 356 ký tự
+                → bash(lệnh thường; 59 ký tự) ⇒ 2,982 ký tự
+  219.4s  model chính: vào 16,105 ra 728 token, suy luận 1,625 ký tự
+                → bash(python; 701 ký tự) ⇒ 3,611 ký tự  [lỗi Python TypeError]
+  223.1s  model chính: vào 18,634 ra 462 token, suy luận 241 ký tự
+                → bash(python; 943 ký tự) ⇒ 3,705 ký tự
+  228.9s  model chính: vào 20,406 ra 405 token, suy luận 910 ký tự
+                → bash(python; 270 ký tự) ⇒ 572 ký tự
+  274.7s  model chính: vào 19,199 ra 426 token, suy luận 504 ký tự
+                → finish ⇒ 1,775 ký tự
+  275.1s        = báo xong lần 1; kết quả soát tới lúc này: none
+  322.9s  người soát: vào 8,234 ra 8,500 token, suy luận 18,283 ký tự | BỊ CẮT
+  323.9s  người soát: vào 8,683 ra 2 token, suy luận 0 ký tự
+  326.9s  model chính: vào 18,116 ra 372 token, suy luận 1,308 ký tự
+                → bash(lệnh thường; 38 ký tự) ⇒ 33 ký tự  [exit 1]
+  337.6s  model chính: vào 18,395 ra 234 token, suy luận 742 ký tự
+                → bash(lệnh thường; 97 ký tự) ⇒ 2,468 ký tự
+  347.2s  model chính: vào 19,221 ra 457 token, suy luận 684 ký tự
+                → finish ⇒ 70 ký tự
+  347.5s        = báo xong lần 2; kết quả soát tới lúc này: failed
+  347.5s        = chấp nhận bài: unverified

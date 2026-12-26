@@ -1,0 +1,17 @@
+d4.hoa-don-viet-tay.s0100
+kết thúc: finished | 17 giây | người soát: ok | trạng thái: checked
+lời gọi được 7 | 429 0 | treo, lỗi 0 | token 24,606
+
+    2.3s  đọc ảnh: vào 1,705 ra 397 token, suy luận 0 ký tự
+    3.0s  đọc ảnh: vào 1,820 ra 60 token, suy luận 0 ký tự
+    4.6s  model chính: vào 2,684 ra 145 token, suy luận 289 ký tự
+                → view(2 mục) ⇒ 124 ký tự
+    7.5s  model chính: vào 4,234 ra 326 token, suy luận 666 ký tự
+                → view(2 mục) ⇒ 124 ký tự
+   11.0s  model chính: vào 4,999 ra 460 token, suy luận 621 ký tự
+                → bash(python; 571 ký tự) ⇒ 205 ký tự
+   13.9s  model chính: vào 5,585 ra 209 token, suy luận 255 ký tự
+                → finish ⇒ 28 ký tự
+   14.2s        = báo xong lần 1; kết quả soát tới lúc này: none
+   16.7s  người soát: vào 1,425 ra 557 token, suy luận 1,265 ký tự
+   16.7s        = chấp nhận bài: checked

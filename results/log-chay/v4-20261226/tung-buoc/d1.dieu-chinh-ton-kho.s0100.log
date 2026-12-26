@@ -1,0 +1,26 @@
+d1.dieu-chinh-ton-kho.s0100
+kết thúc: finished | 166 giây | người soát: ok | trạng thái: checked
+lời gọi được 11 | 429 0 | treo, lỗi 0 | token 128,870
+
+   15.8s  chọn link: vào 2,014 ra 2,363 token, suy luận 8,751 ký tự
+   20.9s  chọn link: vào 975 ra 316 token, suy luận 1,292 ký tự
+   34.7s  model chính: vào 9,482 ra 1,457 token, suy luận 4,933 ký tự
+                → view(1 mục) ⇒ 121 ký tự
+                → bash(lệnh thường; 84 ký tự) ⇒ 2,067 ký tự
+   43.4s  model chính: vào 12,456 ra 631 token, suy luận 1,615 ký tự
+                → bash(web.get×2, python; 310 ký tự) ⇒ 1,128 ký tự
+   47.2s  model chính: vào 13,566 ra 494 token, suy luận 259 ký tự
+                → bash(web.get×1, python; 1040 ký tự) ⇒ 2,636 ký tự
+   54.6s  model chính: vào 13,649 ra 367 token, suy luận 906 ký tự
+                → bash(web.get×1, python; 305 ký tự) ⇒ 1,014 ký tự
+   91.2s  model chính: vào 11,300 ra 1,809 token, suy luận 2,649 ký tự
+                → bash(python; 1555 ký tự) ⇒ 3,431 ký tự
+   98.1s  model chính: vào 13,337 ra 436 token, suy luận 809 ký tự
+                → bash(web.post_json×1, python; 403 ký tự) ⇒ 202 ký tự
+  102.4s  model chính: vào 13,630 ra 200 token, suy luận 133 ký tự
+                → bash(web.get×1, python; 421 ký tự) ⇒ 1,340 ký tự
+  109.9s  model chính: vào 11,924 ra 649 token, suy luận 412 ký tự
+                → finish ⇒ 29 ký tự
+  110.3s        = báo xong lần 1; kết quả soát tới lúc này: none
+  165.8s  người soát: vào 12,709 ra 5,106 token, suy luận 16,782 ký tự
+  165.8s        = chấp nhận bài: checked

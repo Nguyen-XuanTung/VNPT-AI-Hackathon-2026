@@ -1,0 +1,50 @@
+{
+ "ten": "Sổ văn bản đến",
+ "rows": [
+  [
+   "112/CV-STC",
+   "Sở Tài chính",
+   "18/12/2026",
+   "Công văn",
+   false
+  ],
+  [
+   "47/TB-ĐL",
+   "Điện lực Bình Minh",
+   "21/12/2026",
+   "Thông báo",
+   false
+  ],
+  [
+   "305/QĐ-UBND",
+   "UBND phường Tân Hòa",
+   "21/12/2026",
+   "Quyết định",
+   false
+  ],
+  [
+   "89/GM-SCT",
+   "Sở Công Thương",
+   "22/12/2026",
+   "Giấy mời",
+   true
+  ],
+  [
+   "64/KH-BQLCN",
+   "Ban Quản lý Khu công nghiệp",
+   "23/12/2026",
+   "Kế hoạch",
+   false
+  ]
+ ],
+ "loai": [
+  "Công văn",
+  "Quyết định",
+  "Thông báo",
+  "Tờ trình",
+  "Báo cáo",
+  "Giấy mời",
+  "Kế hoạch",
+  "Biên bản"
+ ]
+}

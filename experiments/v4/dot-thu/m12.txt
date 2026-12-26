@@ -1,0 +1,6 @@
+P t4-m12-A-f-1 runs/v4_blind/a/tasks f-1 mode=a
+P t4-m12-A-s-1 runs/v4_blind/a/tasks s-1 mode=a
+P t4-m12-A-w-1 runs/v4_blind/a/tasks w-1 mode=a
+P t4-m12-A-f-3 runs/v4_blind/a/tasks f-3 mode=a
+P t4-m12-A-f-2 runs/v4_blind/a/tasks f-2 mode=a
+P t4-m12-A-g-1 runs/v4_blind/b/tasks g-1 mode=a

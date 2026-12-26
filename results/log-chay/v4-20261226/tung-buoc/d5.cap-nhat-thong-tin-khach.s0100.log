@@ -1,0 +1,53 @@
+d5.cap-nhat-thong-tin-khach.s0100
+kết thúc: finished | 385 giây | người soát: ok | trạng thái: checked
+lời gọi được 23 | 429 0 | treo, lỗi 2 | token 312,025
+
+    8.1s  model chính: vào 4,792 ra 579 token, suy luận 2,059 ký tự
+                → gui(click, shot) ⇒ 84 ký tự
+   13.9s  model chính: vào 6,406 ra 159 token, suy luận 309 ký tự
+                → gui(click, shot) ⇒ 85 ký tự
+   18.9s  model chính: vào 6,642 ra 201 token, suy luận 272 ký tự
+                → gui(goto×2, shot×2) ⇒ 151 ký tự
+   37.4s  model chính: vào 7,888 ra 382 token, suy luận 962 ký tự
+                → gui(goto, shot) ⇒ 452 ký tự
+   46.1s  model chính: vào 8,417 ra 474 token, suy luận 1,068 ký tự
+                → gui(click, shot) ⇒ 85 ký tự
+   49.6s  model chính: vào 7,988 ra 285 token, suy luận 423 ký tự
+                → gui(goto×3, shot×3) ⇒ 217 ký tự
+   72.5s  model chính: vào 10,307 ra 893 token, suy luận 2,367 ký tự
+                → gui(goto, shot) ⇒ 85 ký tự
+   79.2s  model chính: vào 11,256 ra 116 token, suy luận 209 ký tự
+                → gui(goto, shot) ⇒ 85 ký tự
+   86.5s  model chính: vào 9,510 ra 139 token, suy luận 295 ký tự
+                → gui(goto, shot) ⇒ 137 ký tự
+   99.0s  model chính: vào 10,604 ra 1,541 token, suy luận 3,482 ký tự
+                → gui(goto×3, shot×3) ⇒ 386 ký tự
+  118.6s  model chính: vào 14,476 ra 407 token, suy luận 774 ký tự
+                → gui(goto×2, shot×2) ⇒ 282 ký tự
+  140.1s  model chính: vào 15,174 ra 1,815 token, suy luận 4,365 ký tự
+                → gui(goto, fill×4, shot) ⇒ 86 ký tự
+  156.1s  model chính: vào 14,892 ra 460 token, suy luận 680 ký tự
+                → gui(click, shot×2, fill×4) ⇒ 152 ký tự
+  172.2s  model chính: vào 15,362 ra 966 token, suy luận 3,288 ký tự
+                → gui(key, shot) ⇒ 186 ký tự
+  191.2s  model chính: vào 17,295 ra 567 token, suy luận 920 ký tự
+                → gui(click, fill×4, shot) ⇒ 86 ký tự
+  199.9s        ! model chính: treo hoặc mất kết nối sau 22 giây, lần thử 1
+  222.1s        ! model chính: treo hoặc mất kết nối sau 22 giây, lần thử 2
+  247.4s  model chính: vào 16,960 ra 341 token, suy luận 1,025 ký tự
+                → gui(click, shot) ⇒ 138 ký tự
+  255.7s  model chính: vào 17,379 ra 516 token, suy luận 706 ký tự
+                → gui(fill×4, shot) ⇒ 86 ký tự
+  266.7s  model chính: vào 17,952 ra 162 token, suy luận 326 ký tự
+                → gui(click, shot) ⇒ 86 ký tự
+  296.6s  model chính: vào 17,293 ra 298 token, suy luận 542 ký tự
+                → gui(goto, shot×2, click) ⇒ 152 ký tự
+  306.9s  model chính: vào 18,637 ra 247 token, suy luận 648 ký tự
+                → gui(click, shot) ⇒ 86 ký tự
+  319.9s  model chính: vào 18,941 ra 493 token, suy luận 622 ký tự
+                → bash(python; 582 ký tự) ⇒ 805 ký tự
+  363.6s  model chính: vào 19,795 ra 624 token, suy luận 991 ký tự
+                → finish ⇒ 29 ký tự
+  364.0s        = báo xong lần 1; kết quả soát tới lúc này: none
+  385.1s  người soát: vào 10,628 ra 1,766 token, suy luận 5,362 ký tự
+  385.1s        = chấp nhận bài: checked
