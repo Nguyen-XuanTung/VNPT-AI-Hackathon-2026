@@ -101,7 +101,9 @@ READER = ("You transcribe document images exactly, in the original language. Nev
           "Look at each place separately, neighbours being signed says nothing; a printed or typed name is not a signature and follows the mark as plain text. Write "
           "<handwritten: ...> for handwriting, <highlight: ...> for highlighted text. Look right after every corrected value and date for a small pen mark (initials, a short wavy line, a tick) and write <pen mark> there; it is easy to miss. Write (?) after a character you cannot read with certainty.")
 
-READ_SCREEN = """There are {n} screenshots of one desktop program, numbered [1] to [{n}], taken one after another. For EACH one, in order, output a line `=== [number]` and then the window in front completely: its title, which tab is open, every field as `label: value` exactly as shown (an empty one as `label: (empty)`), history, notes and messages line by line, the names of its buttons. If no window lies in front, transcribe the page or list itself, one line per table row with cells separated by ` | `. Leave out whatever lies behind the front window. Nothing else."""
+READ_SCREEN = """There are {n} screenshots of one desktop program, numbered [1] to [{n}], taken one after another. For EACH one, in order, output a line `=== [number]` and then what it shows, never an empty entry.
+If a window or dialog lies in front of a page or list, transcribe only that window: its title, which tab is open, every field as `label: value` exactly as shown (an empty one as `label: (empty)`), history, notes and messages line by line, the names of its buttons. Write nothing about what lies behind it, not even the visible rows: they are partly covered, and copying them has produced wrong values.
+If nothing lies in front, transcribe the page or list itself, one line per table row with cells separated by ` | `. Nothing else."""
 
 READ_ALL = ("There are {n} images, numbered [1] to [{n}]. For EACH image, in order, output a line `=== [number]` and then its full transcription, compact: "
             "keep headings, page numbers, every value; one line per table row with cells separated by ` | `. Nothing else.")

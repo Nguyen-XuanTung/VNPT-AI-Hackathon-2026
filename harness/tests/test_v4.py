@@ -237,7 +237,7 @@ class ReaderTest(Base):
 
     def test_many_shots_in_one_call_come_back_as_text(self):
         """Từ năm ảnh trở lên: V Flash chép chữ, chữ vào tệp cho script, chỉ ảnh cuối tới V Pro. Bộ đọc hỏng thì ảnh vẫn tới V Pro."""
-        for dead in (False, True):
+        for dead in ("", "empty", "dead"):
             seen, last = [], []
 
             def f(body):
@@ -246,7 +246,9 @@ class ReaderTest(Base):
                     return reply("", [gui(*[x for i in range(6) for x in ({"type": "goto", "url": f"h/phieu/{i}"}, {"type": "shot"})])]) if len(last) == 1 else reply("", [FINISH])
                 n = sum(p["type"] == "image_url" for p in body["messages"][1]["content"])
                 seen.append((body["model"].split("-")[-1], n))
-                return {"_status": 500, "error": {"message": "x"}} if dead else reply("\n".join(f"=== [{i + 1}]\nHạn: {i + 1}/12/2026" for i in range(n)))
+                if dead == "empty" and seen[-1][0] != "pro":
+                    return reply("\n".join(f"=== [{i + 1}]" for i in range(n)))
+                return {"_status": 500, "error": {"message": "x"}} if dead == "dead" else reply("\n".join(f"=== [{i + 1}]\nHạn: {i + 1}/12/2026" for i in range(n)))
             box = Box(card=SCREEN)
             calls = [0]
 
@@ -258,10 +260,10 @@ class ReaderTest(Base):
             got = next(m["content"] for m in last[1] if m["role"] == "tool")
             words, pics = " ".join(p.get("text", "") for p in got), sum(p["type"] == "image_url" for p in got)
             self.assertIsNone(r.err)
-            if dead:
+            if dead == "dead":
                 self.assertEqual(pics, 6)
                 continue
-            self.assertEqual((seen, pics), ([("flash", 6)], 1))              # bảy ảnh, hai ảnh trùng nhau chỉ đọc một lần
+            self.assertEqual((seen[0], {m for m, _ in seen[1:]}, pics), (("flash", 6), {"pro"} if dead else set(), 1))              # bảy ảnh, hai ảnh trùng nhau chỉ đọc một lần
             for w in ("[shot3 h/phieu/2]", "Hạn: 2/12/2026", "shot2 h/phieu/1: same screen as shot1 h/phieu/0", "/tmp/w/pages"):
                 self.assertIn(w, words)
 
