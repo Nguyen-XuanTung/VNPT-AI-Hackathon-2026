@@ -4,6 +4,8 @@ Harness điều khiển ba model VNPT AI tự làm nhiệm vụ văn phòng và 
 
 Nhánh `v4` chứa toàn bộ V4: mã, phép thử, đề tự viết, số liệu từng lượt chạy, công cụ đo và nhật ký làm việc. Trang này viết để người khác trong đội đọc và nghiên cứu lại từ đầu.
 
+> Repo đang ở chế độ công khai trên GitHub. Không đưa khóa, dữ liệu đề của BTC, trajectory, ZIP nộp hay Docker image lên đây.
+
 ## 1. Đọc trước: V4 đang ở đâu
 
 Cập nhật 26/12/2026, 16:30.
