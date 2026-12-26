@@ -47,6 +47,7 @@ KEEP_IMAGES = 3          # số tin nhắn có ảnh gần nhất được giữ
 KEEP_THOUGHTS = 2        # số bước gần nhất gửi lại nguyên phần suy luận (gateway nhận reasoning_content, model đọc được)
 OLD_THOUGHT = 400        # suy luận cũ hơn được rút còn chừng này ký tự; bỏ hẳn thì model quên quyết định đã chốt
 SOFT_CONTEXT = 26_000    # vượt mốc này thì cắt lịch sử mạnh hơn để giảm tích lũy bậc hai của prompt_tokens
+GUI_SOFT_CONTEXT = 34_000  # bài GUI giữ trí nhớ suy luận dài hơn để tránh quên số liệu từ các trang ảnh trước
 
 
 KNOWN = ("bash", "edit", "view", "read_pages", "gui", "finish")
@@ -420,11 +421,11 @@ class Run:
     def outgoing(self) -> list[dict]:
         """Bản gửi đi: giữ đề, khảo sát và các bước gần; ảnh cũ và kết quả dài đã cũ được thay bằng phần đầu và đường dẫn."""
         step = self.step + 1
-        base_imgs = KEEP_IMAGES if self.gui else 1
+        soft_ctx = GUI_SOFT_CONTEXT if self.gui else SOFT_CONTEXT
         tiers = (
-            (KEEP_STEPS, base_imgs, 450, KEEP_THOUGHTS, OLD_THOUGHT),
-            (2, min(base_imgs, 2), 300, 1, 250),
-            (1, 1, 150, 1, 0),
+            ((KEEP_STEPS, KEEP_IMAGES, 450, 4, 1100), (2, 2, 300, 3, 700), (1, 1, 150, 1, 0))
+            if self.gui else
+            ((KEEP_STEPS, 1, 450, KEEP_THOUGHTS, OLD_THOUGHT), (2, 1, 300, 1, 250), (1, 1, 150, 1, 0))
         )
         for keep, imgs, cut, think, brief in tiers:
             pics = [i for i, m in enumerate(self.messages) if isinstance(m["content"], list) and any(p["type"] != "text" for p in m["content"])]
@@ -443,7 +444,7 @@ class Run:
                 if old and x.get("tool_calls"):
                     x["tool_calls"] = [self._shorten(c) for c in x["tool_calls"]]
                 out.append(x)
-            if estimate_tokens(out) < SOFT_CONTEXT:
+            if estimate_tokens(out) < soft_ctx:
                 break
         return out
 
@@ -602,7 +603,8 @@ class Run:
             if calls:
                 entry["tool_calls"] = [{"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": c["raw"]}} for c in calls]
             if getattr(msg, "reasoning_content", None):
-                entry["reasoning_content"] = msg.reasoning_content[:5_000].encode("utf-8", "replace").decode()
+                rc_cap = 8_000 if self.gui else 5_000
+                entry["reasoning_content"] = msg.reasoning_content[:rc_cap].encode("utf-8", "replace").decode()
             self.messages.append(entry)
             if not calls:
                 silent += 1

@@ -155,7 +155,7 @@ class AgentV32Test(Base):
         return types.SimpleNamespace(err=err, ctx=ctx, raw=raw)
 
     def test_version_and_default_models(self):
-        self.assertEqual(bengbeng.__version__, "3.2.0")
+        self.assertEqual(bengbeng.__version__, "3.2.1")
         a, _ = self.make_default_agent("ver")
         self.assertEqual((a.main_model, a.think, a.gui_think, a.read_model, a.read_fallback), ("v-pro", "medium", "", "v-flash", "v-pro"))
 
@@ -272,6 +272,7 @@ class AgentV32Test(Base):
         self.assertEqual(agent.KEEP_THOUGHTS, 2)
         self.assertEqual(agent.OLD_THOUGHT, 400)
         self.assertEqual(agent.SOFT_CONTEXT, 26_000)
+        self.assertEqual(agent.GUI_SOFT_CONTEXT, 34_000)
 
         def make_run(gui_mode):
             run = agent.Run.__new__(agent.Run)
@@ -299,24 +300,49 @@ class AgentV32Test(Base):
         self.assertEqual(count_imgs(make_run("x11").outgoing()), 3)
         self.assertEqual(count_imgs(make_run("").outgoing()), 1)
 
-        # Old tool output (>=3 steps old) is shortened to 450 chars with /tmp/w/oN.txt pointer.
-        run = make_run("")
-        run.messages = [
+        # Non-GUI: KEEP_THOUGHTS=2, OLD_THOUGHT=400, old tool output shortened to 450 chars.
+        ng = make_run("")
+        ng.messages = [
             {"role": "system", "content": "sys"},
             {"role": "user", "content": "task"},
-            {"role": "assistant", "content": "", "reasoning_content": "R" * 1000, "_step": 1},
-            {"role": "tool", "tool_call_id": "t1", "content": "A" * 1200, "_step": 1, "_file": "/tmp/w/o1.txt"},
-            {"role": "assistant", "content": "", "reasoning_content": "S" * 1000, "_step": 6},
+            {"role": "assistant", "content": "", "reasoning_content": "R" * 1500, "_step": 4},
+            {"role": "tool", "tool_call_id": "t4", "content": "A" * 1200, "_step": 4, "_file": "/tmp/w/o4.txt"},
+            {"role": "assistant", "content": "", "reasoning_content": "S" * 1500, "_step": 5},
+            {"role": "assistant", "content": "", "reasoning_content": "T" * 1500, "_step": 6},
             {"role": "tool", "tool_call_id": "t6", "content": "B" * 1200, "_step": 6, "_file": "/tmp/w/o6.txt"},
         ]
-        out = run.outgoing()
-        self.assertIn("...[older output shortened; full text in /tmp/w/o1.txt]", out[3]["content"])
-        self.assertTrue(out[3]["content"].startswith("A" * 450 + "\n"))
-        self.assertEqual(out[5]["content"], "B" * 1200)
-        self.assertLessEqual(len(out[2]["reasoning_content"]), agent.OLD_THOUGHT + 10)
-        self.assertEqual(out[4]["reasoning_content"], "S" * 1000)
+        ng_out = ng.outgoing()
+        self.assertIn("...[older output shortened; full text in /tmp/w/o4.txt]", ng_out[3]["content"])
+        self.assertTrue(ng_out[3]["content"].startswith("A" * 450 + "\n"))
+        self.assertEqual(ng_out[6]["content"], "B" * 1200)
+        self.assertLessEqual(len(ng_out[2]["reasoning_content"]), agent.OLD_THOUGHT + 10)
+        self.assertEqual(ng_out[4]["reasoning_content"], "S" * 1500)
+        self.assertEqual(ng_out[5]["reasoning_content"], "T" * 1500)
 
-        # Stored reasoning_content in Run.main is capped at 5,000 chars and SOFT_CONTEXT stays < 26,000.
+        # GUI: KEEP_THOUGHTS=4, OLD_THOUGHT=1100, KEEP_IMAGES=3, soft_ctx=34_000 (keeps Tier 1 between 26K and 34K).
+        gu = make_run("x11")
+        gu.messages = [
+            {"role": "system", "content": "sys"},
+            {"role": "user", "content": "U" * 68_000},  # ~24.3K tokens so Tier 1 stays in (26K, 34K)
+        ]
+        for s in range(2, 7):
+            gu.messages.append({"role": "assistant", "content": "", "reasoning_content": chr(64 + s) * 2000, "_step": s})
+            gu.messages.append({
+                "role": "tool", "tool_call_id": f"g{s}", "_step": s, "_file": f"/tmp/w/g{s}.txt",
+                "content": [{"type": "text", "text": f"p{s}"}, {"type": "image_url", "image_url": {"url": "data:image/png;base64,QUJD"}}],
+            })
+        gu_est = llm.estimate_tokens(gu.outgoing())
+        self.assertGreater(gu_est, agent.SOFT_CONTEXT)
+        self.assertLess(gu_est, agent.GUI_SOFT_CONTEXT)
+        gu_out = gu.outgoing()
+        self.assertEqual(count_imgs(gu_out), 3)
+        rc_by_idx = {i: len(m.get("reasoning_content") or "") for i, m in enumerate(gu_out) if m.get("role") == "assistant"}
+        # _step 2 (7-2=5 > 4) shortened to OLD_THOUGHT=1100; _step 3,4,5,6 kept full (2000).
+        self.assertGreater(rc_by_idx[2], 500)
+        self.assertLessEqual(rc_by_idx[2], 1110)
+        self.assertEqual([rc_by_idx[4], rc_by_idx[6], rc_by_idx[8], rc_by_idx[10]], [2000, 2000, 2000, 2000])
+
+        # Stored reasoning_content in Run.main is capped at 5,000 (Non-GUI) and SOFT_CONTEXT < 26,000.
         big = "x" * 5400
         r = self.run_one(
             [reply("", [("bash", {"command": f"echo {i}"})], reasoning="Z" * 9000) for i in range(18)] + [reply("", [FINISH])],
@@ -329,11 +355,24 @@ class AgentV32Test(Base):
         newest_rc = max(len(m.get("reasoning_content") or "") for m in last_msgs if m.get("role") == "assistant")
         self.assertLessEqual(newest_rc, 5000)
 
+        # Stored reasoning_content on GUI runs keeps up to 8,000 chars.
+        r_gui = self.run_one(
+            [reply("", [("bash", {"command": "echo 1"})], reasoning="G" * 9000), reply("", [FINISH])],
+            Box(card={"card": "x", "scans": [], "gui": "x11", "site": ""}),
+            name="gui_rc",
+        )
+        self.assertIsNone(r_gui.err)
+        gui_main = [b for b in self.gw.bodies if b.get("tools")][-1]["messages"]
+        gui_rc = max(len(m.get("reasoning_content") or "") for m in gui_main if m.get("role") == "assistant")
+        self.assertEqual(gui_rc, 8000)
+
     def test_prompts_v32_rules(self):
         self.assertIn("Save large data or detailed logs to files in /tmp/w/", prompts.SYSTEM)
         self.assertIn("concise summaries or counts", prompts.SYSTEM)
         self.assertIn("Always use `from web import *`", prompts.WEB)
         self.assertIn("instead of writing raw `curl` or `urllib`", prompts.WEB)
+        self.assertIn("not only internal reasoning", prompts.GUI)
+        self.assertIn("as you turn pages", prompts.GUI)
 
 
 if __name__ == "__main__":
