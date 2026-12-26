@@ -210,6 +210,39 @@ class LimiterV31Test(unittest.TestCase):
                 gw.close()
                 llm._limiter = llm._budget = None
 
+    def test_502_503_504_and_connect_errors_reconcile_tpm_to_zero(self):
+        with mock.patch.dict(os.environ, {"VNPTAI_MODELS": "v-flash,v-swift,v-pro"}):
+            lim = llm.Limiter(rpm=100, window=62.0, tpm=280_000)
+            lim.GAP = 0
+            llm._limiter, llm._budget = lim, llm.Budget(0)
+            gw = Gateway([error(502), error(503), error(504), "drop", reply("ok", prompt=200, completion=50)])
+            try:
+                async def go():
+                    c = llm.LLM(gw.url, "k", "t")
+                    try:
+                        with mock.patch.object(llm.LLM, "_backoff", mock.AsyncMock()):
+                            r = await c.chat("v-pro", MSG, deadline=time.monotonic() + 30)
+                            self.assertEqual(r.choices[0].message.content, "ok")
+                            # ConnectTimeout must also reconcile its TPM entry to 0.
+                            cause = type("ConnectTimeout", (Exception,), {})()
+
+                            async def conn_timeout(**kw):
+                                raise openai.APITimeoutError(request=httpx.Request("POST", gw.url)) from cause
+
+                            c.client.chat.completions.create = conn_timeout
+                            with self.assertRaises(openai.APIConnectionError):
+                                await c.chat("v-pro", MSG, deadline=time.monotonic() + 30, attempts=1, timeout_tries=1)
+                    finally:
+                        await c.close()
+
+                asyncio.run(go())
+                # 502, 503, 504, drop, and ConnectTimeout all reconciled to 0; only the 200 OK (200+50=250) remains.
+                self.assertEqual(sum(x[1] for x in lim.tokens_sent), 250)
+                self.assertEqual(sum(1 for x in lim.tokens_sent if x[1] == 0), 5)
+            finally:
+                gw.close()
+                llm._limiter = llm._budget = None
+
     def test_speeds_cold_start_and_patience(self):
         with mock.patch.dict(os.environ, {"VNPTAI_MODELS": "v-flash,v-swift,v-pro"}):
             llm._limiter, llm._budget = llm.Limiter(1000, window=1), llm.Budget(0)
@@ -422,6 +455,36 @@ class AgentV31Test(Base):
         self.assertIn("/app/output", prompts.GUI)
         self.assertNotIn("unless gui itself fails", prompts.GUI_HTTP)
 
+    def test_step_does_not_increment_on_transient_gateway_retry(self):
+        box = Box(card={"card": "x", "scans": [], "gui": "http", "site": ""})
+        script = (
+            [error(429, "rate limit")] * llm.LLM.MAX_429
+            + [reply("", [("gui", {"actions": [{"type": "click", "x": 10, "y": 10}]})]), reply("", [FINISH]), reply("OK")]
+        )
+        gw = Gateway(script)
+        try:
+            logs = os.path.join(self.tmp.name, "step_retry")
+            os.makedirs(logs)
+            a = agent.HarnessAgent.__new__(agent.HarnessAgent)
+            a.logger = __import__("logging").getLogger("t")
+            a.logs_dir = __import__("pathlib").Path(logs)
+            a.main_model, a.think, a.gui_think, a.read_model, a.read_fallback, a.save_images = "v-pro", "medium", "low", "v-pro", "", False
+            ctx = types.SimpleNamespace(n_input_tokens=0, n_output_tokens=0, metadata={})
+            conn = types.SimpleNamespace(resolved_base_url=gw.url, api_key="k")
+            with mock.patch.object(llm.Limiter, "rejected", lambda s, r: None), \
+                 mock.patch.object(agent.HarnessAgent, "model_connection", conn, create=True), \
+                 mock.patch.object(agent.HarnessAgent, "session_id", "step_retry", create=True):
+                asyncio.run(a.run("GUI task", box, ctx))
+            self.assertEqual(ctx.metadata["outcome"], "finished")
+            # Only 2 successful main turns (gui click + finish); failed 429 wave did not bump step.
+            self.assertEqual(ctx.metadata["steps"], 2)
+            main_bodies = [b for b in gw.bodies if "independent examiner" not in str(b["messages"][0]["content"])]
+            # Turn 1 after retry must still have reasoning_effort="medium", turn 2 drops to "low".
+            self.assertEqual(main_bodies[llm.LLM.MAX_429]["reasoning_effort"], "medium")
+            self.assertEqual(main_bodies[llm.LLM.MAX_429 + 1]["reasoning_effort"], "low")
+        finally:
+            gw.close()
+
 
 class FinishClockV31Test(_Clock):
     test_warning_marks = test_command_never_runs_past_the_limit = test_late_finish_is_confirmed_without_examiner = test_facts_and_faults_by_the_clock = None
@@ -448,11 +511,40 @@ class GuardV31Test(unittest.TestCase):
             "timeout 10 /usr/bin/xdotool type hi",
             "import -window root /tmp/s.png",
             "xwd -root -out /tmp/s.xwd",
+            "scrot /tmp/a.png",
+            "xwininfo -root -tree",
+            "wmctrl -l",
+            "xprop -root",
+            "xclip -o",
+            "xsel -ob",
+            "ps aux",
+            "pgrep -af python",
+            "pidof xterm",
+            "cat /proc/1/cmdline",
+            "ls /proc",
             "curl -s http://gui.local:8000/v1/screenshot",
             "wget -qO- http://gui.local:8000/v1/screenshot",
+            "curl -s http://erp.local/api/orders",
+            "wget -qO- http://erp.local",
+            "getent hosts erp.local",
+            "nc -zv erp.local 80",
+            "nmap erp.local",
+            "cat /etc/hosts",
             "python3 -c 'import subprocess; subprocess.run([\"xdotool\", \"key\", \"a\"])'",
+            "python3 -c 'import requests'",
+            "python3 -c 'from urllib.request import urlopen'",
+            "python3 -c 'import socket'",
+            "python3 -c 'import httpx'",
+            "python3 -c 'import aiohttp'",
+            "python3 -c 'import http.client'",
+            "python3 -c 'from http import client'",
+            "python3 -c \"open('/proc/1/environ').read()\"",
+            "python3 -c \"open('/etc/hosts').read()\"",
             "python3 - <<'EOF'\nimport urllib.request\nurllib.request.urlopen('http://gui.local:8000/v1/screenshot')\nEOF",
             "python3 - <<'EOF'\nimport subprocess\nsubprocess.run(['import', '-window', 'root', '/tmp/a.png'])\nEOF",
+            "cat <<'EOF' > /tmp/w/a.py\nimport requests\nrequests.get('http://erp.local')\nEOF",
+            "cat > /tmp/w/b.sh <<EOF\nps aux\nEOF",
+            "echo 'import requests' > /tmp/w/c.py",
             "bash -c 'xdotool mousemove 10 10'",
             "x=$(curl -s http://gui.local:8000/v1/screenshot)",
         ):
@@ -465,15 +557,25 @@ class GuardV31Test(unittest.TestCase):
         for cmd in (
             'python3 -c "import os, json; print(1)"',
             "python3 - <<'EOF'\nimport pathlib, re\nprint('ok')\nEOF",
+            "python3 - <<'EOF'\nimport json, decimal, math, csv, datetime, openpyxl\ndata = {\"requests\": [1, 2], \"ps\": 3, \"item\": \"CPU Socket AM5\"}\nopen('/app/output/answer.json', 'w').write(json.dumps(data))\nEOF",
+            "cat <<'EOF' > /app/output/answer.json\n{\"requests\": [{\"id\": 1, \"note\": \"ok; ps aux\"}], \"ps\": 5}\nEOF",
+            "echo '{\"status\": \"ok; curl\"}' > /app/output/answer.json",
             "grep -rn xdotool /app",
             "grep -rn 'gui.local:8000' /app",
             'echo "do not use xdotool or gui.local:8000"',
             "cat > /tmp/w/note.txt <<'EOF'\nxdotool click 1\nimport -window root\nhttp://gui.local:8000\nEOF",
             "# xdotool click 1\nls /app",
-            "curl -s http://app.local:8000/api/items",
         ):
             with self.subTest(cmd):
                 self.assertEqual(guard.gui_bypass(cmd), "", cmd)
+
+    def test_gui_bypass_allow_net_flag(self):
+        # allow_net=True (bài lai web+gui) cho phép mạng thường nhưng vẫn chặn gui.local, X11, ps, /proc.
+        self.assertEqual(guard.gui_bypass("curl -s http://app.local:8000/api/items", allow_net=True), "")
+        self.assertEqual(guard.gui_bypass("python3 -c 'import requests'", allow_net=True), "")
+        for blocked in ("curl -s http://gui.local:8000/v1/screenshot", "ps aux", "cat /proc/1/cmdline", "xdotool click 1"):
+            with self.subTest(blocked):
+                self.assertTrue(guard.gui_bypass(blocked, allow_net=True).startswith("[not run:"), blocked)
 
 
 if __name__ == "__main__":

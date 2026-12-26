@@ -250,11 +250,11 @@ class LoopTest(Base):
 
     def test_x11_command_that_touches_the_screen_returns_the_picture(self):
         box = Box(card={"card": "x", "scans": [], "gui": "x11", "site": ""})
-        shots = iter(["QUJD", "QUJD", "WFla", "WFla", "WFla"])
-        box.screen = lambda s: json.dumps({"shot": "final", "w": 1280, "h": 720, "b64": next(shots)})
-        self.run_one([reply("", [("bash", {"command": "scrot /tmp/w/s1.png"})]), reply("", [("bash", {"command": "scrot /tmp/w/s2.png"})]), reply("", [("bash", {"command": "ls"})]), reply("", [FINISH])], box)
-        kinds = [type(b["messages"][-1]["content"]).__name__ for b in self.gw.bodies[1:4]]
-        self.assertEqual(kinds, ["str", "list", "str"])       # màn hình không đổi thì không gửi lại ảnh cũ
+        r = self.run_one([reply("", [("bash", {"command": "scrot /tmp/w/s1.png"})]), reply("", [("bash", {"command": "ls"})]), reply("", [FINISH])], box)
+        self.assertIsNone(r.err)
+        self.assertFalse(any("scrot" in s for s in box.scripts))
+        self.assertIn("ls", box.scripts)
+        self.assertIn("[not run: calling scrot from bash is disabled on screen tasks", r.raw)
 
     def test_actions_with_a_lost_quote_are_repaired_and_other_damage_is_reported(self):
         box = Box(card={"card": "khảo sát", "scans": [], "gui": "http", "site": ""})

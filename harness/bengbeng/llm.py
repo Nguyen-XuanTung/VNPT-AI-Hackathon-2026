@@ -406,7 +406,7 @@ class LLM:
                     sure, unsure = (u.prompt_tokens + u.completion_tokens, 0) if u else (0, guess)
                 except openai.APIStatusError as e:
                     code = e.status_code
-                    if code in (400, 401, 403, 404, 429):
+                    if code in (400, 401, 403, 404, 429, 502, 503, 504):
                         lim.reconcile(tok_entry, 0)
                     unsure = 0 if code in (400, 401, 403, 404) else guess       # 429, 5xx: gateway không nói có trừ quota không
                     head = {k: v for k, v in e.response.headers.items() if "retry" in k.lower() or "ratelimit" in k.lower()}
@@ -451,6 +451,8 @@ class LLM:
                     other += 1
                     lim.failed()
                     slow = isinstance(e, openai.APITimeoutError) and type(e.__cause__).__name__ != "ConnectTimeout"      # không nối được máy chủ là mất mạng, không phải treo; so bằng tên vì SDK mới dùng httpx2 thay cho httpx
+                    if not slow:
+                        lim.reconcile(tok_entry, 0)
                     timed_out = slow
                     hangs += slow
                     if other >= (timeout_tries if slow and timeout_tries else attempts or (self.MAX_OTHER if slow else self.MAX_DOWN)):

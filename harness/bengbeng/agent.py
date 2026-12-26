@@ -411,17 +411,18 @@ class Run:
     # ---- lịch sử hội thoại ----------------------------------------------------------------------------------------
     def outgoing(self) -> list[dict]:
         """Bản gửi đi: giữ đề, khảo sát và các bước gần; ảnh cũ và kết quả dài đã cũ được thay bằng phần đầu và đường dẫn."""
+        step = self.step + 1
         for keep, imgs, cut, think, brief in ((KEEP_STEPS, KEEP_IMAGES, 700, KEEP_THOUGHTS, OLD_THOUGHT), (3, 2, 400, 3, 700), (2, 1, 200, 2, 400), (1, 1, 120, 1, 0)):
             pics = [i for i, m in enumerate(self.messages) if isinstance(m["content"], list) and any(p["type"] != "text" for p in m["content"])]
             show, out = set(pics[-imgs:]), []
             for i, m in enumerate(self.messages):
-                old = self.step - m.get("_step", self.step) >= keep
+                old = step - m.get("_step", step) >= keep
                 x = {k: v for k, v in m.items() if not k.startswith("_")}
                 if isinstance(x["content"], list) and i not in show:
                     x["content"] = "\n".join(p["text"] if p["type"] == "text" else "[image removed]" for p in x["content"])
                 if old and i > 1 and isinstance(x["content"], str) and len(x["content"]) > cut + 400 and m["role"] == "tool":
                     x["content"] = x["content"][:cut] + f"\n...[older output shortened{'; full text in ' + m['_file'] if m.get('_file') else ''}]"
-                if x.get("reasoning_content") and self.step - m.get("_step", self.step) > think:
+                if x.get("reasoning_content") and step - m.get("_step", step) > think:
                     t = x.pop("reasoning_content")
                     if brief:
                         x["reasoning_content"] = t if len(t) <= brief else t[:brief * 2 // 3] + " ... " + t[-brief // 3:]
@@ -502,10 +503,10 @@ class Run:
             if self.elapsed >= STOP - 8:
                 self.out_of_time()
                 break
-            self.step += 1
+            next_step = self.step + 1
             if self.gui and self.a.gui_think:
                 late_turn = self.elapsed >= LAST_CALL or self.warned >= 2
-                use_high = not late_turn and (self.step == 1 or bool(silent) or self.gui_boost)
+                use_high = not late_turn and (next_step == 1 or bool(silent) or self.gui_boost)
                 think = self.a.think if use_high else self.a.gui_think
             else:
                 think = self.a.think
@@ -560,6 +561,7 @@ class Run:
                     break
                 silent += 1
                 continue
+            self.step = next_step
             broken = gw_waves = 0
             rec = self.traj.response(r, role="main", think=think)
             msg = r.choices[0].message
@@ -728,18 +730,13 @@ class Run:
                 if heavy:
                     return heavy, None, False
                 if self.gui:
-                    bypass = guard.gui_bypass(cmd)
+                    bypass = guard.gui_bypass(cmd, allow_net=self.web)
                     if bypass:
                         return bypass, None, False
                 out = await self.sh(cmd, min(float(a.get("timeout") or 90), max(20.0, STOP - 45 - self.elapsed)))      # chừa một lượt để chốt bài
                 text, file = (out.strip() or "(no output)") + note, f"/tmp/w/o{self.n}.txt"
                 self.raw = self.raw or self.web and guard.direct_http(cmd)
                 self.touched += bool((self.gui or self.raw) and not guard.reads_only(cmd))
-                if self.gui == "x11" and re.search(r"\bxdotool\b|\bimport\s+-window|\bscrot\b|\bxwd\b", cmd):       # vừa chạm màn hình bằng lệnh: trả luôn ảnh, khỏi tốn một lượt mở ảnh
-                    shot = await self.look()
-                    if isinstance(shot, dict):
-                        return [{"type": "text", "text": text + "\n[screen now]"}, shot], file, False
-                    text += shot
                 return text, file, False
             if name == "edit":
                 e = a.get("edits") or [{"old": a.get("old"), "new": a.get("new")}]
@@ -749,7 +746,7 @@ class Run:
                     if heavy:
                         return heavy, None, False
                     if self.gui:
-                        bypass = guard.gui_bypass(then)
+                        bypass = guard.gui_bypass(then, allow_net=self.web)
                         if bypass:
                             return bypass, None, False
                 spec = f"/tmp/.hx/e{self.n + 1}.json"

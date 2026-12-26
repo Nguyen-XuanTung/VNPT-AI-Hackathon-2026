@@ -76,56 +76,127 @@ def direct_http(script: str) -> bool:
     return bool(_HTTP.search(re.sub(r"\\\n", " ", script)))
 
 
-_PASSIVE_HOST = {"echo", "printf", "grep", "egrep", "fgrep", "rg", "cat", "head", "tail", "sed", "awk"}
-_PY_BYPASS = (
-    ("xdotool", re.compile(r"""["'](?:\S*/)?xdotool["']|\b(?:os\.(?:system|popen|exec\w*)|subprocess\.\w+)\s*\([^)\n]*\bxdotool\b""")),
-    ("xwd", re.compile(r"""["'](?:\S*/)?xwd["']|\b(?:os\.(?:system|popen|exec\w*)|subprocess\.\w+)\s*\([^)\n]*\bxwd\b""")),
-    ("import -window", re.compile(r"""["'](?:\S*/)?import["']\s*,\s*["']-window["']|\b(?:os\.(?:system|popen|exec\w*)|subprocess\.\w+)\s*\([^)\n]*\bimport\s+-window\b""")),
-    ("gui.local:8000", re.compile(r"\bgui\.local:8000\b", re.I)),
-)
+_X11_CMDS = {"xdotool", "xwd", "scrot", "xwininfo", "wmctrl", "xprop", "xclip", "xsel"}
+_PROC_CMDS = {"ps", "pgrep", "pidof"}
+_NET_CMDS = {"curl", "wget", "getent", "nc", "ncat", "netcat", "nmap"}
+_PY_NET_MODS = ("urllib", "requests", "httpx", "aiohttp", "socket")
+_REDIR_PY = re.compile(r"(?:>|>>|\btee\b(?:\s+-\S+)*)\s*['\"]?[^\s'\";|&]+\.pyw?\b")
+_REDIR_SH = re.compile(r"(?:>|>>|\btee\b(?:\s+-\S+)*)\s*['\"]?[^\s'\";|&]+\.(?:sh|bash)\b")
+_SHELL_CALL = r"\b(?:os\.(?:system|popen|exec\w*|spawn\w*)|subprocess\.\w+|Popen)\s*\("
 
 
-def gui_bypass(script: str) -> str:
-    """Chặn lệnh điều khiển màn hình trực tiếp từ bash khi tool `gui` đang bật (giữ 100% thao tác qua `gui`)."""
+def _mask_quoted_seps(chunk: str) -> str:
+    return re.sub(r'\'[^\']*\'|"(?:[^"\\`$]|\\.|\$(?!\())*"', lambda m: re.sub(r"[;|&(){}]", " ", m[0]), chunk)
+
+
+def _scan_py_body(body: str, allow_net: bool, hit: set[str]) -> None:
+    cleaned = re.sub(r"(?m)^[ \t]*#.*$", "", body)
+    if re.search(r"\bgui\.local(?::\d+)?\b", cleaned, re.I):
+        hit.add("gui.local")
+    if re.search(r"""["']/proc(?:/|["'])""", cleaned):
+        hit.add("/proc")
+    if re.search(rf"""["'](?:\S*/)?import["']\s*,\s*["']-window["']|{_SHELL_CALL}[^)\n]*\bimport\s+-window\b""", cleaned):
+        hit.add("import -window")
+
+    tools = _X11_CMDS | _PROC_CMDS | (set() if allow_net else _NET_CMDS)
+    tool_alt = "|".join(sorted(tools))
+    # Bắt lệnh trong list/tuple/call (vd ["ps", "aux"], Popen(["curl", ...])) mà không bắt dict key {"ps": 3} hay row["ps"]
+    argv_rx = re.compile(rf"""(?:(?<![\w\]\)])\[|\(|(?:^|[,=])\s*)["'](?:\S*/)?({tool_alt})["'](?!\s*:)""", re.M)
+    shell_rx = re.compile(rf"""{_SHELL_CALL}[^)\n]*\b({tool_alt})\b""")
+    for rx in (argv_rx, shell_rx):
+        for m in rx.finditer(cleaned):
+            hit.add(m[1])
+
+    if not allow_net:
+        if re.search(r"""["']/etc/hosts["']""", cleaned):
+            hit.add("/etc/hosts")
+        for m in _IMPORT.finditer(cleaned):
+            if m[1]:
+                root = m[1].split(".")[0]
+                if root in _PY_NET_MODS:
+                    hit.add(root)
+                elif m[1] == "http" or m[1].startswith("http.client"):
+                    if m[1].startswith("http.client"):
+                        hit.add("http.client")
+                    else:
+                        line_tail = cleaned[m.end():cleaned.find("\n", m.end()) if "\n" in cleaned[m.end():] else len(cleaned)]
+                        if re.search(r"\bclient\b", line_tail):
+                            hit.add("http.client")
+            elif m[2]:
+                for raw in m[2].split(","):
+                    mod = raw.strip().split()[0] if raw.strip() else ""
+                    if mod.startswith("http.client"):
+                        hit.add("http.client")
+                    elif mod.split(".")[0] in _PY_NET_MODS:
+                        hit.add(mod.split(".")[0])
+        for m in re.finditer(r"""(?:__import__|import_module)\s*\(\s*["'](urllib|requests|httpx|aiohttp|socket|http\.client)\b""", cleaned):
+            hit.add(m[1])
+        for m in re.finditer(r"\b(urllib|requests|httpx|aiohttp|socket)\s*\.\s*[A-Za-z_]\w*\s*\(", cleaned):
+            hit.add(m[1])
+        if re.search(r"\bhttp\.client\b", cleaned):
+            hit.add("http.client")
+
+
+def gui_bypass(script: str, allow_net: bool = False) -> str:
+    """Chặn lệnh điều khiển màn hình trực tiếp, soi tiến trình và (khi `not allow_net`) gọi mạng trực tiếp từ bash trên task GUI."""
     s = re.sub(r"\\\n", " ", script)
     py_bodies: list[str] = []
     sh_bodies: list[str] = []
 
     def _split_heredoc(m):
-        cmd = m["cmd"]
-        if re.search(r"\bpython[\d.]*(?:\s+-\w+)*\s*-?\s*$", cmd):
-            py_bodies.append(m["body"])
-        elif re.search(r"\b(?:ba|da)?sh(?:\s+-\w+)*\s*$", cmd):
-            sh_bodies.append(m["body"])
-        return cmd + " " + m["rest"]
+        cmd, rest, body = m["cmd"], m["rest"], m["body"]
+        head = f"{cmd} {rest}"
+        first = body.lstrip().splitlines()[0] if body.strip() else ""
+        if (re.search(r"\bpython[\d.]*(?:\s+-\w+)*\s*-?\s*$", cmd)
+                or _REDIR_PY.search(head)
+                or (first.startswith("#!") and "python" in first)):
+            py_bodies.append(body)
+        elif (re.search(r"\b(?:ba|da)?sh(?:\s+-\w+)*\s*$", cmd)
+              or _REDIR_SH.search(head)
+              or (first.startswith("#!") and re.search(r"\b(?:ba|da)?sh\b", first))):
+            sh_bodies.append(body)
+        return head
 
     s = _HEREDOC.sub(_split_heredoc, s)
-    s = re.sub(r"""\bpython[\d.]*\s+-c\s+("(?:[^"\\]|\\.)*"|'[^']*')""", lambda m: py_bodies.append(m[1]) or "python3", s, flags=re.S)
+    s = re.sub(r"""\bpython[\d.]*\s+-c\s+("(?:[^"\\]|\\.)*"|'[^']*')""", lambda m: py_bodies.append(m[1][1:-1]) or "python3", s, flags=re.S)
     s = re.sub(r"""\b(?:ba|da)?sh\s+-\w*c\w*\s+("(?:[^"\\]|\\.)*"|'[^']*')""", lambda m: sh_bodies.append(m[1][1:-1]) or "bash", s, flags=re.S)
+
+    for line in s.split("\n"):
+        if _REDIR_PY.search(line):
+            for q in re.findall(r'\'(?:[^\'\\]|\\.)*\'|"(?:[^"\\]|\\.)*"', line):
+                py_bodies.append(q[1:-1])
+        elif _REDIR_SH.search(line):
+            for q in re.findall(r'\'(?:[^\'\\]|\\.)*\'|"(?:[^"\\]|\\.)*"', line):
+                sh_bodies.append(q[1:-1])
 
     hit: set[str] = set()
     for body in py_bodies:
-        for label, rx in _PY_BYPASS:
-            if rx.search(body):
-                hit.add(label)
+        _scan_py_body(body, allow_net, hit)
 
     for chunk in (s, *sh_bodies):
         chunk = re.sub(r"(?m)(^|[ \t])#.*$", r"\1", chunk)
-        for line in chunk.split("\n"):
+        masked = _mask_quoted_seps(chunk)
+        for line in masked.split("\n"):
             for part in re.split(r"&&|\|\||[;|&(){}]|\$\(|`", line):
                 stripped = re.sub(rf"^\s*{_PRE}", "", part)
                 w = stripped.split()
                 if not w:
                     continue
                 cmd = w[0].strip("\"'").rsplit("/", 1)[-1]
-                if cmd == "xdotool":
-                    hit.add("xdotool")
-                elif cmd == "xwd":
-                    hit.add("xwd")
+                if cmd in _X11_CMDS or cmd in _PROC_CMDS:
+                    hit.add(cmd)
                 elif cmd == "import" and re.search(r"\s-window\b", part):
                     hit.add("import -window")
-                if cmd not in _PASSIVE_HOST and re.search(r"\bgui\.local:8000\b", part, re.I):
-                    hit.add("gui.local:8000")
+                if not allow_net and cmd in _NET_CMDS:
+                    hit.add(cmd)
+                if cmd not in {"echo", "printf"} and re.search(r"(?:^|[\s'\"=<>:(])/proc(?:/|\b)", part):
+                    hit.add("/proc")
+                if not allow_net and cmd not in {"echo", "printf"} and re.search(r"(?:^|[\s'\"=<>:(])/etc/hosts\b", part):
+                    hit.add("/etc/hosts")
+                if not allow_net and re.search(r"/dev/(?:tcp|udp)/", part):
+                    hit.add("/dev/tcp")
+                if cmd not in {"echo", "printf", "grep", "egrep", "fgrep", "rg"} and re.search(r"\bgui\.local(?::\d+)?\b", part, re.I):
+                    hit.add("gui.local")
 
     if not hit:
         return ""
