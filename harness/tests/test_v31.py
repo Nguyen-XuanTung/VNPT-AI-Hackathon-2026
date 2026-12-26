@@ -454,6 +454,9 @@ class AgentV31Test(Base):
         self.assertIn("dropdown or combobox", prompts.GUI)
         self.assertIn("/app/output", prompts.GUI)
         self.assertNotIn("unless gui itself fails", prompts.GUI_HTTP)
+        self.assertIn("application URLs", prompts.GUI_HTTP)
+        self.assertIn("ERP", prompts.GUI_HTTP)
+        self.assertIn("ERP", prompts.GUI_NOTE)
 
     def test_step_does_not_increment_on_transient_gateway_retry(self):
         box = Box(card={"card": "x", "scans": [], "gui": "http", "site": ""})
@@ -522,6 +525,8 @@ class GuardV31Test(unittest.TestCase):
             "pidof xterm",
             "cat /proc/1/cmdline",
             "ls /proc",
+            "find /proc -maxdepth 2 -name cmdline",
+            "find / -path '/proc/*/environ'",
             "curl -s http://gui.local:8000/v1/screenshot",
             "wget -qO- http://gui.local:8000/v1/screenshot",
             "curl -s http://erp.local/api/orders",
@@ -565,6 +570,9 @@ class GuardV31Test(unittest.TestCase):
             'echo "do not use xdotool or gui.local:8000"',
             "cat > /tmp/w/note.txt <<'EOF'\nxdotool click 1\nimport -window root\nhttp://gui.local:8000\nEOF",
             "# xdotool click 1\nls /app",
+            "mkdir -p /tmp/w /app/output; find / -name '*.pdf' -not -path '/usr/*' -not -path '/proc/*' 2>/dev/null | head",
+            "find / ! -path '/proc*' -name '*.txt'",
+            "find / -path /proc -prune -o -name '*.pdf' -print",
         ):
             with self.subTest(cmd):
                 self.assertEqual(guard.gui_bypass(cmd), "", cmd)

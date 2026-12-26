@@ -82,6 +82,10 @@ _NET_CMDS = {"curl", "wget", "getent", "nc", "ncat", "netcat", "nmap"}
 _PY_NET_MODS = ("urllib", "requests", "httpx", "aiohttp", "socket")
 _REDIR_PY = re.compile(r"(?:>|>>|\btee\b(?:\s+-\S+)*)\s*['\"]?[^\s'\";|&]+\.pyw?\b")
 _REDIR_SH = re.compile(r"(?:>|>>|\btee\b(?:\s+-\S+)*)\s*['\"]?[^\s'\";|&]+\.(?:sh|bash)\b")
+_FIND_PROC_EXCL = re.compile(
+    r"""(?:(?:-not|\\?!)\s+-(?:i?path|i?wholename)\s+['"]?/proc(?:/[^\s'"]*)?\*?['"]?"""
+    r"""|-(?:i?path|i?wholename)\s+['"]?/proc(?:/[^\s'"]*)?\*?['"]?\s+-prune)(?=\s|$)"""
+)
 _SHELL_CALL = r"\b(?:os\.(?:system|popen|exec\w*|spawn\w*)|subprocess\.\w+|Popen)\s*\("
 
 
@@ -189,7 +193,8 @@ def gui_bypass(script: str, allow_net: bool = False) -> str:
                     hit.add("import -window")
                 if not allow_net and cmd in _NET_CMDS:
                     hit.add(cmd)
-                if cmd not in {"echo", "printf"} and re.search(r"(?:^|[\s'\"=<>:(])/proc(?:/|\b)", part):
+                proc_part = _FIND_PROC_EXCL.sub(" ", part) if cmd == "find" else part
+                if cmd not in {"echo", "printf"} and re.search(r"(?:^|[\s'\"=<>:(])/proc(?:/|\b)", proc_part):
                     hit.add("/proc")
                 if not allow_net and cmd not in {"echo", "printf"} and re.search(r"(?:^|[\s'\"=<>:(])/etc/hosts\b", part):
                     hit.add("/etc/hosts")

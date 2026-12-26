@@ -54,9 +54,9 @@ GUI_X11 = "\n- This screen is a plain X11 display inside the container (no brows
 
 
 GUI_HTTP = """
-- The desktop service described in the task is already connected to the gui tool: its address and token are configured and a screenshot was received. Use gui for the screen from the first turn; never call the screen service from bash."""
+- The desktop service described in the task is already connected to the gui tool: its address and token are configured and a screenshot was received. Use gui for the screen from the first turn; never call the screen service from bash, and never use curl, wget, ps or scripts from bash to access application URLs shown on the screen (such as internal web, ERP or mail apps) — all interaction with those applications must go through the gui tool."""
 
-GUI_NOTE = "\n\n[From the harness, not part of the task: the screen service described above is already wired to your `gui` tool, address and token included. Its pictures and actions come through `gui`; it needs no client and no test from bash.]"
+GUI_NOTE = "\n\n[From the harness, not part of the task: the screen service described above is already wired to your `gui` tool, address and token included. Do not call the screen service or any application URL visible on the screen (internal web/ERP/mail) with `curl`, `wget`, `ps` or scripts from `bash` — bash network/process probing is blocked on screen tasks; interact with the application exclusively through `gui`.]"
 
 
 def tools(gui: bool) -> list[dict]:
