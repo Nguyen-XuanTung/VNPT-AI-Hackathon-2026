@@ -46,7 +46,7 @@ ENV = {"CURL_HOME": BOX, "PYTHONPATH": f"{BOX}:{BOX}/openpyxl.pyz", "PYTHONDONTW
 OUT_CAP = 9500           # ký tự tối đa của một kết quả lệnh
 SCALE = "; its right edge is x=1000, its bottom edge y=1000"      # nhắc thang tọa độ ngay cạnh ảnh: model hay ước điểm ảnh rồi quên quy đổi
 TAG = re.compile(r"<(?:no |blank |empty |missing )?signature[^>]*>")
-SIGN = re.compile(r"signature|chữ ký|\(ký|\bký tên|\bký,", re.I)       # trang có ô ký
+SIGN = re.compile(r"signature|chữ ký|\(ký|\bký tên|(?<!đăng )\bký,", re.I)       # trang có ô ký
 SIGN_LINE = "[signature places, each looked at separately: "
 SIGN_PAGES = 27                                                             # khoảng 50 nghìn token, vừa hạn mức phút của V Swift ở vòng Public
 MANY_SHOTS = 5            # từ chừng này ảnh trong một lần gọi thì bộ đọc chép ra chữ; ít hơn thì model lái tự xem
@@ -452,7 +452,7 @@ class Run:
             p.unlink(missing_ok=True)
         return "true"
 
-    def pages_text(self, res: dict[str, str], path: str, cap: int) -> str:
+    def pages_text(self, res: dict[str, str], path: str, cap: int, scans: bool = True) -> str:
         """Chữ của các trang đã đọc, gọn trong `cap`: tệp nêu tên trong đề và tệp ít trang được hiện trọn trước, phần còn lại chỉ hiện đoạn đầu."""
         lost = [k for k, v in res.items() if v.startswith(("[NOT READ", "[ERROR"))]
         head = f"{len(res) - len(lost)} pages transcribed, saved as JSON {{label: text}} in {path}\n"
@@ -460,7 +460,7 @@ class Run:
             head += (f"NOT READ: {', '.join(lost[:30])}{' ...' if len(lost) > 30 else ''}. Their content is unknown, which is not the same as empty: "
                      "call read_pages on just these items, or look with view, before concluding anything from them.\n")
         seen, form = sum(SIGN_LINE in v for v in res.values()), sum(bool(SIGN.search(v)) for v in res.values())
-        if form > seen:
+        if scans and form > seen:                                            # màn hình ứng dụng có chữ "chữ ký" không phải trang có ô ký
             head += f"Signature places were looked at one by one on {seen} of {form} pages that have them; on the others an empty place may have been transcribed as signed, so view those pages where a signature decides.\n"
         full = {k: f"[{k}]\n{v}" for k, v in res.items()}
         if sum(map(len, full.values())) <= cap:
@@ -964,7 +964,7 @@ class Run:
         except (OutOfTime, EmptyReply, openai.APIError):
             return "", None
         again = [f"[{', '.join(v[1:])}: same screen as {v[0]}]" for v in same.values() if len(v) > 1]
-        text = self.pages_text(res, path, 9000).replace(" pages transcribed", " screens transcribed by the reader", 1).replace("call read_pages on just these items, or look with view, before", "open these screens again before", 1)
+        text = self.pages_text(res, path, 9000, scans=False).replace(" pages transcribed", " screens transcribed by the reader", 1).replace("call read_pages on just these items, or look with view, before", "open these screens again before", 1)
         return text + "".join("\n" + x for x in again), path
 
     def seen_before(self, b64: str) -> str:

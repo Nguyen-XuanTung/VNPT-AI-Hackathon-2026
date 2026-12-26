@@ -256,7 +256,7 @@ class ReaderTest(Base):
                 seen.append((body["model"].split("-")[-1], n))
                 if dead == "empty" and seen[-1][0] != "pro":
                     return reply("\n".join(f"=== [{i + 1}]" for i in range(n)))
-                return {"_status": 500, "error": {"message": "x"}} if dead == "dead" else reply("\n".join(f"=== [{i + 1}]\nHạn: {i + 1}/12/2026" for i in range(n)))
+                return {"_status": 500, "error": {"message": "x"}} if dead == "dead" else reply("\n".join(f"=== [{i + 1}]\nHạn: {i + 1}/12/2026\nChữ ký số: chưa có" for i in range(n)))
             box = Box(card=SCREEN)
             calls = [0]
 
@@ -274,6 +274,7 @@ class ReaderTest(Base):
             self.assertEqual((seen[0], {m for m, _ in seen[1:]}, pics), (("flash", 6), {"pro"} if dead else set(), 1))              # bảy ảnh, hai ảnh trùng nhau chỉ đọc một lần
             for w in ("[shot3 h/phieu/2]", "Hạn: 2/12/2026", "shot2 h/phieu/1: same screen as shot1 h/phieu/0", "/tmp/w/pages"):
                 self.assertIn(w, words)
+            self.assertNotIn("Signature places", words)                      # màn hình có chữ "chữ ký" không phải trang có ô ký
 
     def test_a_reader_that_hangs_is_replaced_at_once_and_the_batch_is_not_split(self):
         seen = []
