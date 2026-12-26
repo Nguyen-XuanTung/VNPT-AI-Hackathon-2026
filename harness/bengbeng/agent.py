@@ -40,13 +40,13 @@ AUDIT_THINK = "low"      # đo trên các lượt đã chấm: mức medium hay 
 GATEWAY_DOWN = 60.0      # lỗi gateway kéo dài từng này giây ngay trước khi dừng thì lượt được coi là hỏng vì gateway
 BOX = "/tmp/.hx"
 ENV = {"CURL_HOME": BOX, "PYTHONPATH": f"{BOX}:{BOX}/openpyxl.pyz", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUTF8": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1"}
-OUT_CAP = 7000           # ký tự tối đa của một kết quả lệnh
+OUT_CAP = 5500           # ký tự tối đa của một kết quả lệnh
 REPLY_CAP = 5000         # token tối đa của một câu trả lời, kể cả suy luận (đo được: 97% dưới 3.500); bị cắt thì nhắc và nới ở lần sau
-KEEP_STEPS = 5           # số bước gần nhất giữ nguyên kết quả dài
-KEEP_IMAGES = 3          # số tin nhắn có ảnh gần nhất được giữ
-KEEP_THOUGHTS = 4        # số bước gần nhất gửi lại nguyên phần suy luận (gateway nhận reasoning_content, model đọc được)
-OLD_THOUGHT = 1100       # suy luận cũ hơn được rút còn chừng này ký tự; bỏ hẳn thì model quên quyết định đã chốt
-SOFT_CONTEXT = 44_000    # vượt mốc này thì cắt lịch sử mạnh hơn (hai trong ba model có 64K)
+KEEP_STEPS = 3           # số bước gần nhất giữ nguyên kết quả dài
+KEEP_IMAGES = 3          # số tin nhắn có ảnh gần nhất được giữ (bài không có GUI chỉ giữ 1)
+KEEP_THOUGHTS = 2        # số bước gần nhất gửi lại nguyên phần suy luận (gateway nhận reasoning_content, model đọc được)
+OLD_THOUGHT = 400        # suy luận cũ hơn được rút còn chừng này ký tự; bỏ hẳn thì model quên quyết định đã chốt
+SOFT_CONTEXT = 26_000    # vượt mốc này thì cắt lịch sử mạnh hơn để giảm tích lũy bậc hai của prompt_tokens
 
 
 KNOWN = ("bash", "edit", "view", "read_pages", "gui", "finish")
@@ -78,7 +78,7 @@ class HarnessAgent(BaseAgent):
     capabilities = AgentCapabilities(base_url=True, atif=True)
 
     def __init__(self, logs_dir: Path, model_name: str | None = None, *, main_model: str = "v-pro", think: str = "medium", gui_think: str = "",
-                 read_model: str = "v-pro", read_fallback: str = "", save_images: bool = False, **kw):
+                 read_model: str = "v-flash", read_fallback: str = "v-pro", save_images: bool = False, **kw):
         """`gui_think`: mức suy luận cho các bước màn hình sau bước đầu, bỏ trống là dùng `think`. `read_fallback`: model đọc lại trang mà
         `read_model` đọc hỏng nhiều lần, bỏ trống là không đổi model."""
         super().__init__(logs_dir, model_name, **kw)
@@ -332,11 +332,19 @@ class Run:
                 r = await self.llm.chat(model, msgs, deadline=deadline, max_tokens=14_000, temperature=0.1, role="reader", attempts=3,
                                         hang_cuts=(cut, 60, 95), timeout_tries=1 if len(batch) > 1 else 3)
             except ContextOverflow:
+                if self.a.read_fallback and model != self.a.read_fallback and len(batch) == 1 and time.monotonic() < deadline - 40:
+                    await one(batch, 2)
+                    return
                 r = None
             except (OutOfTime, BudgetStop, EmptyReply, openai.APIError) as e:
                 failed.append(e)
                 slow = "Timeout" in str(e)                                   # lô dài quá thì chia đôi tiếp; lỗi khác chỉ thử chia một lần
-                if isinstance(e, (OutOfTime, BudgetStop, openai.RateLimitError)) or len(batch) == 1 or depth and not slow:
+                if isinstance(e, (OutOfTime, BudgetStop)):
+                    return
+                if self.a.read_fallback and model != self.a.read_fallback and len(batch) == 1 and time.monotonic() < deadline - 40:
+                    await one(batch, 2)
+                    return
+                if isinstance(e, openai.RateLimitError) or len(batch) == 1 or depth and not slow:
                     return
                 r = None
             got = {}
@@ -412,15 +420,21 @@ class Run:
     def outgoing(self) -> list[dict]:
         """Bản gửi đi: giữ đề, khảo sát và các bước gần; ảnh cũ và kết quả dài đã cũ được thay bằng phần đầu và đường dẫn."""
         step = self.step + 1
-        for keep, imgs, cut, think, brief in ((KEEP_STEPS, KEEP_IMAGES, 700, KEEP_THOUGHTS, OLD_THOUGHT), (3, 2, 400, 3, 700), (2, 1, 200, 2, 400), (1, 1, 120, 1, 0)):
+        base_imgs = KEEP_IMAGES if self.gui else 1
+        tiers = (
+            (KEEP_STEPS, base_imgs, 450, KEEP_THOUGHTS, OLD_THOUGHT),
+            (2, min(base_imgs, 2), 300, 1, 250),
+            (1, 1, 150, 1, 0),
+        )
+        for keep, imgs, cut, think, brief in tiers:
             pics = [i for i, m in enumerate(self.messages) if isinstance(m["content"], list) and any(p["type"] != "text" for p in m["content"])]
-            show, out = set(pics[-imgs:]), []
+            show, out = (set(pics[-imgs:]) if imgs > 0 else set()), []
             for i, m in enumerate(self.messages):
                 old = step - m.get("_step", step) >= keep
                 x = {k: v for k, v in m.items() if not k.startswith("_")}
                 if isinstance(x["content"], list) and i not in show:
                     x["content"] = "\n".join(p["text"] if p["type"] == "text" else "[image removed]" for p in x["content"])
-                if old and i > 1 and isinstance(x["content"], str) and len(x["content"]) > cut + 400 and m["role"] == "tool":
+                if old and i > 1 and isinstance(x["content"], str) and len(x["content"]) > cut + 120 and m["role"] == "tool":
                     x["content"] = x["content"][:cut] + f"\n...[older output shortened{'; full text in ' + m['_file'] if m.get('_file') else ''}]"
                 if x.get("reasoning_content") and step - m.get("_step", step) > think:
                     t = x.pop("reasoning_content")
@@ -446,6 +460,12 @@ class Run:
             return c
 
     # ---- vòng lặp ------------------------------------------------------------------------------------------------
+    def _flash_relief_model(self) -> str:
+        try:
+            return "v-flash" if self.llm.resolve("v-flash") != self.llm.resolve(self.a.main_model) else ""
+        except ModelConfigError:
+            return ""
+
     def out_of_time(self) -> None:
         """Hết giờ. Vòng 2 không chạy lại lượt khi raise exception: luôn ghi rõ nguyên nhân và thoát sạch, giữ nguyên trạng thái đang có."""
         e, since = self.llm.pending, self.llm.pending_since
@@ -498,7 +518,7 @@ class Run:
         self.messages = [{"role": "system", "content": system},
                          {"role": "user", "content": [{"type": "text", "text": user}, *first] if first else user}]
         self.started = self.elapsed
-        silent = broken = gw_waves = 0
+        silent = broken = gw_waves = overflows = 0
         while True:
             if self.elapsed >= STOP - 8:
                 self.out_of_time()
@@ -519,9 +539,13 @@ class Run:
             else:
                 wait, cap = patience(5000, 42, 85), 105
             cuts = (cap,) if silent else (wait, min(cap, wait * 1.35), cap)
+            use_flash = overflows >= 2
+            cur_model = "v-flash" if use_flash else self.a.main_model
+            cur_think = "low" if use_flash else think
+            cur_max = REPLY_CAP if (silent < 1 or overflows) else 11_000
             try:
-                r = await self.llm.chat(self.a.main_model, self.outgoing(), deadline=self.deadline, tools=self.tools, think=think,
-                                        max_tokens=REPLY_CAP if silent < 1 else 11_000, hang_cuts=cuts)
+                r = await self.llm.chat(cur_model, self.outgoing(), deadline=self.deadline, tools=self.tools, think=cur_think,
+                                        max_tokens=cur_max, hang_cuts=cuts)
             except OutOfTime:
                 self.out_of_time()
                 break
@@ -556,14 +580,19 @@ class Run:
                 break
             except ContextOverflow:
                 self.slim()
-                if silent >= 2:
-                    self.outcome = "context_overflow"
-                    break
-                silent += 1
-                continue
+                if overflows == 0:
+                    overflows = 1
+                    continue
+                if overflows == 1 and self._flash_relief_model():
+                    overflows = 2
+                    self.traj.add("system", "context overflow after slimming; trying one relief turn with v-flash")
+                    continue
+                self.outcome = "context_overflow"
+                self.traj.add("system", "stopped: context overflow; keeping current state")
+                break
             self.step = next_step
-            broken = gw_waves = 0
-            rec = self.traj.response(r, role="main", think=think)
+            broken = gw_waves = overflows = 0
+            rec = self.traj.response(r, role="main", think=cur_think)
             msg = r.choices[0].message
             calls, text = self.parse_calls(msg, r.choices[0].finish_reason == "length")
             for c in calls:                                                  # lệnh viết dạng chữ không có id: mỗi lượt một id riêng
@@ -573,7 +602,7 @@ class Run:
             if calls:
                 entry["tool_calls"] = [{"id": c["id"], "type": "function", "function": {"name": c["name"], "arguments": c["raw"]}} for c in calls]
             if getattr(msg, "reasoning_content", None):
-                entry["reasoning_content"] = msg.reasoning_content[:12_000].encode("utf-8", "replace").decode()
+                entry["reasoning_content"] = msg.reasoning_content[:5_000].encode("utf-8", "replace").decode()
             self.messages.append(entry)
             if not calls:
                 silent += 1

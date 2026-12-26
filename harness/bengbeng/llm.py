@@ -49,6 +49,17 @@ class ModelConfigError(Exception):
     """VNPTAI_MODELS không cho biết chắc tên của model cần gọi. Ném trước khi gửi request nào."""
 
 
+def model_key(model: str) -> str:
+    """Khóa chuẩn ('v-pro', 'v-swift', 'v-flash' hoặc tên cuối) để tách TPM và pause_until theo từng model."""
+    s = re.sub(r"[^a-z0-9]", "", (model or "").lower())
+    if not s:
+        return ""
+    for k in ("pro", "swift", "flash"):
+        if k in s:
+            return f"v-{k}"
+    return (model or "").strip().lower().rstrip("/").split("/")[-1]
+
+
 class Limiter:
     """Không quá `rpm` request trong mọi cửa sổ `window` giây, tính chung mọi nhiệm vụ của tiến trình.
 
@@ -64,21 +75,63 @@ class Limiter:
     CLEAN = 150.0             # giây không có 429 trước khi được nới trên mức gốc
 
     def __init__(self, rpm: int = 28, window: float = 62.0, clock=time.monotonic, wall=time.time, sleep=asyncio.sleep,
-                 ceiling: int | None = None, tpm: int = 0, floor: int | None = None):
+                 ceiling: int | None = None, tpm: int = 0, floor: int | None = None,
+                 model_tpm: dict[str, int] | None = None):
         self.top, self.rpm, self.window = rpm, rpm, window
         self.ceiling = max(rpm, ceiling or rpm)
         self.floor = floor if floor is not None else (self.FLOOR if rpm >= self.FLOOR else min(6, rpm))
         self.tpm = max(0, int(tpm))
+        self.model_tpm: dict[str, int] = {model_key(k): max(0, int(v)) for k, v in (model_tpm or {}).items() if model_key(k) and int(v) > 0}
         self.hold, self.quiet_from, self.bound = self.CLEAN, None, 0       # quãng phải sạch trước lần nới kế tiếp; mốc bắt đầu tính; số request phải chờ vì nhịp
         self.clock, self.wall, self.sleep = clock, wall, sleep
         self.sent: deque[tuple[float, str]] = deque()
-        self.tokens_sent: deque[list] = deque()                            # [timestamp, tokens, task] trong cửa sổ trượt TPM
+        self.tokens_sent: deque[list] = deque()                            # [timestamp, tokens, task, model_key] trong cửa sổ trượt TPM
         self.queue: list[list] = []
         self.seq = itertools.count()
         self.pause_until = 0.0
+        self.model_pause_until: dict[str, float] = {}
+        self.model_rejects: dict[str, int] = {}
         self.rejects = 0          # số 429 liên tiếp
         self.failures = 0         # số lỗi liên tiếp mọi loại
         self.streak = 0           # số lời gọi thành công liên tiếp
+
+    def paused_until(self, model: str = "") -> float:
+        mk = model_key(model)
+        return max(self.pause_until, self.model_pause_until.get(mk, 0.0) if mk else 0.0)
+
+    def _ready_at(self, now: float, est_tokens: int, mkey: str) -> tuple[float, bool]:
+        ready = max(self.paused_until(mkey), self.sent[-1][0] + self.GAP if self.sent else 0.0)
+        rpm_blocked = len(self.sent) >= self.rpm
+        if rpm_blocked:
+            ready = max(ready, self.sent[len(self.sent) - self.rpm][0] + self.window)
+        if self.tpm > 0 and est_tokens > 0 and self.tokens_sent:
+            used_tpm = sum(x[1] for x in self.tokens_sent)
+            if used_tpm + est_tokens > self.tpm:
+                need_free = used_tpm + est_tokens - self.tpm
+                freed = 0
+                tpm_ready = self.tokens_sent[-1][0] + self.window
+                for x in self.tokens_sent:
+                    freed += x[1]
+                    if freed >= need_free:
+                        tpm_ready = x[0] + self.window
+                        break
+                ready = max(ready, tpm_ready)
+        m_cap = self.model_tpm.get(mkey, 0) if mkey else 0
+        if m_cap > 0 and est_tokens > 0:
+            m_sent = [x for x in self.tokens_sent if len(x) > 3 and x[3] == mkey and x[1] > 0]
+            if m_sent:
+                used_m = sum(x[1] for x in m_sent)
+                if used_m + est_tokens > m_cap:
+                    need_free = used_m + est_tokens - m_cap
+                    freed = 0
+                    m_ready = m_sent[-1][0] + self.window
+                    for x in m_sent:
+                        freed += x[1]
+                        if freed >= need_free:
+                            m_ready = x[0] + self.window
+                            break
+                    ready = max(ready, m_ready)
+        return ready, rpm_blocked
 
     def _trim(self, now: float) -> None:
         while self.sent and self.sent[0][0] <= now - self.window:
@@ -86,11 +139,12 @@ class Limiter:
         while self.tokens_sent and self.tokens_sent[0][0] <= now - self.window:
             self.tokens_sent.popleft()
 
-    async def acquire(self, task: str, deadline: float, est_tokens: int = 0):
+    async def acquire(self, task: str, deadline: float, est_tokens: int = 0, model: str = ""):
         now = self.clock()
         self._trim(now)
+        mkey = model_key(model)
         waiting = sum(1 for e in self.queue if e[3] == task)
-        me = [sum(1 for _, t in self.sent if t == task) + waiting, deadline, next(self.seq), task]
+        me = [sum(1 for _, t in self.sent if t == task) + waiting, deadline, next(self.seq), task, mkey, int(est_tokens)]
         heapq.heappush(self.queue, me)
         try:
             waited = False
@@ -99,32 +153,20 @@ class Limiter:
                 self._trim(now)
                 if self.quiet_from is None:
                     self.quiet_from = now
-                ready = max(self.pause_until, self.sent[-1][0] + self.GAP if self.sent else 0.0)
-                if len(self.sent) >= self.rpm:
-                    ready = max(ready, self.sent[len(self.sent) - self.rpm][0] + self.window)
-                    if not waited and now >= self.pause_until:
-                        waited, self.bound = True, self.bound + 1
-                if self.tpm > 0 and est_tokens > 0 and self.tokens_sent:
-                    used_tpm = sum(x[1] for x in self.tokens_sent)
-                    if used_tpm + est_tokens > self.tpm:
-                        need_free = used_tpm + est_tokens - self.tpm
-                        freed = 0
-                        tpm_ready = self.tokens_sent[-1][0] + self.window
-                        for ts, tok, _ in self.tokens_sent:
-                            freed += tok
-                            if freed >= need_free:
-                                tpm_ready = ts + self.window
-                                break
-                        ready = max(ready, tpm_ready)
+                ready, rpm_blocked = self._ready_at(now, est_tokens, mkey)
+                if rpm_blocked and not waited and now >= self.paused_until(mkey):
+                    waited, self.bound = True, self.bound + 1
                 if now >= deadline or ready >= deadline:
                     raise OutOfTime()
-                if ready <= now and self.queue[0] is me:
-                    self.sent.append((now, task))
-                    entry = None
-                    if est_tokens > 0:
-                        entry = [now, int(est_tokens), task]
-                        self.tokens_sent.append(entry)
-                    return entry
+                if ready <= now:
+                    first_ok = next((e for e in sorted(self.queue) if self._ready_at(now, e[5], e[4])[0] <= now), None)
+                    if first_ok is me:
+                        self.sent.append((now, task))
+                        entry = None
+                        if est_tokens > 0:
+                            entry = [now, int(est_tokens), task, mkey]
+                            self.tokens_sent.append(entry)
+                        return entry
                 await self.sleep(min(max(ready - now, 0.03), 0.4))
         finally:
             self.queue.remove(me)
@@ -134,7 +176,9 @@ class Limiter:
         if isinstance(entry, list) and len(entry) >= 2:
             entry[1] = max(0, int(actual_tokens))
 
-    def ok(self) -> None:
+    def ok(self, model: str = "") -> None:
+        if mk := model_key(model):
+            self.model_rejects[mk] = 0
         self.rejects = self.failures = 0
         self.streak += 1
         now = self.clock()
@@ -143,8 +187,25 @@ class Limiter:
         elif self.top <= self.rpm < self.ceiling and self.bound >= 3 and self.quiet_from is not None and now - self.quiet_from >= self.hold:
             self.rpm, self.quiet_from, self.bound = self.rpm + 1, now, 0
 
-    def rejected(self, retry_after: float | None, short: bool = False) -> None:
-        now, wall = self.clock(), self.wall()
+    def rejected(self, retry_after: float | None, short: bool = False, model: str = "") -> None:
+        now, wall, mk = self.clock(), self.wall(), model_key(model)
+        if mk:
+            cur_pause = self.paused_until(mk)
+            if short or (retry_after is not None and retry_after <= 4.0):      # 429 ngắn theo model: chờ ngắn, không hạ RPM chung
+                wait = max(retry_after or 0.0, random.uniform(2.0, 4.0))
+                self.model_pause_until[mk] = max(self.model_pause_until.get(mk, 0.0), now + wait)
+                return
+            if now < cur_pause:
+                return
+            mr = self.model_rejects.get(mk, 0) + 1
+            self.model_rejects[mk] = mr
+            self.failures += 1
+            self.streak = 0
+            wait = 60 - wall % 60 + 60 * min(max(0, mr - 2), 3)
+            if retry_after is not None:
+                wait = retry_after + 30 * min(mr - 1, 4)
+            self.model_pause_until[mk] = now + wait + random.uniform(1.0, 3.0)
+            return
         if short or (retry_after is not None and retry_after <= 4.0):      # 429 do đồng thời hoặc Retry-After ngắn: chờ ngắn, không hạ RPM hay đóng băng cả phút
             wait = max(retry_after or 0.0, random.uniform(2.0, 4.0))
             self.pause_until = max(self.pause_until, now + wait)
@@ -175,19 +236,21 @@ class Limiter:
 _ORIG_REJECTED = Limiter.rejected
 
 
-def _call_rejected(lim: Limiter, ra: float | None, short: bool) -> None:
-    if not short or getattr(lim.rejected, "__func__", None) is _ORIG_REJECTED:
-        lim.rejected(ra, short=short) if getattr(lim.rejected, "__func__", None) is _ORIG_REJECTED else lim.rejected(ra)
+def _call_rejected(lim: Limiter, ra: float | None, short: bool, model: str = "") -> None:
+    if getattr(lim.rejected, "__func__", None) is _ORIG_REJECTED:
+        lim.rejected(ra, short=short, model=model)
         return
     try:
         params = inspect.signature(lim.rejected).parameters
-        accepts = "short" in params or any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values())
+        var_kw = any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values())
     except (TypeError, ValueError):
-        accepts = False
-    if accepts:
-        lim.rejected(ra, short=True)
-    else:
-        lim.rejected(ra)
+        params, var_kw = {}, False
+    kw = {}
+    if short and ("short" in params or var_kw):
+        kw["short"] = True
+    if model and ("model" in params or var_kw):
+        kw["model"] = model
+    lim.rejected(ra, **kw)
 
 
 class Budget:
@@ -232,7 +295,12 @@ def limiter() -> Limiter:
         rpm = int(os.environ.get("HARNESS_RPM", "28"))
         ceiling = int(os.environ.get("HARNESS_RPM_MAX", os.environ.get("HARNESS_RPM", "28")))
         tpm = int(os.environ.get("HARNESS_TPM", "280000"))
-        _limiter = Limiter(rpm=rpm, ceiling=ceiling, tpm=tpm)
+        model_tpm = {
+            "v-pro": int(os.environ.get("HARNESS_TPM_PRO", "76000")),
+            "v-swift": int(os.environ.get("HARNESS_TPM_SWIFT", "95000")),
+            "v-flash": int(os.environ.get("HARNESS_TPM_FLASH", "114000")),
+        }
+        _limiter = Limiter(rpm=rpm, ceiling=ceiling, tpm=tpm, model_tpm=model_tpm)
     return _limiter
 
 
@@ -314,6 +382,8 @@ class LLM:
     MAX_DOWN = 14             # mất kết nối, 502-504: chờ gateway sống lại gần tới hết giờ của lượt, thay vì bỏ lượt sau vài giây
     NO_QUOTA = re.compile(r"quota|credit|budget|billing|insufficient|hết hạn mức", re.I)     # 429 vì hết token: gửi lại vô ích
     CONC_429 = re.compile(r"concurren|simultaneous|in[- ]flight|parallel|too many active", re.I)
+    TPM_429 = re.compile(r"\btpm\b|tokens?\s*(per|/)\s*min|token rate|token limit", re.I)
+    RPM_429 = re.compile(r"\brpm\b|requests?\s*(per|/)\s*min|request rate", re.I)
 
     def __init__(self, base_url: str, api_key: str, task: str, on_call=None, model_id: str = ""):
         self.client = openai.AsyncOpenAI(base_url=base_url, api_key=api_key, max_retries=0, timeout=120)
@@ -392,7 +462,7 @@ class LLM:
             tok_entry = None
             backoff_n = 0
             try:
-                tok_entry = await lim.acquire(self.task, deadline - 5, guess)
+                tok_entry = await lim.acquire(self.task, deadline - 5, guess, model=model)
                 ticket = bud.hold(guess + max_tokens, f"{self.task}:{role}")
                 held_budget = True
                 t0 = time.monotonic()
@@ -416,9 +486,14 @@ class LLM:
                         self._fail(e)
                         rejected += 1
                         ra = retry_after(e.response.headers)
-                        is_short = bool(self.CONC_429.search(str(e))) or (ra is not None and ra <= 4.0)
-                        _call_rejected(lim, ra, is_short)
-                        if rejected >= (2 if self.NO_QUOTA.search(str(e)) else self.MAX_429):
+                        err_s = str(e)
+                        is_conc = bool(self.CONC_429.search(err_s))
+                        is_short = is_conc or (ra is not None and ra <= 4.0)
+                        is_global_rpm = is_conc or bool(self.RPM_429.search(err_s)) or (
+                            not self.TPM_429.search(err_s) and len(lim.sent) >= max(1, lim.rpm - 1)
+                        )
+                        _call_rejected(lim, ra, is_short, "" if is_global_rpm else model)
+                        if rejected >= (2 if self.NO_QUOTA.search(err_s) else self.MAX_429):
                             raise
                     elif code == 400 and any(k in str(e).lower() for k in ("context", "too long", "maximum", "length", "ngữ cảnh")):
                         raise ContextOverflow(str(e)[:300]) from e
@@ -469,7 +544,7 @@ class LLM:
                     if u:
                         lim.reconcile(tok_entry, u.prompt_tokens + u.completion_tokens)
                     self.pending, self.good = None, self.good + 1
-                    lim.ok()
+                    lim.ok(model)
                     if u and u.completion_tokens >= 80:
                         _speeds.append(u.completion_tokens / max(0.5, time.monotonic() - t0 - 1.5))
                     self.on_call(row | {"status": 200, "id": r.id, "sec": round(time.monotonic() - t0, 2), "finish": r.choices[0].finish_reason,
