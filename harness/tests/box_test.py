@@ -504,7 +504,7 @@ class ToolsTest(unittest.TestCase):
         did = []
 
         class Fake(gui.Http):
-            lag, shot = 0, staticmethod(lambda: struct.pack(">8xIIII", 0, 0, 1000, 1000))
+            lag, shot = 0, staticmethod(lambda: struct.pack(">8xIIIII", 0, 0, 1000, 1000, len(did)))      # mỗi thao tác làm màn hình đổi
 
             def __init__(self): pass
 

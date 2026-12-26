@@ -561,7 +561,7 @@ class Run:
         if self.gui:
             for r in await self.sh_json(self.put_json("/tmp/.hx/a.json", []) + f"python3 {BOX}/gui.py /tmp/.hx/a.json", 40):
                 if "b64" in r:
-                    first = [{"type": "text", "text": "\nCurrent screen:"}, self.image_part(r)]
+                    first = [{"type": "text", "text": f"\nCurrent screen{SCALE}:"}, self.image_part(r)]
                     self.last_shot = r["b64"]
         self.card = card
         system = prompts.SYSTEM + (prompts.WEB if self.web else "") + (prompts.GUI if self.gui else "") + {"x11": prompts.GUI_X11, "http": prompts.GUI_HTTP}.get(self.gui, "")
@@ -1021,5 +1021,5 @@ class Run:
                 lines.append((prompts.DOUBTS if self.audited == "doubts" else prompts.UNCLEAR).replace("{doubts}", doubts))
         text = prompts.REVIEW.replace("{state}", "\n".join(lines))
         if shot:
-            return [{"type": "text", "text": text + "\nCurrent screen:"}, *shot], None, False
+            return [{"type": "text", "text": text + f"\nCurrent screen{SCALE}:"}, *shot], None, False
         return text, None, False

@@ -606,9 +606,48 @@ r.update(); d.after(300, lambda: (d.focus_force(), d.update(), open('/tmp/w/read
                 p.kill()
                 p.wait()
 
+    FIELD = """
+import tkinter as tk
+r = tk.Tk(); r.overrideredirect(True); r.geometry('1000x500+0+0')
+e = tk.Entry(r, insertofftime=0); e.place(x=100, y=200, width=300, height=30)
+k = tk.Button(r, text='Save', command=lambda: open('/tmp/w/saved', 'a').write(e.get() + '|')); k.place(x=600, y=400, width=100, height=40)
+r.after(300, lambda: open('/tmp/w/ready', 'w').close()); r.mainloop()
+"""
+
+    def test_text_that_lands_in_no_field_stops_the_list_before_save(self):
+        """Ô ở điểm ảnh y=215 (thang 430). Điền lệch xuống y=520 thì chữ không vào đâu: phải dừng trước nút lưu và cho xem chỗ vừa bấm. Ảnh trả về là 1000x1000."""
+        env = {**os.environ, "DISPLAY": ":63"}
+        run = [sp.Popen(["Xvfb", ":63", "-screen", "0", "1000x500x24"], stderr=sp.DEVNULL)]
+        time.sleep(1)
+        with open("/tmp/.hx/gui.json", "w") as f:
+            json.dump({"kind": "x11", "display": ":63"}, f)
+        for f in ("/tmp/w/saved", "/tmp/w/ready", "/tmp/.hx/gui_last.json"):
+            with contextlib.suppress(FileNotFoundError):
+                os.remove(f)
+        run.append(sp.Popen([sys.executable, "-c", self.FIELD], env=env))
+        save, saved = {"type": "click", "x": 650, "y": 840}, lambda: open("/tmp/w/saved").read() if os.path.exists("/tmp/w/saved") else ""
+        try:
+            for _ in range(100):
+                if os.path.exists("/tmp/w/ready"):
+                    break
+                time.sleep(0.1)
+            time.sleep(0.5)
+            fill = lambda y, t: {"type": "fill", "x": 200, "y": y, "text": t}
+            for acts, want, stopped in (([fill(520, "Hết hạn"), save], "", True), ([{"type": "click", "x": 200, "y": 520}, {"type": "type", "text": "abc"}, save], "", True),
+                                        ([fill(430, "Hết hạn"), save], "Hết hạn|", False), ([fill(430, "Hết hạn"), save], "Hết hạn|" * 2, False), ([fill(430, ""), save], "Hết hạn|" * 2 + "|", False)):
+                r = sp.run([sys.executable, "/tmp/.hx/gui.py", "/dev/stdin"], input=json.dumps(acts), env=env, capture_output=True, text=True)
+                rows = [json.loads(x) for x in r.stdout.splitlines()]
+                time.sleep(0.3)
+                self.assertEqual((saved(), any("did not appear" in x.get("log", "") for x in rows), any("meant to go" in x.get("shot", "") for x in rows)), (want, stopped, stopped), (acts, r.stderr[-300:]))
+                self.assertEqual((rows[-1]["shot"], rows[-1]["w"], rows[-1]["h"]), ("final", 1000, 1000))
+        finally:
+            for p in run:
+                p.kill()
+                p.wait()
+
     def test_a_click_without_effect_says_where_it_landed(self):
-        """Màn hình 1000x500 trống: bấm y=100 là điểm ảnh 50; nếu 100 vốn là điểm ảnh thì phải gửi 200."""
-        x = sp.Popen(["Xvfb", ":62", "-screen", "0", "1000x500x24"], stderr=sp.DEVNULL)
+        """Màn hình lớn trống, ảnh không co: bấm y=100 là điểm ảnh 108; nếu 100 vốn là điểm ảnh thì phải gửi 93."""
+        x = sp.Popen(["Xvfb", ":62", "-screen", "0", "1920x1080x24"], stderr=sp.DEVNULL)
         time.sleep(1)
         with open("/tmp/.hx/gui.json", "w") as f:
             json.dump({"kind": "x11", "display": ":62"}, f)
@@ -616,8 +655,9 @@ r.update(); d.after(300, lambda: (d.focus_force(), d.update(), open('/tmp/w/read
             for t in ("click", "double_click"):
                 r = sp.run([sys.executable, "/tmp/.hx/gui.py", "/dev/stdin"], input=json.dumps([{"type": t, "x": 300, "y": 100}]), env={**os.environ, "DISPLAY": ":62"}, capture_output=True, text=True)
                 logs = " ".join(json.loads(l).get("log", "") for l in r.stdout.splitlines())
-                self.assertIn("landed on pixel (300, 50) of the 1000x500 screen", logs, r.stderr[-300:])
-                self.assertIn("x=300 y=200", logs)
+                self.assertIn("landed on pixel (576, 108) of the 1920x1080 screen", logs, r.stderr[-300:])
+                self.assertIn("x=156 y=93", logs)
+                self.assertEqual(json.loads(r.stdout.splitlines()[-1])["w"], 1920)
         finally:
             x.kill()
             x.wait()

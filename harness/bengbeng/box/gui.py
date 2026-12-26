@@ -2,13 +2,14 @@
 
 Tọa độ x, y theo thang 0-1000 của ảnh chụp. Mỗi dòng in ra là một JSON: {"log": ...} hoặc {"shot": tên, w, h, b64}.
 """
-import base64, hashlib, json, os, re, struct, subprocess as sp, sys, tempfile, time, urllib.error, urllib.request
+import base64, contextlib, hashlib, json, os, re, struct, subprocess as sp, sys, tempfile, time, urllib.error, urllib.request
 
 CFG, LAST = "/tmp/.hx/gui.json", "/tmp/.hx/gui_last.json"                    # LAST: cú bấm cuối của lần gọi trước, có thể đang để mở một danh sách thả xuống
 KEYS = {"enter": "Return", "return": "Return", "esc": "Escape", "escape": "Escape", "tab": "Tab", "backspace": "BackSpace", "delete": "Delete",
         "del": "Delete", "pagedown": "Next", "page_down": "Next", "pgdn": "Next", "pageup": "Prior", "page_up": "Prior", "pgup": "Prior", "home": "Home",
         "end": "End", "up": "Up", "down": "Down", "left": "Left", "right": "Right", "space": "space", "control": "ctrl", "cmd": "ctrl",
         "-": "minus", "+": "plus", "=": "equal", "/": "slash", ".": "period", ",": "comma", **{f"f{i}": f"F{i}" for i in range(1, 13)}}
+SMALL = 1_200_000                                                            # màn hình tới cỡ này (1280x900) thì ảnh được co về 1000x1000
 PLAIN = {"next": "pagedown", "prior": "pageup", "return": "enter", "escape": "esc", "minus": "-", "equal": "=", "plus": "=", "slash": "/", "period": ".", "comma": ","}
 
 
@@ -182,6 +183,17 @@ def paint(png, *ops):
     return r.stdout
 
 
+def square(png):
+    """Ảnh đưa cho model: co về 1000x1000, để điểm ảnh của ảnh và thang 0-1000 là cùng một số.
+
+    Đo được: với ảnh 1280x720, model hay đưa điểm ảnh thay cho thang 0-1000, hoặc quy đổi sai cả hàng. Màn hình lớn thì giữ nguyên, co lại sẽ mất chữ."""
+    W, H = size(png)
+    try:
+        return paint(png, "-resize", "1000x1000!") if W * H <= SMALL else png
+    except (RuntimeError, OSError, sp.SubprocessError):
+        return png
+
+
 def zoom(png, box):
     """Phóng to một vùng; trả (tên có ghi cách đổi tọa độ, ảnh)."""
     W, H = size(png)
@@ -227,10 +239,34 @@ def misplaced(acts, W, H):
 
 
 def landed(a, W, H):
-    """Cú bấm không có tác dụng: nói nó rơi vào đâu, và tọa độ đúng nếu model đã lỡ đưa điểm ảnh. Đo được: một lượt mất 13 bước chỉ vì nhầm hai thang này."""
+    """Màn hình lớn (ảnh không co), cú bấm không có tác dụng: nói nó rơi vào đâu, và tọa độ đúng nếu model đã lỡ đưa điểm ảnh. Đo được: một lượt mất 13 bước chỉ vì nhầm hai thang này."""
     x, y = float(a["x"]), float(a["y"])
     return (f"the last click, x={x:g} y={y:g} on the 0-1000 scale, landed on pixel ({x * W / 1000:.0f}, {y * H / 1000:.0f}) of the {W}x{H} screen. "
             f"If you read {x:g}, {y:g} off the picture as pixels, the right numbers are x={x * 1000 / W:.0f} y={y * 1000 / H:.0f}; convert the other positions the same way")
+
+
+def typed(b, a, t, spot, opened, px):
+    """Gõ chữ rồi xem màn hình có phản ứng không. Không có gì đổi nghĩa là chữ chưa vào ô nào: dừng ở đây, vì thao tác sau thường là nút lưu. Điền lại đúng giá trị cũ không bị coi là lỗi."""
+    text, a0 = str(a["text"]), digest(b.shot())
+    a1 = a0
+    if t == "fill":
+        spot = px(a)
+        if opened and b.name == "http":                                      # bên X11, clear() đã bấm hai lượt
+            b.click(*spot)
+        b.clear(*spot, more=bool(text))
+        a1 = digest(b.shot())
+    b.type(text)
+    if not text.strip() or a1 != a0:
+        return
+    for _ in range(6):
+        end = b.shot()
+        if digest(end) != a0:
+            return
+        time.sleep(0.15)
+    if spot:
+        with contextlib.suppress(Exception):
+            emit("where the text was meant to go: the last click is the red circle; if the field is elsewhere, correct the coordinates", around(end, *spot))
+    raise RuntimeError("the typed text did not appear, nothing on the screen changed: no field had the focus")
 
 
 def near(a, b, W, H):
@@ -306,13 +342,8 @@ def main(acts):
                     b.x("key", "--repeat", 60, "--delay", 8, "Up")            # danh sách của Tk không nhận Home
                 for k in ["Home", *["Down"] * (nth - 1), "Return"]:
                     b.key([k])
-            elif t == "fill":
-                if opened and b.name == "http":                              # bên X11, clear() đã bấm hai lượt
-                    b.click(*px(a))
-                b.clear(*px(a), more=bool(str(a["text"])))
-                b.type(str(a["text"]))
-            elif t == "type":
-                b.type(str(a["text"]))
+            elif t in ("fill", "type"):
+                typed(b, a, t, spot, opened, px)
             elif t == "key":
                 ks = a.get("keys") or a.get("key")
                 ks = ks if isinstance(ks, list) else str(ks).split("+")
@@ -337,7 +368,7 @@ def main(acts):
                     shots += 1
                     last = settle(b, before if acted else None)
                     before, acted = digest(last), False
-                    emit(f"shot{shots}", last)
+                    emit(f"shot{shots}", square(last))
             else:
                 raise RuntimeError("unknown type; use click, double_click, right_click, fill, select, type, key, scroll, drag, goto, wait, shot")
             if t not in ("wait", "shot", "screenshot"):
@@ -356,15 +387,16 @@ def main(acts):
         print(json.dumps({"log": "the screen did not change after these actions"}))
         real = [str(x.get("type")) for x in acts if x.get("type") not in ("shot", "screenshot", "wait")]
         if spot and real and real[-1].endswith("click"):
-            print(json.dumps({"log": landed([x for x in acts if str(x.get("type")).endswith("click")][-1], W, H)}))
+            if W * H > SMALL:
+                print(json.dumps({"log": landed([x for x in acts if str(x.get("type")).endswith("click")][-1], W, H)}))
             try:
-                emit("what is under the last click (red circle); if the target is elsewhere, correct the 0-1000 coordinates", around(end, *spot))
+                emit("what is under the last click (red circle), an enlarged piece of the screen; if the target is elsewhere, correct the coordinates", around(end, *spot))
             except Exception:
                 pass
     if last is not None and digest(last) == digest(end):
         print(json.dumps({"log": "screen unchanged since the last shot"}))
     else:
-        emit("final", end)
+        emit("final", square(end))
 
 
 if __name__ == "__main__":
