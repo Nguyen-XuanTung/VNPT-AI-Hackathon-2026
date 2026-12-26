@@ -235,6 +235,14 @@ class ReaderTest(Base):
         self.assertEqual(text.count("mã 1(?)3(?)"), 1)
         self.assertNotIn("mờ", text)
 
+    def test_reading_one_record_per_call_is_pointed_out_once(self):
+        """Lời nhắc hiện sau lần thứ hai mở một bản ghi riêng lẻ, chỉ một lần, và không hiện trong lượt ghi."""
+        one = lambda i: reply("", [gui({"type": "double_click", "x": 60, "y": 180 + 40 * i}, {"type": "shot"})])
+        write = lambda i: reply("", [gui({"type": "fill", "x": 60, "y": 180, "text": "a"}, {"type": "click", "x": 9, "y": 9}, {"type": "double_click", "x": 60, "y": 180 + 40 * i})])
+        for steps, n in (([one(0), one(1), one(2), one(3), one(4)], 1), ([one(0), write(1), write(2), write(3)], 0), ([reply("", [gui({"type": "goto", "url": f"h/{i}"})]) for i in range(3)], 1)):
+            r = self.run_one([*steps, reply("", [FINISH])], Box(card=SCREEN), name=f"n{len(steps)}{n}")
+            self.assertEqual((r.err, r.raw.count("[harness: so far each call looked at one screen")), (None, n))
+
     def test_many_shots_in_one_call_come_back_as_text(self):
         """Từ năm ảnh trở lên: V Flash chép chữ, chữ vào tệp cho script, chỉ ảnh cuối tới V Pro. Bộ đọc hỏng thì ảnh vẫn tới V Pro."""
         for dead in ("", "empty", "dead"):

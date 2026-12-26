@@ -52,6 +52,9 @@ DESKTOP SCREEN: use the gui tool. Coordinates run 0-1000 in both directions (x: 
 - If a wrong value can no longer be changed on the screen, do not look for a way around it: finish the other records first.
 - Work only through the screen: every fact about the program and every change to it must come from its screenshots, mouse and keyboard. Never contact its address, server, database or files another way; the shell has no network in this task."""
 
+ONE_BY_ONE = ("[harness: so far each call looked at one screen, about {sec} s per call. If more records are waiting to be read, one call can open, shoot and close all of them, up to 24 shots, "
+              "and every screen comes back as text. Take the position of each row from the picture of the list, not by adding a step to the last one; the title in each shot tells which record really opened.]")
+
 GUI_X11 = "\n- This screen is a plain X11 display inside the container (no browser address bar unless one is visible). If a click has no effect, look at a fresh shot before repeating it."
 
 

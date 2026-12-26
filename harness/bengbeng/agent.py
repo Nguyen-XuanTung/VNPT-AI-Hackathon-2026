@@ -167,6 +167,7 @@ class Run:
         self.acted = False                               # đã chạy lệnh nào có thể đổi dữ liệu chưa: có rồi thì trạng thái trong container đáng giữ
         self.gui = ""
         self.reviewed = 0
+        self.looks = [0, 0]                              # số lần gọi gui chỉ xem một màn hình; trong đó số lần mở một bản ghi
         self.card = ""
         self.audited = ""                                # "", "ok", "doubts", "unclear" hoặc "failed:..."
         self.audits = 0
@@ -845,6 +846,7 @@ class Run:
                 if changes_screen(acts):
                     self.deeds.append(f"step {self.step}: " + self.deed(acts) + "".join(f" [{r['log']}]" for r in rows if "log" in r)[:300])
                     self.film += [(f"step {self.step}, {r['shot']}", r["b64"]) for r in shots if "what is under" not in r["shot"]]
+                hint = self.one_by_one(acts)
                 read, file = await self.read_shots(acts, shots) if len(shots) >= MANY_SHOTS and self.elapsed < STOP - 90 else ("", None)
                 for r in rows:
                     if "log" in r:
@@ -857,7 +859,7 @@ class Run:
                     parts.insert(0, {"type": "text", "text": f"[{len(shots)} pictures were taken, only the last 6 are shown: {', '.join(r['shot'] for r in shots[:-6])} not shown]"})
                 if not shots and not any("log" in r and "unchanged" in r["log"] for r in rows):
                     parts.append({"type": "text", "text": f"[no screenshot returned; the screen service did not answer. Some actions may have been carried out: look with an empty action list before repeating any] {self.stray}".strip()})
-                parts += [{"type": "text", "text": again}] if again else []
+                parts += [{"type": "text", "text": x} for x in (again, hint) if x]
                 return parts if shots else "\n".join(x["text"] for x in parts), file, False
             if name == "finish":
                 return await self.finish(failed, str(a.get("summary") or ""))
@@ -892,6 +894,17 @@ class Run:
         log = "\n".join(self.deeds)
         parts = [p for name, b in reversed(pics) for p in ({"type": "text", "text": f"[screen after {name}]"}, self.image_part({"b64": b}))]
         return ("SCREEN ACTIONS SENT (recorded by the harness)\n" + (log if len(log) < 6000 else "...\n" + log[-6000:])) if log else "", parts
+
+    def one_by_one(self, acts: list) -> str:
+        """Model đang đọc mỗi lời gọi một màn hình: nói một lần rằng có thể đọc cả loạt. Chỉ nêu sự kiện, không chặn gì."""
+        kinds = [str(x.get("type")) for x in acts if isinstance(x, dict)] if isinstance(acts, list) else []
+        if {"fill", "select", "type", "drag"} & set(kinds) or sum(k in ("shot", "screenshot") for k in kinds) > 2 or not set(kinds) - {"shot", "screenshot", "wait"}:
+            return ""
+        self.looks = [self.looks[0] + 1, self.looks[1] + ("double_click" in kinds or "goto" in kinds)]
+        if self.looks[0] < 4 and self.looks[1] < 2:
+            return ""
+        self.looks = [-99, -99]
+        return prompts.ONE_BY_ONE.replace("{sec}", f"{(self.elapsed - self.started) / max(1, self.step):.0f}")
 
     async def read_shots(self, acts: list, shots: list) -> tuple[str, str | None]:
         """Nhiều ảnh trong một lần gọi: bộ đọc chép thành chữ, thay cho việc bỏ các ảnh đầu. Chữ ở lại lịch sử và nằm trong tệp cho script. Không đọc được thì trả rỗng, ảnh được đưa như thường."""
