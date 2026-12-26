@@ -21,7 +21,7 @@ Chọn bằng tham số `mode` của lớp agent (`--ak mode=a`):
 | `mode` | Lái | Đọc trang scan | Soát |
 |---|---|---|---|
 | `b` | V Pro | V Pro | V Pro |
-| `a` (mặc định) | V Pro | V Flash, dự phòng V Swift rồi V Pro | V Pro |
+| `a` (mặc định) | V Pro | V Flash, dự phòng V Swift rồi V Pro; loạt ảnh màn hình: V Flash, dự phòng V Pro | V Pro |
 | `d` | V Pro 2 bước đầu, rồi V Swift; gặp trục trặc, hoặc một thao tác màn hình không làm gì thay đổi, thì V Pro lái lại | V Flash | V Pro |
 | `e` | như `a`; riêng việc màn hình thì V Swift lái sau khi V Pro viết xong danh sách việc | V Flash | V Pro |
 
@@ -34,6 +34,11 @@ Mã đăng nhập sẵn, đi hết các trang của một danh sách (đánh s�
 ## Màn hình
 
 Ở nhiệm vụ màn hình, lệnh của model chạy trong `box/cage.py`: seccomp chặn mạng, Landlock chặn thư mục riêng của chương trình đang hiện. Chỉ còn đường ảnh chụp, chuột và bàn phím qua tool `gui`. Nhân không hỗ trợ thì lệnh nhắc tới mạng bị từ chối theo chữ. Số lần thử được ghi vào metadata.
+
+- Ảnh màn hình tới cỡ 1280x900 được co về 1000x1000, nên vị trí trong ảnh chính là tọa độ phải gửi. Với ảnh gốc 1280x720, V Pro gửi nhầm điểm ảnh ở 10/22 cú bấm đầu; với ảnh đã co là 0/22.
+- Một lời gọi có từ 5 ảnh trở lên thì V Flash chép tất cả thành chữ, lưu thành JSON cho script, và chỉ ảnh cuối được đưa cho V Pro. Bộ đọc hỏng thì V Pro chép, hỏng nữa thì ảnh được đưa như thường.
+- `fill` hay `type` mà màn hình không đổi gì thì danh sách thao tác dừng ở đó, trước nút lưu, kèm ảnh chỗ vừa bấm.
+- Khi model đọc mỗi lời gọi một bản ghi, kết quả tool nêu một lần rằng một lời gọi đọc được nhiều bản ghi.
 
 | Tệp | Việc |
 |---|---|
