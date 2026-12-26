@@ -74,3 +74,61 @@ def reads_only(script: str) -> bool:
 def direct_http(script: str) -> bool:
     """Lệnh gửi được dữ liệu tới trang web mà không qua `web`, nên không có trong sổ lệnh ghi."""
     return bool(_HTTP.search(re.sub(r"\\\n", " ", script)))
+
+
+_PASSIVE_HOST = {"echo", "printf", "grep", "egrep", "fgrep", "rg", "cat", "head", "tail", "sed", "awk"}
+_PY_BYPASS = (
+    ("xdotool", re.compile(r"""["'](?:\S*/)?xdotool["']|\b(?:os\.(?:system|popen|exec\w*)|subprocess\.\w+)\s*\([^)\n]*\bxdotool\b""")),
+    ("xwd", re.compile(r"""["'](?:\S*/)?xwd["']|\b(?:os\.(?:system|popen|exec\w*)|subprocess\.\w+)\s*\([^)\n]*\bxwd\b""")),
+    ("import -window", re.compile(r"""["'](?:\S*/)?import["']\s*,\s*["']-window["']|\b(?:os\.(?:system|popen|exec\w*)|subprocess\.\w+)\s*\([^)\n]*\bimport\s+-window\b""")),
+    ("gui.local:8000", re.compile(r"\bgui\.local:8000\b", re.I)),
+)
+
+
+def gui_bypass(script: str) -> str:
+    """Chặn lệnh điều khiển màn hình trực tiếp từ bash khi tool `gui` đang bật (giữ 100% thao tác qua `gui`)."""
+    s = re.sub(r"\\\n", " ", script)
+    py_bodies: list[str] = []
+    sh_bodies: list[str] = []
+
+    def _split_heredoc(m):
+        cmd = m["cmd"]
+        if re.search(r"\bpython[\d.]*(?:\s+-\w+)*\s*-?\s*$", cmd):
+            py_bodies.append(m["body"])
+        elif re.search(r"\b(?:ba|da)?sh(?:\s+-\w+)*\s*$", cmd):
+            sh_bodies.append(m["body"])
+        return cmd + " " + m["rest"]
+
+    s = _HEREDOC.sub(_split_heredoc, s)
+    s = re.sub(r"""\bpython[\d.]*\s+-c\s+("(?:[^"\\]|\\.)*"|'[^']*')""", lambda m: py_bodies.append(m[1]) or "python3", s, flags=re.S)
+    s = re.sub(r"""\b(?:ba|da)?sh\s+-\w*c\w*\s+("(?:[^"\\]|\\.)*"|'[^']*')""", lambda m: sh_bodies.append(m[1][1:-1]) or "bash", s, flags=re.S)
+
+    hit: set[str] = set()
+    for body in py_bodies:
+        for label, rx in _PY_BYPASS:
+            if rx.search(body):
+                hit.add(label)
+
+    for chunk in (s, *sh_bodies):
+        chunk = re.sub(r"(?m)(^|[ \t])#.*$", r"\1", chunk)
+        for line in chunk.split("\n"):
+            for part in re.split(r"&&|\|\||[;|&(){}]|\$\(|`", line):
+                stripped = re.sub(rf"^\s*{_PRE}", "", part)
+                w = stripped.split()
+                if not w:
+                    continue
+                cmd = w[0].strip("\"'").rsplit("/", 1)[-1]
+                if cmd == "xdotool":
+                    hit.add("xdotool")
+                elif cmd == "xwd":
+                    hit.add("xwd")
+                elif cmd == "import" and re.search(r"\s-window\b", part):
+                    hit.add("import -window")
+                if cmd not in _PASSIVE_HOST and re.search(r"\bgui\.local:8000\b", part, re.I):
+                    hit.add("gui.local:8000")
+
+    if not hit:
+        return ""
+    return (f"[not run: calling {', '.join(sorted(hit))} from bash is disabled on screen tasks; nothing in this script was executed. "
+            "Use the `gui` tool (0-1000 coordinates) instead, with {\"type\":\"shot\",\"grid\":true} to check coordinates "
+            "or {\"type\":\"shot\",\"box\":[x0,y0,x1,y1]} to zoom in.]")

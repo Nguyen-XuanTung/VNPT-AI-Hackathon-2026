@@ -245,7 +245,7 @@ class ErrorV3Test(Base):
             with self.subTest(name):
                 self.tearDown(), self.setUp()
                 r = self.run_one([e])
-                self.assertEqual((type(r.err).__name__, len(self.gw.bodies), r.ctx.metadata["outcome"]), (name, 1, f"gateway:{name}"))
+                self.assertEqual((r.err, len(self.gw.bodies), r.ctx.metadata["outcome"]), (None, 1, f"gateway:{name}"))
 
     def test_refusal_after_good_calls_is_tried_again_then_the_work_is_kept(self):
         r = self.run_one([reply("", [bash("python3 ghi.py")]), error(403, "no")])
@@ -256,7 +256,8 @@ class ErrorV3Test(Base):
 
     def test_server_error_keeps_its_name_so_the_kit_can_run_again(self):
         r = self.run_one([reply("", [bash("python3 ghi.py")]), error(500, "hỏng")])
-        self.assertEqual(type(r.err).__name__, "InternalServerError")
+        self.assertIsNone(r.err)
+        self.assertEqual(r.ctx.metadata["outcome"], "gateway:InternalServerError")
 
     BODIES = (raw("<html>502</html>", "text/html"), raw(""), raw('{"id": "x", "choi'), raw("null"), raw("[]"), raw("{}"), raw('{"choices": null}'), raw('{"choices": [{"index": 0}]}'))
 
@@ -288,9 +289,9 @@ class ErrorV3Test(Base):
     def test_only_unreadable_answers_keep_their_own_name(self):
         with mock.patch.object(llm.LLM, "_backoff", mock.AsyncMock()), mock.patch.object(llm.Limiter, "failed", lambda s: None):      # bỏ quãng nghỉ 45 giây khi gateway hỏng liên tục
             r = self.run_one([raw("null")])
-            self.assertEqual((type(r.err).__name__, r.ctx.metadata["outcome"]), ("EmptyReply", "gateway:EmptyReply"))
+            self.assertEqual((r.err, r.ctx.metadata["outcome"]), (None, "gateway:EmptyReply"))
             r = self.run_one([reply("", [bash("cat a")]), raw("null")], name="t2")         # mới chỉ đọc: chưa có gì để giữ
-            self.assertEqual(type(r.err).__name__, "EmptyReply")
+            self.assertEqual((r.err, r.ctx.metadata["outcome"]), (None, "gateway:EmptyReply"))
 
     def test_no_route_to_the_gateway_is_not_a_hang(self):
         """SDK dùng httpx2 nên so bằng lớp của httpx luôn sai: mất mạng vài phút bị coi là model treo và bỏ sau 4 lần."""
@@ -368,7 +369,7 @@ class EdgeV3Test(_Clock):
     test_known_fault_near_the_end_is_written_down = test_no_model_call_after_stop = test_budget_gone_between_two_steps_keeps_the_files = None
 
     def test_marks(self):
-        for at, audits, calls, state in ((427, 1, 3, "checked"), (431, 0, 3, "unverified"), (517, 0, 3, "unverified"), (521, 0, 2, "unverified"), (546, 0, 2, "unverified")):
+        for at, audits, calls, state in ((427, 1, 3, "checked"), (431, 0, 2, "unverified"), (517, 0, 2, "unverified"), (521, 0, 2, "unverified"), (546, 0, 2, "unverified")):
             with self.subTest(at):
                 self.shift, self.zero = 0.0, time.monotonic()
                 r = self.run_one([reply("", [bash("tua")]), reply("", [FINISH])], Box(bash=self.jump(at)), name=f"m{at}")

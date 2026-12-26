@@ -119,6 +119,17 @@ class HarnessAgent(BaseAgent):
         except ModelConfigError:
             run.outcome = "config_error"
             raise
+        except (OutOfTime, BudgetStop, EmptyReply, ContextOverflow, openai.APIError, TimeoutError, OSError) as e:
+            if run.outcome == "running":
+                if isinstance(e, OutOfTime):
+                    run.outcome = "out_of_time"
+                elif isinstance(e, BudgetStop):
+                    run.outcome = "budget_stop"
+                elif isinstance(e, ContextOverflow):
+                    run.outcome = "context_overflow"
+                else:
+                    run.outcome = f"gateway:{type(e).__name__}"
+            run.traj.add("system", f"stopped cleanly on infrastructure error ({run.outcome}): {type(e).__name__}; keeping current state")
         finally:
             run.publish()
             await run.llm.close()
@@ -154,6 +165,7 @@ class Run:
         self.started, self.stray = 0.0, ""               # lúc bắt đầu vòng lặp; các dòng không phải JSON của helper chạy gần nhất
         self.last_shot = ""                              # ảnh màn hình đưa cho model gần nhất
         self.screens: list[tuple[int, str]] = []         # (bước, băm) của màn hình sau mỗi lần thao tác, để nhận ra việc đi vòng
+        self.gui_boost = False                           # bật suy luận cao ở lượt tiếp theo sau view, shot(box), lỗi hoặc màn hình không đổi
 
     # ---- tiện ích ------------------------------------------------------------------------------------------------
     def _on_call(self, row: dict) -> None:
@@ -434,13 +446,14 @@ class Run:
 
     # ---- vòng lặp ------------------------------------------------------------------------------------------------
     def out_of_time(self) -> None:
-        """Hết giờ. Nếu gateway lỗi liên tục ngay trước đó và bài chưa được soát lần nào thì để lỗi gốc của gateway nổi lên;
-        mọi trường hợp khác là harness tự hết giờ và lượt kết thúc bình thường với trạng thái đang có."""
+        """Hết giờ. Vòng 2 không chạy lại lượt khi raise exception: luôn ghi rõ nguyên nhân và thoát sạch, giữ nguyên trạng thái đang có."""
         e, since = self.llm.pending, self.llm.pending_since
         if e is not None and not self.reviewed and time.monotonic() - since >= GATEWAY_DOWN:
             self.outcome = f"gateway:{type(e).__name__}"
-            raise e
+            self.traj.add("system", f"out of time during gateway outage ({self.outcome}); keeping current state")
+            return
         self.outcome = "out_of_time"
+        self.traj.add("system", "out of time; keeping current state")
 
     async def main(self) -> None:
         self.traj.add("user", self.instruction)
@@ -451,12 +464,21 @@ class Run:
         info = rows[-1] if rows else {"card": "(survey failed; explore with bash)", "scans": [], "gui": "", "site": ""}
         self.gui, first, card, scans = info["gui"], [], info["card"], info["scans"]
         if info["site"]:
-            text, more, self.web = await self.tour(info["site"])
-            card, scans = card + "\n" + text, scans + more
+            try:
+                text, more, self.web = await self.tour(info["site"])
+                card, scans = card + "\n" + text, scans + more
+            except BudgetStop:
+                self.outcome = "budget_stop"
+                self.traj.add("system", "stopped during site survey: token budget cap reached; keeping current state")
+                return
         if scans:
             try:
                 res, path = await self.transcribe(scans, until=READ_UNTIL)
                 card += "\n\nPICTURES AND SCANNED PAGES, already read for you by the page reader (use view to check a picture yourself): " + self.pages_text(res, path, 18_000)
+            except BudgetStop:
+                self.outcome = "budget_stop"
+                self.traj.add("system", "stopped during page reading: token budget cap reached; keeping current state")
+                return
             except (OutOfTime, EmptyReply, RuntimeError, OSError, openai.APIError) as e:
                 card += (f"\n\nNOT READ: {', '.join(scans[:40])} ({type(e).__name__}). The content of these pictures and scanned pages is unknown, which is not the same as empty: "
                          "read them with read_pages or view first.")
@@ -475,45 +497,62 @@ class Run:
         self.messages = [{"role": "system", "content": system},
                          {"role": "user", "content": [{"type": "text", "text": user}, *first] if first else user}]
         self.started = self.elapsed
-        silent = broken = empty = 0
+        silent = broken = gw_waves = 0
         while True:
             if self.elapsed >= STOP - 8:
                 self.out_of_time()
                 break
             self.step += 1
-            think = self.a.gui_think if self.gui and self.a.gui_think and self.step > 1 and not silent else self.a.think
-            # Đo trên 1.650 câu trả lời tốt: đề màn hình p99 24 giây, chậm nhất 34; đề khác p99 35 giây, chậm nhất 79. Các mốc này làm tổng giây mất vì treo và vì cắt nhầm nhỏ nhất.
-            # Sau một lần treo, mọi lần gửi lại thành công đều xong trong 28 giây, còn 12% treo tiếp: mốc thứ hai chỉ nhích lên để che câu dài thật.
-            # Màn hình qua HTTP: trên 640 câu trả lời tốt của hai lượt công khai chỉ 2 câu quá mốc này, còn 43 lần treo ngắn đi 11 đến 50 giây; màn hình X11 có đuôi dài hơn nên giữ mốc cũ.
-            wait = patience(1700, 20, 50) if self.gui == "http" else patience(2500, 32, 50) if self.gui else patience(5500, 45, 85)
-            cuts = (110,) if silent else (wait, wait * 1.35, 110)
+            if self.gui and self.a.gui_think:
+                late_turn = self.elapsed >= LAST_CALL or self.warned >= 2
+                use_high = not late_turn and (self.step == 1 or bool(silent) or self.gui_boost)
+                think = self.a.think if use_high else self.a.gui_think
+            else:
+                think = self.a.think
+            # Đo trên 1.650 câu trả lời tốt: đề màn hình p99 24 giây, chậm nhất 34; đề khác p99 35 giây, chậm nhất 79.
+            # V3.1 tinh chỉnh theo pace_sim trên 3.460 request thật: HTTP giữ (1700, 20, 50), X11 hạ sàn (2100, 25, 50), non-GUI (5000, 42, 85) trần 105.
+            if self.gui == "http":
+                wait, cap = patience(1700, 20, 50), 110
+            elif self.gui:
+                wait, cap = patience(2100, 25, 50), 110
+            else:
+                wait, cap = patience(5000, 42, 85), 105
+            cuts = (cap,) if silent else (wait, min(cap, wait * 1.35), cap)
             try:
                 r = await self.llm.chat(self.a.main_model, self.outgoing(), deadline=self.deadline, tools=self.tools, think=think,
                                         max_tokens=REPLY_CAP if silent < 1 else 11_000, hang_cuts=cuts)
             except OutOfTime:
                 self.out_of_time()
                 break
+            except BudgetStop:
+                self.outcome = "budget_stop"
+                self.traj.add("system", "stopped: token budget cap reached; keeping current state")
+                break
             except (openai.RateLimitError, openai.APIConnectionError) as e:
+                if not (isinstance(e, openai.RateLimitError) and LLM.NO_QUOTA.search(str(e))) and gw_waves < 2 and self.elapsed < STOP - 25:
+                    gw_waves += 1
+                    self.traj.add("system", f"transient gateway error ({type(e).__name__}); retrying in loop ({gw_waves}/2)")
+                    await self.llm._backoff(gw_waves + 2, self.deadline)
+                    continue
                 self.outcome = f"gateway:{type(e).__name__}"
-                if self.reviewed:
-                    break
-                raise
+                self.traj.add("system", f"stopped by the gateway: {self.outcome}; the state reached so far is kept")
+                break
             except (openai.APIStatusError, EmptyReply) as e:
                 broken += 1
                 code = getattr(e, "status_code", 500)
                 refused = code in (401, 403, 404) or code == 400 and bool(CONFIG.search(str(e)))      # khóa, quyền, tên model hay địa chỉ sai
                 if broken <= 2 and code <= 500 and (self.llm.good or not refused):                    # chưa từng gọi được lần nào mà đã bị từ chối quyền thì gửi lại vô ích
-                    if broken == 2:                                          # có thể do nội dung request: lần đầu gửi lại nguyên vẹn, lần sau gửi bản gọn hơn
+                    if code == 500 or broken == 2:                                                    # 500: nén lịch sử ngay trước lần thử lại đầu tiên
                         self.slim()
                     if 400 < code < 500 or refused:
                         await self.llm._backoff(broken + 1, self.deadline)
                     continue
+                if code > 500 and broken <= 1 and self.elapsed < STOP - 25:
+                    await self.llm._backoff(3, self.deadline)
+                    continue
                 self.outcome = f"gateway:{type(e).__name__}"
-                kit_retries = isinstance(e, openai.InternalServerError)      # kit chạy lại lượt từ đầu khi lỗi này nổi lên; các lỗi khác thì không, nên giữ phần đã làm để vẫn được chấm
-                if self.reviewed or self.acted and not kit_retries:
-                    self.traj.add("system", f"stopped by the gateway: {self.outcome}, HTTP {code}; the state reached so far is kept")
-                    break
-                raise
+                self.traj.add("system", f"stopped by the gateway: {self.outcome}, HTTP {code}; the state reached so far is kept")
+                break
             except ContextOverflow:
                 self.slim()
                 if silent >= 2:
@@ -521,7 +560,7 @@ class Run:
                     break
                 silent += 1
                 continue
-            broken = 0
+            broken = gw_waves = 0
             rec = self.traj.response(r, role="main", think=think)
             msg = r.choices[0].message
             calls, text = self.parse_calls(msg, r.choices[0].finish_reason == "length")
@@ -547,6 +586,7 @@ class Run:
                 continue
             silent = int(r.choices[0].finish_reason == "length" and any(c["lost"] for c in calls))      # bị cắt ngay trong lệnh: lượt sau cho dài hơn
             done, failed, asked, broke, held = False, False, False, "", 0
+            zoomed = unchanged = False
             late = self.elapsed >= LAST_CALL or self.warned >= 2                                 # sắp hết giờ thì chính harness dặn ghi và finish trong một câu trả lời: không giữ lệnh nào lại
             for c in calls:
                 if c["name"] == "finish" and asked:
@@ -560,15 +600,24 @@ class Run:
                     content, file, end = f"[not run: the earlier {broke} call of this same reply failed, and this one may depend on it. Read that result first; send this call again if it is still right.]", None, False
                 else:
                     asked = asked or c["name"] == "finish"
+                    if c["name"] == "view":
+                        zoomed = True
+                    elif c["name"] == "gui" and isinstance(c["args"].get("actions"), list):
+                        if any(isinstance(x, dict) and x.get("box") for x in c["args"]["actions"]):
+                            zoomed = True
                     content, file, end = await self.dispatch(c, failed)
                     self.acted = self.acted or self.acting(c)
                 done = done or end
+                obs_text = content if isinstance(content, str) else "\n".join(p.get("text", "") for p in content if isinstance(p, dict))
+                if "the screen did not change after these actions" in obs_text:
+                    unchanged = True
                 bad = "" if c["name"] == "finish" and not c["lost"] else self.went_wrong(c["name"], content, str(c["args"].get("command") or ""))
                 failed, broke = failed or bool(bad), broke or (c["name"] if bad == "hard" else "")
                 if c is calls[-1]:
                     content = self.tag(content)
                 self.messages.append({"role": "tool", "tool_call_id": c["id"], "content": content, "_step": self.step, "_file": file})
                 self.traj.observe(rec, c["id"], content if isinstance(content, str) else "\n".join(p.get("text", "[image]") for p in content))
+            self.gui_boost = bool(failed or zoomed or unchanged)
             if done:
                 break
 
@@ -678,6 +727,10 @@ class Run:
                 heavy = guard.heavy_install(cmd)
                 if heavy:
                     return heavy, None, False
+                if self.gui:
+                    bypass = guard.gui_bypass(cmd)
+                    if bypass:
+                        return bypass, None, False
                 out = await self.sh(cmd, min(float(a.get("timeout") or 90), max(20.0, STOP - 45 - self.elapsed)))      # chừa một lượt để chốt bài
                 text, file = (out.strip() or "(no output)") + note, f"/tmp/w/o{self.n}.txt"
                 self.raw = self.raw or self.web and guard.direct_http(cmd)
@@ -690,9 +743,17 @@ class Run:
                 return text, file, False
             if name == "edit":
                 e = a.get("edits") or [{"old": a.get("old"), "new": a.get("new")}]
+                then = str(a.get("then") or "")
+                if then:
+                    heavy = guard.heavy_install(then)
+                    if heavy:
+                        return heavy, None, False
+                    if self.gui:
+                        bypass = guard.gui_bypass(then)
+                        if bypass:
+                            return bypass, None, False
                 spec = f"/tmp/.hx/e{self.n + 1}.json"
                 out = await self.sh(self.put_json(spec, {"path": a["path"], "edits": e}) + f"python3 {BOX}/edit.py {spec}" + (f" && {a['then']}" if a.get("then") else ""), 90)
-                then = str(a.get("then") or "")
                 self.raw = self.raw or self.web and guard.direct_http(then)
                 self.touched += bool(then and (self.gui or self.raw) and not guard.reads_only(then))
                 return out.strip() + note, f"/tmp/w/o{self.n}.txt", False
@@ -773,7 +834,7 @@ class Run:
         text = prompts.AUDIT.format_map({"task": self.instruction.strip(), "card": self.card + ("\n\nSOURCE FILES AGAIN, LONGER EXTRACTS\n" + sources if sources else ""), "notes": (said[-5000:] + "\n" + summary).strip(), "state": state})
         msgs = [{"role": "system", "content": prompts.AUDITOR}, {"role": "user", "content": [{"type": "text", "text": text}, *shot] if shot else text}]
         try:
-            r = await self.llm.chat(self.a.main_model, msgs, deadline=self.deadline - 40, think=AUDIT_THINK, max_tokens=8500, role="auditor", attempts=2, hang_cuts=(85,), timeout_tries=1)
+            r = await self.llm.chat(self.a.main_model, msgs, deadline=self.deadline - 40, think=AUDIT_THINK, max_tokens=8500, role="auditor", attempts=2, hang_cuts=(patience(7000, 85, 110),), timeout_tries=1)
         except (OutOfTime, ContextOverflow, EmptyReply, openai.APIError) as e:
             self.audited = f"failed:{type(e).__name__}"
             return ""
@@ -812,7 +873,11 @@ class Run:
         self.traj.add("system", f"finish {self.reviewed}: {self.elapsed:.0f}s, state {(mark or 'unread')[:8]}/{self.touched}, audit so far {self.audited or 'none'}")      # để đo sau: model có sửa gì sau lần soát không
         need = (bool(rows) and (not self.audited or retry or moved) and (not wrong or again) and (not facts or settled or bool(wrong) and again)      # sự kiện mới thì để model xem trước
                 and self.elapsed < (AUDIT_AGAIN if self.audited else AUDIT_UNTIL))
-        if not need and (again and (settled or self.reviewed >= 4) or self.elapsed > (LAST_WORD if news else LATE)):
+        if not need and (
+            (bool(rows) and settled and not news and self.elapsed >= AUDIT_UNTIL)
+            or (again and (settled or self.reviewed >= 4))
+            or self.elapsed > (LAST_WORD if news else LATE)
+        ):
             return self.end(wrong, self.audited == "ok" and mark is not None and mark == self.mark)
         lines = ["Problems found by the harness:\n" + "\n".join(wrong)] if wrong else []
         if facts:

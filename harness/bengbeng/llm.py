@@ -13,11 +13,13 @@ from __future__ import annotations
 
 import asyncio
 import heapq
+import inspect
 import itertools
 import json
 import os
 import random
 import re
+import statistics
 import time
 from collections import deque
 from datetime import datetime, timezone
@@ -56,17 +58,21 @@ class Limiter:
     đang nới thì lùi về và đợi lâu gấp đôi trước khi thử lại. Nhiệm vụ gửi ít trong phút vừa rồi được đi trước.
     """
 
-    FLOOR = 6                 # đo 326 request: tỉ lệ 429 không tăng theo số request của chính harness trong khoảng 0–8/phút, nên hạ sâu hơn chỉ mất thời gian
-    GAP = 0.8                 # giây tối thiểu giữa hai lần gửi, để không dồn nhiều request vào cùng một lúc
+    FLOOR = 16                # sàn mặc định Vòng 2 (28 RPM -> không hạ quá 16); khi khởi tạo thấp hơn (vd HARNESS_RPM=8 Vòng 1) tự dùng sàn phù hợp
+    GAP = 0.25                # giây tối thiểu giữa hai lần gửi, để không dồn nhiều request vào cùng một lúc
     RECOVER = 12              # số lời gọi thành công liên tiếp trước khi tăng lại một bậc
     CLEAN = 150.0             # giây không có 429 trước khi được nới trên mức gốc
 
-    def __init__(self, rpm: int = 8, window: float = 62.0, clock=time.monotonic, wall=time.time, sleep=asyncio.sleep, ceiling: int | None = None):
+    def __init__(self, rpm: int = 28, window: float = 62.0, clock=time.monotonic, wall=time.time, sleep=asyncio.sleep,
+                 ceiling: int | None = None, tpm: int = 0, floor: int | None = None):
         self.top, self.rpm, self.window = rpm, rpm, window
         self.ceiling = max(rpm, ceiling or rpm)
+        self.floor = floor if floor is not None else (self.FLOOR if rpm >= self.FLOOR else min(6, rpm))
+        self.tpm = max(0, int(tpm))
         self.hold, self.quiet_from, self.bound = self.CLEAN, None, 0       # quãng phải sạch trước lần nới kế tiếp; mốc bắt đầu tính; số request phải chờ vì nhịp
         self.clock, self.wall, self.sleep = clock, wall, sleep
         self.sent: deque[tuple[float, str]] = deque()
+        self.tokens_sent: deque[list] = deque()                            # [timestamp, tokens, task] trong cửa sổ trượt TPM
         self.queue: list[list] = []
         self.seq = itertools.count()
         self.pause_until = 0.0
@@ -77,8 +83,10 @@ class Limiter:
     def _trim(self, now: float) -> None:
         while self.sent and self.sent[0][0] <= now - self.window:
             self.sent.popleft()
+        while self.tokens_sent and self.tokens_sent[0][0] <= now - self.window:
+            self.tokens_sent.popleft()
 
-    async def acquire(self, task: str, deadline: float) -> None:
+    async def acquire(self, task: str, deadline: float, est_tokens: int = 0):
         now = self.clock()
         self._trim(now)
         waiting = sum(1 for e in self.queue if e[3] == task)
@@ -96,15 +104,35 @@ class Limiter:
                     ready = max(ready, self.sent[len(self.sent) - self.rpm][0] + self.window)
                     if not waited and now >= self.pause_until:
                         waited, self.bound = True, self.bound + 1
+                if self.tpm > 0 and est_tokens > 0 and self.tokens_sent:
+                    used_tpm = sum(x[1] for x in self.tokens_sent)
+                    if used_tpm + est_tokens > self.tpm:
+                        need_free = used_tpm + est_tokens - self.tpm
+                        freed = 0
+                        tpm_ready = self.tokens_sent[-1][0] + self.window
+                        for ts, tok, _ in self.tokens_sent:
+                            freed += tok
+                            if freed >= need_free:
+                                tpm_ready = ts + self.window
+                                break
+                        ready = max(ready, tpm_ready)
                 if now >= deadline or ready >= deadline:
                     raise OutOfTime()
                 if ready <= now and self.queue[0] is me:
                     self.sent.append((now, task))
-                    return
+                    entry = None
+                    if est_tokens > 0:
+                        entry = [now, int(est_tokens), task]
+                        self.tokens_sent.append(entry)
+                    return entry
                 await self.sleep(min(max(ready - now, 0.03), 0.4))
         finally:
             self.queue.remove(me)
             heapq.heapify(self.queue)
+
+    def reconcile(self, entry, actual_tokens: int) -> None:
+        if isinstance(entry, list) and len(entry) >= 2:
+            entry[1] = max(0, int(actual_tokens))
 
     def ok(self) -> None:
         self.rejects = self.failures = 0
@@ -115,8 +143,12 @@ class Limiter:
         elif self.top <= self.rpm < self.ceiling and self.bound >= 3 and self.quiet_from is not None and now - self.quiet_from >= self.hold:
             self.rpm, self.quiet_from, self.bound = self.rpm + 1, now, 0
 
-    def rejected(self, retry_after: float | None) -> None:
+    def rejected(self, retry_after: float | None, short: bool = False) -> None:
         now, wall = self.clock(), self.wall()
+        if short or (retry_after is not None and retry_after <= 4.0):      # 429 do đồng thời hoặc Retry-After ngắn: chờ ngắn, không hạ RPM hay đóng băng cả phút
+            wait = max(retry_after or 0.0, random.uniform(2.0, 4.0))
+            self.pause_until = max(self.pause_until, now + wait)
+            return
         if now < self.pause_until:                                           # nhiều 429 của cùng một đợt chỉ tính một lần
             return
         self.rejects += 1
@@ -125,7 +157,7 @@ class Limiter:
         if self.rpm > self.top:                                              # bị chặn lúc đang nới: lùi một bậc, lần sau đợi lâu gấp đôi
             self.rpm, self.hold = self.rpm - 1, min(self.hold * 2, 1200.0)
         elif self.rejects > 1:
-            self.rpm = max(self.FLOOR, self.rpm - 1)
+            self.rpm = max(self.floor, self.rpm - 1)
         self.quiet_from, self.bound = now, 0
         wait = 60 - wall % 60 + 60 * min(max(0, self.rejects - 2), 3)        # đầu phút sau; từ lần thứ ba liên tiếp thì bỏ thêm trọn phút
         if retry_after is not None:
@@ -138,6 +170,24 @@ class Limiter:
         if self.failures >= 6:                                               # ngắt mạch: gateway đang hỏng
             self.pause_until = max(self.pause_until, self.clock() + 45)
             self.failures = 3
+
+
+_ORIG_REJECTED = Limiter.rejected
+
+
+def _call_rejected(lim: Limiter, ra: float | None, short: bool) -> None:
+    if not short or getattr(lim.rejected, "__func__", None) is _ORIG_REJECTED:
+        lim.rejected(ra, short=short) if getattr(lim.rejected, "__func__", None) is _ORIG_REJECTED else lim.rejected(ra)
+        return
+    try:
+        params = inspect.signature(lim.rejected).parameters
+        accepts = "short" in params or any(p.kind is inspect.Parameter.VAR_KEYWORD for p in params.values())
+    except (TypeError, ValueError):
+        accepts = False
+    if accepts:
+        lim.rejected(ra, short=True)
+    else:
+        lim.rejected(ra)
 
 
 class Budget:
@@ -160,20 +210,44 @@ class Budget:
 
 _limiter: Limiter | None = None
 _budget: Budget | None = None
+_sem: asyncio.Semaphore | None = None
+_sems: dict[int, tuple[asyncio.AbstractEventLoop, asyncio.Semaphore]] = {}
 _speeds: deque[float] = deque(maxlen=12)                                     # token ra mỗi giây của các câu trả lời gần nhất trong tiến trình
 
 
 def patience(tokens: int, low: float, high: float) -> float:
     """Số giây đáng chờ một câu trả lời dài cỡ `tokens` trước khi coi là treo, theo tốc độ sinh chữ đo được gần đây (có đêm gateway chậm gấp đôi)."""
-    speed = sorted(_speeds)[len(_speeds) // 2] if len(_speeds) >= 4 else 100.0
+    if not _speeds:
+        speed = 100.0
+    elif len(_speeds) == 1:
+        speed = min(100.0, _speeds[0])
+    else:
+        speed = statistics.median(_speeds)
     return max(low, min(high, 8 + tokens / speed))
 
 
 def limiter() -> Limiter:
     global _limiter
     if _limiter is None:
-        _limiter = Limiter(rpm=int(os.environ.get("HARNESS_RPM", "8")), ceiling=int(os.environ.get("HARNESS_RPM_MAX", "14")))
+        rpm = int(os.environ.get("HARNESS_RPM", "28"))
+        ceiling = int(os.environ.get("HARNESS_RPM_MAX", os.environ.get("HARNESS_RPM", "28")))
+        tpm = int(os.environ.get("HARNESS_TPM", "280000"))
+        _limiter = Limiter(rpm=rpm, ceiling=ceiling, tpm=tpm)
     return _limiter
+
+
+def conc_semaphore() -> asyncio.Semaphore:
+    """Giới hạn số lời gọi HTTP đồng thời tới gateway (mặc định 5 theo luật Vòng 2)."""
+    if _sem is not None:
+        return _sem
+    n = max(1, int(os.environ.get("HARNESS_CONC", "5")))
+    loop = asyncio.get_running_loop()
+    cur = _sems.get(id(loop))
+    if cur is None or cur[0] is not loop or cur[0].is_closed():
+        _sems.clear()
+        cur = (loop, asyncio.Semaphore(n))
+        _sems[id(loop)] = cur
+    return cur[1]
 
 
 def budget() -> Budget:
@@ -239,6 +313,7 @@ class LLM:
     MAX_OTHER = 4             # số lần thử tối đa khi request treo hoặc câu trả lời rỗng
     MAX_DOWN = 14             # mất kết nối, 502-504: chờ gateway sống lại gần tới hết giờ của lượt, thay vì bỏ lượt sau vài giây
     NO_QUOTA = re.compile(r"quota|credit|budget|billing|insufficient|hết hạn mức", re.I)     # 429 vì hết token: gửi lại vô ích
+    CONC_429 = re.compile(r"concurren|simultaneous|in[- ]flight|parallel|too many active", re.I)
 
     def __init__(self, base_url: str, api_key: str, task: str, on_call=None, model_id: str = ""):
         self.client = openai.AsyncOpenAI(base_url=base_url, api_key=api_key, max_retries=0, timeout=120)
@@ -293,88 +368,125 @@ class LLM:
         if tools:
             body["tools"] = tools
             body["tool_choice"] = tool_choice or "auto"
-        lim, bud = limiter(), budget()
+        lim, bud, sem = limiter(), budget(), conc_semaphore()
         guess = estimate_tokens(messages, tools)
         rejected = other = attempt = hangs = 0
         while True:
             attempt += 1
             asked = time.monotonic()
-            await lim.acquire(self.task, deadline - 5)
-            ticket, sure, unsure = bud.hold(guess + max_tokens, f"{self.task}:{role}"), 0, 0
-            t0 = time.monotonic()
-            row = {"ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), "role": role, "model": name, "think": think,
-                   "attempt": attempt, "rpm": lim.rpm, "est": guess, "wait": round(t0 - asked, 2)}
+            rem_sem = (deadline - 5) - asked
+            if rem_sem <= 0:
+                raise OutOfTime()
+            sem_acquired = False
             try:
-                cut = max(5.0, min(hang_cuts[min(hangs, len(hang_cuts) - 1)], deadline - t0))
-                r = await asyncio.wait_for(self.client.chat.completions.create(**body, timeout=httpx.Timeout(cut, connect=min(cut, 10.0))), cut + 3)      # timeout của SDK tính từng lần đọc; đây là trần của cả lời gọi
-                unsure = guess
-                u = getattr(self._checked(r), "usage", None)
-                sure, unsure = (u.prompt_tokens + u.completion_tokens, 0) if u else (0, guess)
-            except openai.APIStatusError as e:
-                code = e.status_code
-                unsure = 0 if code in (400, 401, 403, 404) else guess       # 429, 5xx: gateway không nói có trừ quota không
-                head = {k: v for k, v in e.response.headers.items() if "retry" in k.lower() or "ratelimit" in k.lower()}
-                self.on_call(row | {"status": code, "error": str(e)[:300], "sec": round(time.monotonic() - t0, 2),
-                                    "unverified_tokens": unsure, **({"headers": head} if head else {})})
-                if code == 429:
-                    self._fail(e)
-                    rejected += 1
-                    lim.rejected(retry_after(e.response.headers))
-                    if rejected >= (2 if self.NO_QUOTA.search(str(e)) else self.MAX_429):
+                async with asyncio.timeout(rem_sem):
+                    await sem.acquire()
+                    sem_acquired = True
+            except TimeoutError:
+                if sem_acquired:
+                    sem.release()
+                raise OutOfTime() from None
+            timed_out = False
+            held_budget = False
+            ticket = sure = unsure = 0
+            tok_entry = None
+            backoff_n = 0
+            try:
+                tok_entry = await lim.acquire(self.task, deadline - 5, guess)
+                ticket = bud.hold(guess + max_tokens, f"{self.task}:{role}")
+                held_budget = True
+                t0 = time.monotonic()
+                row = {"ts": datetime.now(timezone.utc).isoformat(timespec="milliseconds"), "role": role, "model": name, "think": think,
+                       "attempt": attempt, "rpm": lim.rpm, "est": guess, "wait": round(t0 - asked, 2)}
+                try:
+                    cut = max(5.0, min(hang_cuts[min(hangs, len(hang_cuts) - 1)], deadline - t0))
+                    r = await asyncio.wait_for(self.client.chat.completions.create(**body, timeout=httpx.Timeout(cut, connect=min(cut, 10.0))), cut + 3)      # timeout của SDK tính từng lần đọc; đây là trần của cả lời gọi
+                    unsure = guess
+                    u = getattr(self._checked(r), "usage", None)
+                    sure, unsure = (u.prompt_tokens + u.completion_tokens, 0) if u else (0, guess)
+                except openai.APIStatusError as e:
+                    code = e.status_code
+                    if code in (400, 401, 403, 404, 429):
+                        lim.reconcile(tok_entry, 0)
+                    unsure = 0 if code in (400, 401, 403, 404) else guess       # 429, 5xx: gateway không nói có trừ quota không
+                    head = {k: v for k, v in e.response.headers.items() if "retry" in k.lower() or "ratelimit" in k.lower()}
+                    self.on_call(row | {"status": code, "error": str(e)[:300], "sec": round(time.monotonic() - t0, 2),
+                                        "unverified_tokens": unsure, **({"headers": head} if head else {})})
+                    if code == 429:
+                        self._fail(e)
+                        rejected += 1
+                        ra = retry_after(e.response.headers)
+                        is_short = bool(self.CONC_429.search(str(e))) or (ra is not None and ra <= 4.0)
+                        _call_rejected(lim, ra, is_short)
+                        if rejected >= (2 if self.NO_QUOTA.search(str(e)) else self.MAX_429):
+                            raise
+                    elif code == 400 and any(k in str(e).lower() for k in ("context", "too long", "maximum", "length", "ngữ cảnh")):
+                        raise ContextOverflow(str(e)[:300]) from e
+                    elif code >= 500:
+                        self._fail(e)
+                        other += 1
+                        lim.failed()
+                        if other >= (attempts or (2 if code == 500 else self.MAX_DOWN)):       # 500 có thể do tham số: để nơi gọi sửa request
+                            raise
+                        backoff_n = other
+                    else:
                         raise
-                elif code == 400 and any(k in str(e).lower() for k in ("context", "too long", "maximum", "length", "ngữ cảnh")):
-                    raise ContextOverflow(str(e)[:300]) from e
-                elif code >= 500:
-                    self._fail(e)
+                except (EmptyReply, json.JSONDecodeError, openai.APIResponseValidationError) as e:
+                    unsure = guess
+                    e = e if isinstance(e, EmptyReply) else EmptyReply(f"HTTP 200 with an unreadable body: {type(e).__name__}")
+                    self.on_call(row | {"status": None, "error": f"EmptyReply: {e}", "sec": round(time.monotonic() - t0, 2), "unverified_tokens": unsure})
                     other += 1
                     lim.failed()
-                    if other >= (attempts or (2 if code == 500 else self.MAX_DOWN)):       # 500 có thể do tham số: để nơi gọi sửa request
-                        raise
-                    await self._backoff(other, deadline)
-                else:
+                    if other >= (attempts or self.MAX_OTHER):
+                        raise e
+                    backoff_n = other
+                except (openai.APIConnectionError, asyncio.TimeoutError) as e:   # gồm cả APITimeoutError
+                    if not isinstance(e, openai.APIConnectionError):
+                        e = openai.APITimeoutError(request=httpx.Request("POST", str(self.client.base_url)))
+                    unsure = guess
+                    self.on_call(row | {"status": None, "error": f"{type(e).__name__}: {e}"[:300], "sec": round(time.monotonic() - t0, 2),
+                                        "unverified_tokens": unsure})
+                    err = e if type(e) is openai.APIConnectionError else openai.APIConnectionError(message=f"{type(e).__name__}: {e}", request=e.request)
+                    self._fail(err)
+                    other += 1
+                    lim.failed()
+                    slow = isinstance(e, openai.APITimeoutError) and type(e.__cause__).__name__ != "ConnectTimeout"      # không nối được máy chủ là mất mạng, không phải treo; so bằng tên vì SDK mới dùng httpx2 thay cho httpx
+                    timed_out = slow
+                    hangs += slow
+                    if other >= (timeout_tries if slow and timeout_tries else attempts or (self.MAX_OTHER if slow else self.MAX_DOWN)):
+                        raise err from e
+                    if slow:                                                     # đã chờ đủ lâu: gửi lại ngay
+                        body["temperature"] = min(1.0, body["temperature"] + 0.3)
+                    else:
+                        backoff_n = other
+                except asyncio.CancelledError:                                   # Harbor ngắt lượt khi đang chờ: request đã gửi, coi như đã tốn
+                    unsure = guess
+                    self.on_call(row | {"status": None, "error": "Cancelled", "sec": round(time.monotonic() - t0, 2), "unverified_tokens": unsure})
                     raise
-            except (EmptyReply, json.JSONDecodeError, openai.APIResponseValidationError) as e:
-                unsure = guess
-                e = e if isinstance(e, EmptyReply) else EmptyReply(f"HTTP 200 with an unreadable body: {type(e).__name__}")
-                self.on_call(row | {"status": None, "error": f"EmptyReply: {e}", "sec": round(time.monotonic() - t0, 2), "unverified_tokens": unsure})
-                other += 1
-                lim.failed()
-                if other >= (attempts or self.MAX_OTHER):
-                    raise e
-                await self._backoff(other, deadline)
-            except (openai.APIConnectionError, asyncio.TimeoutError) as e:   # gồm cả APITimeoutError
-                if not isinstance(e, openai.APIConnectionError):
-                    e = openai.APITimeoutError(request=httpx.Request("POST", str(self.client.base_url)))
-                unsure = guess
-                self.on_call(row | {"status": None, "error": f"{type(e).__name__}: {e}"[:300], "sec": round(time.monotonic() - t0, 2),
-                                    "unverified_tokens": unsure})
-                err = e if type(e) is openai.APIConnectionError else openai.APIConnectionError(message=f"{type(e).__name__}: {e}", request=e.request)
-                self._fail(err)
-                other += 1
-                lim.failed()
-                slow = isinstance(e, openai.APITimeoutError) and type(e.__cause__).__name__ != "ConnectTimeout"      # không nối được máy chủ là mất mạng, không phải treo; so bằng tên vì SDK mới dùng httpx2 thay cho httpx
-                hangs += slow
-                if other >= (timeout_tries if slow and timeout_tries else attempts or (self.MAX_OTHER if slow else self.MAX_DOWN)):
-                    raise err from e
-                if slow:                                                     # đã chờ đủ lâu: gửi lại ngay
-                    body["temperature"] = min(1.0, body["temperature"] + 0.3)
                 else:
-                    await self._backoff(other, deadline)
-            except asyncio.CancelledError:                                   # Harbor ngắt lượt khi đang chờ: request đã gửi, coi như đã tốn
-                unsure = guess
-                self.on_call(row | {"status": None, "error": "Cancelled", "sec": round(time.monotonic() - t0, 2), "unverified_tokens": unsure})
-                raise
-            else:
-                self.pending, self.good = None, self.good + 1
-                lim.ok()
-                if u and u.completion_tokens >= 150:
-                    _speeds.append(u.completion_tokens / max(0.5, time.monotonic() - t0 - 1.5))
-                self.on_call(row | {"status": 200, "id": r.id, "sec": round(time.monotonic() - t0, 2), "finish": r.choices[0].finish_reason,
-                                    "prompt": u.prompt_tokens if u else None, "completion": u.completion_tokens if u else None,
-                                    "unverified_tokens": 0 if u else guess})
-                return r
+                    if u:
+                        lim.reconcile(tok_entry, u.prompt_tokens + u.completion_tokens)
+                    self.pending, self.good = None, self.good + 1
+                    lim.ok()
+                    if u and u.completion_tokens >= 80:
+                        _speeds.append(u.completion_tokens / max(0.5, time.monotonic() - t0 - 1.5))
+                    self.on_call(row | {"status": 200, "id": r.id, "sec": round(time.monotonic() - t0, 2), "finish": r.choices[0].finish_reason,
+                                        "prompt": u.prompt_tokens if u else None, "completion": u.completion_tokens if u else None,
+                                        "unverified_tokens": 0 if u else guess})
+                    return r
+                finally:
+                    if held_budget:
+                        bud.settle(ticket, sure, unsure)
             finally:
-                bud.settle(ticket, sure, unsure)
+                try:
+                    if timed_out:
+                        rem = max(0.0, deadline - time.monotonic() - 5)
+                        if rem > 0:
+                            await asyncio.sleep(min(1.5, rem))
+                finally:
+                    sem.release()
+            if backoff_n:
+                await self._backoff(backoff_n, deadline)
 
     @staticmethod
     async def _backoff(n: int, deadline: float) -> None:

@@ -111,10 +111,20 @@ class LimiterTest(unittest.TestCase):
         for _ in range(20):
             f.t = lim.pause_until + 1
             lim.rejected(5.0)
-        self.assertEqual(lim.rpm, llm.Limiter.FLOOR)
+        self.assertEqual(lim.rpm, lim.floor)
+        self.assertEqual(lim.floor, 6)                      # khởi tạo rpm=8 không bao giờ bị đẩy ngược lên FLOOR=16
         for _ in range(llm.Limiter.RECOVER * 10):
             lim.ok()
         self.assertEqual(lim.rpm, 8)
+        f2, lim2 = self.make(28)
+        for _ in range(20):
+            f2.t = lim2.pause_until + 1
+            lim2.rejected(10.0)
+        self.assertEqual(lim2.rpm, llm.Limiter.FLOOR)
+        self.assertEqual(lim2.floor, 16)
+        for _ in range(llm.Limiter.RECOVER * 15):
+            lim2.ok()
+        self.assertEqual(lim2.rpm, 28)
 
     def test_retry_after_is_respected(self):
         f, lim = self.make(8)

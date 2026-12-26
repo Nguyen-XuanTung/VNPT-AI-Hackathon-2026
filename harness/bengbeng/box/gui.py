@@ -283,7 +283,7 @@ def main(acts):
             break
     end = settle(b, before if acted else None)
     if acts and digest(end) == before and acted and last is None:
-        print(json.dumps({"log": "the screen did not change after these actions"}))
+        print(json.dumps({"log": "the screen did not change after these actions; check focus or scroll, use shot with grid=true to verify 0-1000 coordinates or box=[x0,y0,x1,y1] to zoom in, and keep using the gui tool"}))
         real = [str(x.get("type")) for x in acts if x.get("type") not in ("shot", "screenshot", "wait")]
         if spot and real and real[-1].endswith("click"):
             try:

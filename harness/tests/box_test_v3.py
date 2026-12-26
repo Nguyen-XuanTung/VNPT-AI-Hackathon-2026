@@ -531,5 +531,53 @@ class X11V3Test(unittest.TestCase):
             w.kill()
 
 
+class ToolsV31Test(unittest.TestCase):
+    """Kiểm thử V3.1 trong container: xoay EXIF trước khi crop ảnh JPEG, enhance opt-in, và gợi ý khi màn hình không đổi."""
+
+    def test_pages_exif_crop_and_enhance(self):
+        import base64
+        import struct
+        import pages
+        # Dựng ảnh ngang 200x100: nửa trên đỏ, nửa dưới trắng, rồi chèn APP1 EXIF Orientation=6 (RightTop, xoay 90° CW -> hiển thị dọc 100x200, nửa phải màu đỏ).
+        raw_jpg = "/tmp/w/exif_raw.jpg"
+        src = "/tmp/w/exif_rot.jpg"
+        sp.run(["convert", "-size", "200x50", "xc:red", "-size", "200x50", "xc:white", "-append", raw_jpg], check=True)
+        tiff = b"II" + struct.pack("<HIH", 42, 8, 1) + struct.pack("<HHII", 0x0112, 3, 1, 6) + struct.pack("<I", 0)
+        exif_payload = b"Exif\x00\x00" + tiff
+        app1 = b"\xff\xe1" + struct.pack(">H", len(exif_payload) + 2) + exif_payload
+        data = open(raw_jpg, "rb").read()
+        self.assertEqual(data[:2], b"\xff\xd8")
+        open(src, "wb").write(data[:2] + app1 + data[2:])
+        ori = sp.run(["identify", "-format", "%[orientation]", src], capture_output=True, text=True, check=True).stdout.strip()
+        self.assertEqual(ori, "RightTop")
+        rows = list(pages.render([{"path": src, "crop": [500, 0, 1000, 250]}, {"path": src, "crop": [500, 0, 1000, 250], "enhance": True}]))
+        r_crop, r_enh = rows[1], rows[2]
+        self.assertNotIn("error", r_crop, r_crop)
+        self.assertNotIn("error", r_enh, r_enh)
+        # Vùng [500,0,1000,250] của ảnh dọc 100x200 là đúng 50x50 góc trên phải -> phải toàn màu đỏ
+        px = sp.run(["convert", "png:-", "-resize", "1x1!", "-format", "%[pixel:p{0,0}]", "info:"],
+                    input=base64.b64decode(r_crop["b64"]), capture_output=True, check=True).stdout.decode()
+        self.assertRegex(px, r"\(\s*2[0-9.]+,\s*[0-9.]{1,2}(?:\.[0-9]+)?,\s*[0-9.]{1,2}(?:\.[0-9]+)?", px)
+        self.assertEqual(r_crop["w"], r_crop["h"])
+        # enhance=True trả PNG hợp lệ (ảnh xám)
+        self.assertGreater(r_enh["w"], 0)
+        self.assertEqual(base64.b64decode(r_enh["b64"])[:8], b"\x89PNG\r\n\x1a\n")
+
+    def test_gui_unchanged_log_suggests_grid_and_box(self):
+        import gui
+        png = sp.run(["convert", "-size", "640x480", "xc:white", "png:-"], capture_output=True, check=True).stdout
+
+        class Fake:
+            name = "x"
+            shot = staticmethod(lambda: png)
+            click = staticmethod(lambda x, y, button=1, n=1: None)
+
+        out = io.StringIO()
+        with mock.patch.object(gui, "backend", Fake), mock.patch.object(gui.time, "sleep"), contextlib.redirect_stdout(out):
+            gui.main([{"type": "click", "x": 100, "y": 100}])
+        logs = [json.loads(x)["log"] for x in out.getvalue().splitlines() if "log" in x]
+        self.assertTrue(any("the screen did not change after these actions" in m and "grid=true" in m and "box=" in m for m in logs), logs)
+
+
 if __name__ == "__main__":
     unittest.main()

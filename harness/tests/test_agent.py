@@ -252,7 +252,7 @@ class LoopTest(Base):
         box = Box(card={"card": "x", "scans": [], "gui": "x11", "site": ""})
         shots = iter(["QUJD", "QUJD", "WFla", "WFla", "WFla"])
         box.screen = lambda s: json.dumps({"shot": "final", "w": 1280, "h": 720, "b64": next(shots)})
-        self.run_one([reply("", [("bash", {"command": "xdotool click 1"})]), reply("", [("bash", {"command": "xdotool key a"})]), reply("", [("bash", {"command": "ls"})]), reply("", [FINISH])], box)
+        self.run_one([reply("", [("bash", {"command": "scrot /tmp/w/s1.png"})]), reply("", [("bash", {"command": "scrot /tmp/w/s2.png"})]), reply("", [("bash", {"command": "ls"})]), reply("", [FINISH])], box)
         kinds = [type(b["messages"][-1]["content"]).__name__ for b in self.gw.bodies[1:4]]
         self.assertEqual(kinds, ["str", "list", "str"])       # màn hình không đổi thì không gửi lại ảnh cũ
 
@@ -495,14 +495,16 @@ class FailureTest(Base):
     def test_permanent_429_surfaces_for_harbor_to_retry(self):
         with mock.patch.object(llm.Limiter, "rejected", lambda s, r: None):
             r = self.run_one([error(429)])
-        self.assertEqual(type(r.err).__name__, "RateLimitError")
-        self.assertEqual(r.ctx.metadata["rejected_429"], llm.LLM.MAX_429)
+        self.assertIsNone(r.err)
+        self.assertEqual(r.ctx.metadata["outcome"], "gateway:RateLimitError")
+        self.assertGreaterEqual(r.ctx.metadata["rejected_429"], llm.LLM.MAX_429)
 
     def test_long_429_pause_until_deadline_surfaces_as_rate_limit(self):
-        """Gateway chặn cho tới hết giờ: nguyên nhân là 429, không phải harness."""
+        """Gateway chặn cho tới hết giờ: thoát sạch không raise, vẫn ghi rõ nguyên nhân 429."""
         with mock.patch.object(agent, "STOP", 12.0), mock.patch.object(agent, "GATEWAY_DOWN", 0.0):
             r = self.run_one([error(429, headers={"Retry-After": "300"})])
-        self.assertEqual(type(r.err).__name__, "RateLimitError")
+        self.assertIsNone(r.err)
+        self.assertEqual(r.ctx.metadata["outcome"], "gateway:RateLimitError")
 
     def test_own_timeout_is_never_labelled_as_gateway_error(self):
         async def slow(_):
@@ -522,7 +524,8 @@ class FailureTest(Base):
     def test_budget_stop_sends_nothing(self):
         llm._budget = llm.Budget(1000)
         r = self.run_one([reply("", [FINISH])])
-        self.assertEqual(type(r.err).__name__, "BudgetStop")
+        self.assertIsNone(r.err)
+        self.assertEqual(r.ctx.metadata["outcome"], "budget_stop")
         self.assertEqual(self.gw.bodies, [])
 
     def test_gateway_error_after_review_keeps_the_result(self):
@@ -619,9 +622,10 @@ class ParallelTest(Base):
         sent = []
 
         class Recorded(llm.Limiter):
-            async def acquire(self, task, deadline):
-                await super().acquire(task, deadline)
+            async def acquire(self, task, deadline, *a, **kw):
+                entry = await super().acquire(task, deadline, *a, **kw)
                 sent.append(self.clock())
+                return entry
         llm._limiter = Recorded(6, window=2)
         llm._limiter.GAP = 0
 
