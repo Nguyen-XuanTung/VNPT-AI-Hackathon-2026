@@ -606,6 +606,22 @@ r.update(); d.after(300, lambda: (d.focus_force(), d.update(), open('/tmp/w/read
                 p.kill()
                 p.wait()
 
+    def test_a_click_without_effect_says_where_it_landed(self):
+        """Màn hình 1000x500 trống: bấm y=100 là điểm ảnh 50; nếu 100 vốn là điểm ảnh thì phải gửi 200."""
+        x = sp.Popen(["Xvfb", ":62", "-screen", "0", "1000x500x24"], stderr=sp.DEVNULL)
+        time.sleep(1)
+        with open("/tmp/.hx/gui.json", "w") as f:
+            json.dump({"kind": "x11", "display": ":62"}, f)
+        try:
+            for t in ("click", "double_click"):
+                r = sp.run([sys.executable, "/tmp/.hx/gui.py", "/dev/stdin"], input=json.dumps([{"type": t, "x": 300, "y": 100}]), env={**os.environ, "DISPLAY": ":62"}, capture_output=True, text=True)
+                logs = " ".join(json.loads(l).get("log", "") for l in r.stdout.splitlines())
+                self.assertIn("landed on pixel (300, 50) of the 1000x500 screen", logs, r.stderr[-300:])
+                self.assertIn("x=300 y=200", logs)
+        finally:
+            x.kill()
+            x.wait()
+
 
 if __name__ == "__main__":
     unittest.main()

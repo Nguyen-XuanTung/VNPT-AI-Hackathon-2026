@@ -235,6 +235,36 @@ class ReaderTest(Base):
         self.assertEqual(text.count("mã 1(?)3(?)"), 1)
         self.assertNotIn("mờ", text)
 
+    def test_many_shots_in_one_call_come_back_as_text(self):
+        """Từ năm ảnh trở lên: V Flash chép chữ, chữ vào tệp cho script, chỉ ảnh cuối tới V Pro. Bộ đọc hỏng thì ảnh vẫn tới V Pro."""
+        for dead in (False, True):
+            seen, last = [], []
+
+            def f(body):
+                if body.get("tools"):
+                    last.append(body["messages"])
+                    return reply("", [gui(*[x for i in range(6) for x in ({"type": "goto", "url": f"h/phieu/{i}"}, {"type": "shot"})])]) if len(last) == 1 else reply("", [FINISH])
+                n = sum(p["type"] == "image_url" for p in body["messages"][1]["content"])
+                seen.append((body["model"].split("-")[-1], n))
+                return {"_status": 500, "error": {"message": "x"}} if dead else reply("\n".join(f"=== [{i + 1}]\nHạn: {i + 1}/12/2026" for i in range(n)))
+            box = Box(card=SCREEN)
+            calls = [0]
+
+            def screen(_):
+                calls[0] += 1
+                return json.dumps({"shot": "final", "w": 1280, "h": 720, "b64": "QUJD"}) if calls[0] == 1 else "\n".join(json.dumps({"shot": f"shot{i + 1}" if i < 6 else "final", "w": 1280, "h": 720, "b64": f"QUJ{0 if i == 1 else i:04d}"}) for i in range(7))
+            box.screen = screen
+            r = self.run_one([f], box, name=f"dead{dead}")
+            got = next(m["content"] for m in last[1] if m["role"] == "tool")
+            words, pics = " ".join(p.get("text", "") for p in got), sum(p["type"] == "image_url" for p in got)
+            self.assertIsNone(r.err)
+            if dead:
+                self.assertEqual(pics, 6)
+                continue
+            self.assertEqual((seen, pics), ([("flash", 6)], 1))              # bảy ảnh, hai ảnh trùng nhau chỉ đọc một lần
+            for w in ("[shot3 h/phieu/2]", "Hạn: 2/12/2026", "shot2 h/phieu/1: same screen as shot1 h/phieu/0", "/tmp/w/pages"):
+                self.assertIn(w, words)
+
     def test_a_reader_that_hangs_is_replaced_at_once_and_the_batch_is_not_split(self):
         seen = []
 

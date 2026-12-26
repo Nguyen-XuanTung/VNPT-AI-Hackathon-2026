@@ -226,6 +226,13 @@ def misplaced(acts, W, H):
     return ""
 
 
+def landed(a, W, H):
+    """Cú bấm không có tác dụng: nói nó rơi vào đâu, và tọa độ đúng nếu model đã lỡ đưa điểm ảnh. Đo được: một lượt mất 13 bước chỉ vì nhầm hai thang này."""
+    x, y = float(a["x"]), float(a["y"])
+    return (f"the last click, x={x:g} y={y:g} on the 0-1000 scale, landed on pixel ({x * W / 1000:.0f}, {y * H / 1000:.0f}) of the {W}x{H} screen. "
+            f"If you read {x:g}, {y:g} off the picture as pixels, the right numbers are x={x * 1000 / W:.0f} y={y * 1000 / H:.0f}; convert the other positions the same way")
+
+
 def near(a, b, W, H):
     return abs(a[0] - b[0]) <= 0.04 * W and abs(a[1] - b[1]) <= 0.015 * H
 
@@ -349,6 +356,7 @@ def main(acts):
         print(json.dumps({"log": "the screen did not change after these actions"}))
         real = [str(x.get("type")) for x in acts if x.get("type") not in ("shot", "screenshot", "wait")]
         if spot and real and real[-1].endswith("click"):
+            print(json.dumps({"log": landed([x for x in acts if str(x.get("type")).endswith("click")][-1], W, H)}))
             try:
                 emit("what is under the last click (red circle); if the target is elsewhere, correct the 0-1000 coordinates", around(end, *spot))
             except Exception:

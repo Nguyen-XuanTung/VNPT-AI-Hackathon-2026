@@ -44,6 +44,8 @@ AUDIT_ROOM = {"swift": 16_000, "flash": 16_000}      # hai model nhỏ viết nh
 BOX = "/tmp/.hx"
 ENV = {"CURL_HOME": BOX, "PYTHONPATH": f"{BOX}:{BOX}/openpyxl.pyz", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUTF8": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1"}
 OUT_CAP = 9500           # ký tự tối đa của một kết quả lệnh
+SCALE = "; its right edge is x=1000, its bottom edge y=1000"      # nhắc thang tọa độ ngay cạnh ảnh: model hay ước điểm ảnh rồi quên quy đổi
+MANY_SHOTS = 5            # từ chừng này ảnh trong một lần gọi thì bộ đọc chép ra chữ; ít hơn thì model lái tự xem
 REPLY_CAP = 5000         # token tối đa của một câu trả lời, kể cả suy luận (đo được: 97% dưới 3.500); bị cắt thì nhắc và nới ở lần sau
 # Bậc rút gọn lịch sử: số bước gần nhất giữ nguyên kết quả dài, số tin nhắn có ảnh, ký tự của kết quả cũ, số bước giữ nguyên suy luận, ký tự của suy luận cũ hơn (bỏ hẳn thì model quên quyết định đã chốt), ký tự của tham số lệnh cũ, ký tự của suy luận cũ viết ngay sau khi xem ảnh.
 # Số cuối lớn hơn hẳn vì ảnh cũ bị bỏ khỏi lịch sử: điều đã đọc từ ảnh chỉ còn trong suy luận đó. Bỏ đi thì model nhớ mò (đo được: đọc đúng ngày hết hạn ở bước đầu, mười bảy bước sau nêu một ngày không hề có trên màn hình rồi ghi theo).
@@ -330,14 +332,14 @@ class Run:
         return None
 
     # ---- đọc nhiều trang -----------------------------------------------------------------------------------------
-    async def transcribe(self, items: list, ask: str = "", until: float = STOP) -> tuple[dict[str, str], str]:
+    async def transcribe(self, items: list, ask: str = "", until: float = STOP, screens: list | None = None) -> tuple[dict[str, str], str]:
         """Đọc ảnh, trang scan bằng các lời gọi riêng. Trả {nhãn: chữ} và đường dẫn tệp JSON trong container.
 
-        Lô nào lỗi thì các trang của lô đó ghi [NOT READ]; chỉ ném lỗi khi không đọc được trang nào."""
+        `screens`: ảnh màn hình đã chụp sẵn, khỏi dựng từ tệp. Lô nào lỗi thì các trang của lô đó ghi [NOT READ]; chỉ ném lỗi khi không đọc được trang nào."""
         deadline, failed = self.t0 + until, []
         self.n += 1
         spec, path = f"/tmp/.hx/items{self.n}.json", f"/tmp/w/pages{self.n}.json"
-        rows = await self.sh_json(self.put_json(spec, items) + f"python3 {BOX}/pages.py {spec}", 150, own=False)
+        rows = screens or await self.sh_json(self.put_json(spec, items) + f"python3 {BOX}/pages.py {spec}", 150, own=False)
         want = next((r["expect"] for r in rows if "expect" in r), [])
         res = {r["label"]: f"[ERROR {r['error']}]" for r in rows if "error" in r}
         done = {r.get("label") for r in rows}
@@ -357,7 +359,7 @@ class Run:
             batches.append(cur)
 
         async def one(batch: list[dict], depth: int = 0, sure: bool = False, hung: bool = False) -> None:
-            text = (prompts.READ_ASK if ask else prompts.READ_ALL).replace("{n}", str(len(batch))).replace("{ask}", ask)
+            text = (prompts.READ_SCREEN if screens else prompts.READ_ASK if ask else prompts.READ_ALL).replace("{n}", str(len(batch))).replace("{ask}", ask)
             parts = []
             for i, r in enumerate(batch, 1):
                 parts += [{"type": "text", "text": f"[{i}]"}, self.image_part(r)]
@@ -457,6 +459,7 @@ class Run:
         for keep, imgs, cut, think, brief, args, seen in TRIMS[self.a.trim:]:
             pics = [i for i, m in enumerate(self.messages) if isinstance(m["content"], list) and any(p["type"] != "text" for p in m["content"])]
             show, out, saw = set(pics[-imgs:]), [], False
+            cut = max(cut, 5 * cut if self.gui else 0)                       # nhiệm vụ màn hình ít lệnh, và danh sách việc do mã in ra phải còn nguyên tới lần ghi cuối
             for i, m in enumerate(self.messages):
                 old = self.step - m.get("_step", self.step) >= keep
                 x = {k: v for k, v in m.items() if not k.startswith("_")}
@@ -841,17 +844,20 @@ class Run:
                 if changes_screen(acts):
                     self.deeds.append(f"step {self.step}: " + self.deed(acts) + "".join(f" [{r['log']}]" for r in rows if "log" in r)[:300])
                     self.film += [(f"step {self.step}, {r['shot']}", r["b64"]) for r in shots if "what is under" not in r["shot"]]
+                read, file = await self.read_shots(acts, shots) if len(shots) >= MANY_SHOTS and self.elapsed < STOP - 90 else ("", None)
                 for r in rows:
                     if "log" in r:
                         parts.append({"type": "text", "text": f"[{r['log']}]"})
-                    elif r in shots[-6:]:
-                        parts += [{"type": "text", "text": f"[{r['shot']}]"}, self.image_part(r)]
-                if len(shots) > 6:
+                    elif r in shots[-1 if read else -6:]:
+                        parts += [{"type": "text", "text": f"[{r['shot']}{SCALE if r['shot'].startswith(('shot', 'final')) else ''}]"}, self.image_part(r)]
+                if read:
+                    parts.insert(0, {"type": "text", "text": read})
+                elif len(shots) > 6:
                     parts.insert(0, {"type": "text", "text": f"[{len(shots)} pictures were taken, only the last 6 are shown: {', '.join(r['shot'] for r in shots[:-6])} not shown]"})
                 if not shots and not any("log" in r and "unchanged" in r["log"] for r in rows):
                     parts.append({"type": "text", "text": f"[no screenshot returned; the screen service did not answer. Some actions may have been carried out: look with an empty action list before repeating any] {self.stray}".strip()})
                 parts += [{"type": "text", "text": again}] if again else []
-                return parts if shots else "\n".join(x["text"] for x in parts), None, False
+                return parts if shots else "\n".join(x["text"] for x in parts), file, False
             if name == "finish":
                 return await self.finish(failed, str(a.get("summary") or ""))
             return f"[unknown tool {name}; nothing was run. Tools: {', '.join(t['function']['name'] for t in self.tools)}]", None, False
@@ -885,6 +891,29 @@ class Run:
         log = "\n".join(self.deeds)
         parts = [p for name, b in reversed(pics) for p in ({"type": "text", "text": f"[screen after {name}]"}, self.image_part({"b64": b}))]
         return ("SCREEN ACTIONS SENT (recorded by the harness)\n" + (log if len(log) < 6000 else "...\n" + log[-6000:])) if log else "", parts
+
+    async def read_shots(self, acts: list, shots: list) -> tuple[str, str | None]:
+        """Nhiều ảnh trong một lần gọi: bộ đọc chép thành chữ, thay cho việc bỏ các ảnh đầu. Chữ ở lại lịch sử và nằm trong tệp cho script. Không đọc được thì trả rỗng, ảnh được đưa như thường."""
+        urls, last = [], ""
+        for x in acts:
+            last = str(x.get("url") or "") if x.get("type") == "goto" else last
+            if x.get("type") in ("shot", "screenshot"):
+                urls.append(last)
+        rows, same = [], {}
+        for i, r in enumerate(shots):
+            name = r["shot"] + (f" {urls[i] if i < len(urls) else last}" if last else "")
+            if r["b64"] in same:                                             # cú bấm không có tác dụng: nói ra thay vì chép lại lần nữa
+                same[r["b64"]].append(name)
+                continue
+            same[r["b64"]] = [name]
+            rows.append({"label": name, **{k: r[k] for k in ("w", "h", "b64")}})
+        try:
+            res, path = await self.transcribe([], screens=rows)
+        except (OutOfTime, EmptyReply, openai.APIError):
+            return "", None
+        again = [f"[{', '.join(v[1:])}: same screen as {v[0]}]" for v in same.values() if len(v) > 1]
+        text = self.pages_text(res, path, 9000).replace(" pages transcribed", " screens transcribed by the reader", 1).replace("call read_pages on just these items, or look with view, before", "open these screens again before", 1)
+        return text + "".join("\n" + x for x in again), path
 
     def seen_before(self, b64: str) -> str:
         """Màn hình sau thao tác giống hệt một màn hình trước đó: nói ra là của lượt nào, để model biết mình vừa quay lại chỗ cũ."""
