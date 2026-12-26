@@ -304,6 +304,31 @@ class ReaderTest(Base):
         self.assertEqual((r.err, seen), (None, [("flash", 0), ("swift", 1), ("pro", 2)]))
         self.assertIn("rõ", r.raw)
 
+    def test_signature_places_are_checked_by_a_second_model(self):
+        """V Flash chép ô ký trống thành có ký; V Swift chỉ nhìn ô ký và sửa lại. Trang không có ô ký thì không hỏi; V Swift hỏng thì nói rõ trang chưa được kiểm."""
+        page = "Người giao\n(ký, ghi rõ họ tên)\n<signature>\nLan\nNgười nhận\n(ký, ghi rõ họ tên)\n<signature>\nTrí"
+        for case, swift in (("ok", "=== [1]\nNGƯỜI GIAO: ink\nNGƯỜI NHẬN: empty\n=== [2]\nnone"), ("dead", None)):
+            seen = []
+
+            def f(body):
+                if body.get("tools"):
+                    return reply("", [FINISH])
+                n = sum(p["type"] == "image_url" for p in body["messages"][1]["content"]) if isinstance(body["messages"][1]["content"], list) else 0
+                if n:
+                    seen.append((body["model"].split("-")[-1], n))
+                if n == 2:
+                    return reply(swift) if swift else {"_status": 500, "error": {"message": "x"}}
+                return reply(f"=== [1]\n{page}\n=== [2]\nQuy định: thiếu chữ ký thì trả lại\n=== [3]\nDanh sách hàng") if n else reply("OK")
+            r = self.run_one([f], Box(card={"card": "x", "scans": [f"/app/files/{i}.png" for i in range(3)], "gui": "", "site": ""}), name=case)
+            text = next(s["message"] for s in r.traj["steps"] if "TASK" in s["message"])
+            self.assertEqual((r.err, set(seen)), (None, {("flash", 3), ("swift", 2)} | (set() if swift else {("pro", 2)})), case)
+            if swift:
+                self.assertIn("(ký, ghi rõ họ tên)\n<no signature>\nTrí", text)
+                self.assertIn("looked at separately: NGƯỜI GIAO: signed; NGƯỜI NHẬN: EMPTY]", text)
+                self.assertNotIn("may have been transcribed as signed", text)
+            else:
+                self.assertIn("one by one on 0 of 2 pages", text)
+
     def test_signatures_are_always_written_one_way(self):
         f = lambda body: reply("", [FINISH]) if body.get("tools") else reply("=== [1]\nThủ kho <signature> <handwritten: signature> Lan | KCS <no signature> Trí | ghi tay <handwritten: 85>")
         r = self.run_one([f], Box(card={"card": "x", "scans": ["/app/files/1.png"], "gui": "", "site": ""}))

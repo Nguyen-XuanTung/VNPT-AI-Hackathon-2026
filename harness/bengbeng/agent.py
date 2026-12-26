@@ -45,6 +45,10 @@ BOX = "/tmp/.hx"
 ENV = {"CURL_HOME": BOX, "PYTHONPATH": f"{BOX}:{BOX}/openpyxl.pyz", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONUTF8": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1"}
 OUT_CAP = 9500           # ký tự tối đa của một kết quả lệnh
 SCALE = "; its right edge is x=1000, its bottom edge y=1000"      # nhắc thang tọa độ ngay cạnh ảnh: model hay ước điểm ảnh rồi quên quy đổi
+TAG = re.compile(r"<(?:no |blank |empty |missing )?signature[^>]*>")
+SIGN = re.compile(r"signature|chữ ký|\(ký|\bký tên|\bký,", re.I)       # trang có ô ký
+SIGN_LINE = "[signature places, each looked at separately: "
+SIGN_PAGES = 27                                                             # khoảng 50 nghìn token, vừa hạn mức phút của V Swift ở vòng Public
 MANY_SHOTS = 5            # từ chừng này ảnh trong một lần gọi thì bộ đọc chép ra chữ; ít hơn thì model lái tự xem
 REPLY_CAP = 5000         # token tối đa của một câu trả lời, kể cả suy luận (đo được: 97% dưới 3.500); bị cắt thì nhắc và nới ở lần sau
 # Bậc rút gọn lịch sử: số bước gần nhất giữ nguyên kết quả dài, số tin nhắn có ảnh, ký tự của kết quả cũ, số bước giữ nguyên suy luận, ký tự của suy luận cũ hơn (bỏ hẳn thì model quên quyết định đã chốt), ký tự của tham số lệnh cũ, ký tự của suy luận cũ viết ngay sau khi xem ảnh.
@@ -401,12 +405,43 @@ class Run:
         dim = [r for r in rows if "(?)" in res.get(r["label"], "")]              # người đọc tự nói là chưa chắc: một model khác đọc lại riêng những trang đó
         if dim and self.a.read_model != self.a.read_again and len(dim) <= max(6, len(rows) // 3) and time.monotonic() < deadline - 60:
             await asyncio.gather(*[one(dim[i:i + 4], sure=True) for i in range(0, len(dim), 4)])
+        await self.signed([r for r in rows if not screens and SIGN.search(res.get(r["label"], ""))], res, deadline)
         stop = next((e for e in failed if isinstance(e, BudgetStop)), None)
         if stop or (failed and not any(r["label"] in res for r in rows)):
             raise stop or failed[0]
         res = {r["label"]: res.get(r["label"], "[NOT READ]") for r in rows} | {k: v for k, v in res.items() if v.startswith(("[ERROR", "[NOT READ"))}
         await self.sh(self.put_json(path, res) if len(json.dumps(res)) < 16_000 else await self._upload_json(path, res), 60)
         return res, path
+
+    async def signed(self, rows: list[dict], res: dict[str, str], deadline: float) -> None:
+        """Ô ký có nét bút hay bỏ trống: hỏi riêng V Swift, câu hỏi hẹp, rồi ghi kết quả vào chữ của trang.
+
+        Đo trên 36 trang mới, 30 ô trống: khi chép cả trang, V Flash chỉ thấy khoảng một nửa số ô trống (nó chép theo khuôn trang trước); hỏi hẹp thì V Swift thấy 57/60 và không nghi oan ô nào trong 120 ô có ký."""
+        async def one(batch: list[dict]) -> None:
+            parts = [p for i, r in enumerate(batch, 1) for p in ({"type": "text", "text": f"[{i}]"}, self.image_part(r))]
+            msgs = [{"role": "system", "content": prompts.READER}, {"role": "user", "content": [*parts, {"type": "text", "text": prompts.SIGNED.replace("{n}", str(len(batch)))}]}]
+            r = None
+            for model, cut in ((self.a.read_again, 20), (self.a.main_model, 30)):      # thường xong trong 2-5 giây; treo thì đổi model, không chờ lại
+                try:
+                    r = await self.llm.chat(model, msgs, deadline=deadline, max_tokens=2500, temperature=0.1, role="reader", attempts=1, hang_cuts=(cut,), timeout_tries=1)
+                    break
+                except (OutOfTime, BudgetStop, EmptyReply, ContextOverflow, openai.APIError):
+                    pass
+            if r is None:                                                    # chữ của trang vẫn dùng được; pages_text nói rõ trang nào chưa kiểm ô ký
+                return
+            self.traj.response(r, role="reader", think="off")
+            for n, text in re.findall(r"^=== ?\[?(\d+)\]?[^\n]*\n(.*?)(?=^=== ?\[?\d+\]?|\Z)", (r.choices[0].message.content or "") + "\n", re.S | re.M):
+                got = re.findall(r"^\W*(.*?)\s*:\s*(ink|empty)\b", text, re.M)
+                if not 1 <= int(n) <= len(batch) or not got and text.strip().lower() != "none":
+                    continue
+                k = batch[int(n) - 1]["label"]
+                if got and len(TAG.findall(res[k])) == len(got):                     # cùng số ô thì sửa luôn dấu trong chữ, để script đếm dấu không sai
+                    marks = iter(got)
+                    res[k] = TAG.sub(lambda _: "<signature>" if next(marks)[1] == "ink" else "<no signature>", res[k])
+                res[k] += "\n" + SIGN_LINE + "; ".join(f"{a}: {'signed' if b == 'ink' else 'EMPTY'}" for a, b in got) + ("]" if got else "none on this page]")
+        rows = rows[:SIGN_PAGES]
+        if rows and time.monotonic() < deadline - 45:
+            await asyncio.gather(*[one(rows[i:i + 9]) for i in range(0, len(rows), 9)])
 
     async def _upload_json(self, path: str, obj) -> str:
         p = self.a.logs_dir / "up.json"
@@ -424,6 +459,9 @@ class Run:
         if lost:
             head += (f"NOT READ: {', '.join(lost[:30])}{' ...' if len(lost) > 30 else ''}. Their content is unknown, which is not the same as empty: "
                      "call read_pages on just these items, or look with view, before concluding anything from them.\n")
+        seen, form = sum(SIGN_LINE in v for v in res.values()), sum(bool(SIGN.search(v)) for v in res.values())
+        if form > seen:
+            head += f"Signature places were looked at one by one on {seen} of {form} pages that have them; on the others an empty place may have been transcribed as signed, so view those pages where a signature decides.\n"
         full = {k: f"[{k}]\n{v}" for k, v in res.items()}
         if sum(map(len, full.values())) <= cap:
             return head + "\n".join(full.values())

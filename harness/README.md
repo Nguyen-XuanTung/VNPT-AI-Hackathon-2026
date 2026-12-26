@@ -6,7 +6,7 @@ Chương trình điều khiển model VNPT AI làm một nhiệm vụ trong cont
 
 1. `setup()` chép các helper trong `bengbeng/box/` vào `/tmp/.hx` của container.
 2. `probe.py` khảo sát bằng mã: tệp trong `/app`, nội dung tài liệu, màn hình mà đề nêu. Với trang web, mã chỉ tự mở địa chỉ mà đề cho rồi liệt kê các link; V Pro chọn link nào được mở, vì một link GET cũng có thể là một thao tác. Mục để đóng được nêu tên cho model.
-3. Ảnh và trang scan được đọc trước bằng các lời gọi riêng. V Flash đọc; trang nào nó ghi là còn mờ thì V Swift đọc lại, chỉ lấy bản rõ hơn. Lời gọi đọc bị treo thì model khác nhận ngay: V Flash, V Swift, rồi V Pro.
+3. Ảnh và trang scan được đọc trước bằng các lời gọi riêng. V Flash đọc; trang nào nó ghi là còn mờ thì V Swift đọc lại, chỉ lấy bản rõ hơn. Lời gọi đọc bị treo thì model khác nhận ngay: V Flash, V Swift, rồi V Pro. Trang có ô ký được V Swift nhìn riêng từng ô, vì khi chép cả trang người đọc hay ghi ô trống thành đã ký: trên 36 trang thử, V Flash thấy khoảng một nửa số ô trống, câu hỏi hẹp cho V Swift thấy 57/60.
 4. Vòng lặp: model lái nhận đề cùng khảo sát và danh sách tệp nháp chính nó vừa tạo, gọi tool (`bash`, `edit`, `view`, `read_pages`, `gui`, `finish`), harness chạy và trả kết quả. Lệnh bị cắt thì không chạy. Khi một lệnh hỏng hẳn, các lệnh ghi phía sau trong cùng câu trả lời chờ model đọc kết quả.
 5. Khi model gọi `finish`, mã kiểm tra trạng thái cuối và tách lỗi chắc chắn (JSON hỏng, tệp không mở được) khỏi sự kiện đúng hay sai tùy đề.
 6. Sau đó một lời gọi riêng (người soát, V Pro) tính lại từ đề và chứng cứ gốc: tệp nguồn, tệp kết quả, các lệnh ghi đã gửi, trang của từng bản ghi trước khi ghi, ảnh màn hình sau mỗi lần ghi. Người soát không nhận lời kể của model lái. `verdict.py` đọc lời soát thành sạch, có lỗi, chưa rõ.
@@ -21,7 +21,7 @@ Chọn bằng tham số `mode` của lớp agent (`--ak mode=a`):
 | `mode` | Lái | Đọc trang scan | Soát |
 |---|---|---|---|
 | `b` | V Pro | V Pro | V Pro |
-| `a` (mặc định) | V Pro | V Flash, dự phòng V Swift rồi V Pro; loạt ảnh màn hình: V Flash, dự phòng V Pro | V Pro |
+| `a` (mặc định) | V Pro | V Flash, dự phòng V Swift rồi V Pro; ô ký: V Swift; loạt ảnh màn hình: V Flash, dự phòng V Pro | V Pro |
 | `d` | V Pro 2 bước đầu, rồi V Swift; gặp trục trặc, hoặc một thao tác màn hình không làm gì thay đổi, thì V Pro lái lại | V Flash | V Pro |
 | `e` | như `a`; riêng việc màn hình thì V Swift lái sau khi V Pro viết xong danh sách việc | V Flash | V Pro |
 

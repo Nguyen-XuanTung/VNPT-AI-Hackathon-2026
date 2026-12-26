@@ -108,6 +108,12 @@ READ_SCREEN = """There are {n} screenshots of one desktop program, numbered [1] 
 If a window or dialog lies in front of a page or list, transcribe only that window: its title, which tab is open, every field as `label: value` exactly as shown (an empty one as `label: (empty)`), history, notes and messages line by line, the names of its buttons. Write nothing about what lies behind it, not even the visible rows: they are partly covered, and copying them has produced wrong values.
 If nothing lies in front, transcribe the page or list itself, one line per table row with cells separated by ` | `. Nothing else."""
 
+SIGNED = ("There are {n} scanned pages, numbered [1] to [{n}]. Look only at the places meant for a signature. For EACH image, in order, output a line `=== [number]` and then one line per signature place, from left to right and top to bottom:\n"
+          "<role or title printed above it>: ink   when there are handwritten strokes in the space between that title and the printed name\n"
+          "<role or title printed above it>: empty   when that space holds no handwritten stroke\n"
+          "A printed or typed name is not a signature, and neither is a stamp: a stamp may lie over an empty place, so look for pen strokes under and beside it. Pages of one form look alike but differ exactly here: "
+          "judge every place from its own picture, never from the page before. A page without such places gets the line `none`. Nothing else.")
+
 READ_ALL = ("There are {n} images, numbered [1] to [{n}]. For EACH image, in order, output a line `=== [number]` and then its full transcription, compact: "
             "keep headings, page numbers, every value; one line per table row with cells separated by ` | `. Nothing else.")
 
