@@ -10,7 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 import bengbeng
-from bengbeng import agent, llm, prompts
+from bengbeng import agent, guard, llm, prompts
 from tests.gateway import Gateway, error, reply
 from tests.test_agent import FINISH, Base, Box
 from tests.test_llm import MSG, FakeTime
@@ -373,6 +373,32 @@ class AgentV32Test(Base):
         self.assertIn("instead of writing raw `curl` or `urllib`", prompts.WEB)
         self.assertIn("not only internal reasoning", prompts.GUI)
         self.assertIn("as you turn pages", prompts.GUI)
+
+
+class GuardV32Test(unittest.TestCase):
+    def test_python_data_tokens_ps_nc_curl_not_falsely_blocked(self):
+        for cmd in (
+            "python3 -c \"row = {'ps': 1, 'nc': 2, 'curl': 3}; print(row.get('ps'), row.get('nc'), row.get('curl'))\"",
+            "python3 -c \"items = ['ps', 'ok']; codes = ['NC', 'nc', 'ps']; x = ('ps', 'x'); status = 'curl'; print(items, codes, x, status)\"",
+            "python3 - <<'EOF'\nimport os, json\nrow = {'ps': 10}\nval = row.get('ps')\nitems = ['ps', 'ok']\ncodes = ['NC', 'nc', 'ps']\nx = ('ps', 'x')\nprint(json.dumps({'val': val, 'items': items, 'codes': codes, 'x': list(x)}))\nEOF",
+            "cat <<'EOF' > /tmp/w/calc.py\nimport json\nrow = {}\na = row.get('ps')\nb = ['NC', 'nc', 'ps']\nc = ('ps', 'x')\nd = 'curl'\nEOF",
+        ):
+            with self.subTest(cmd):
+                self.assertEqual(guard.gui_bypass(cmd, allow_net=False), "", cmd)
+
+    def test_python_external_process_and_x11_still_blocked(self):
+        for cmd in (
+            "python3 -c \"import subprocess; subprocess.run(['ps', 'aux'])\"",
+            "python3 -c \"import subprocess; subprocess.Popen(['curl', '-s', 'http://erp.local'])\"",
+            "python3 -c \"import subprocess; subprocess.run(['nc', '-zv', 'erp.local', '8080'])\"",
+            "python3 -c \"import os; os.system('ps aux')\"",
+            "python3 -c \"cmds = ['xdotool', 'click', '1']\"",
+            "cat <<'EOF' > /tmp/w/run.py\nfrom subprocess import Popen\nPopen(['curl', '-s', 'http://erp.local'])\nEOF",
+            "python3 -c \"import shutil; shutil.which('ps')\"",
+        ):
+            with self.subTest(cmd):
+                msg = guard.gui_bypass(cmd, allow_net=False)
+                self.assertTrue(msg.startswith("[not run:"), (cmd, msg))
 
 
 if __name__ == "__main__":

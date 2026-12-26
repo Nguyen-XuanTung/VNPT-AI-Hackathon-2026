@@ -87,6 +87,11 @@ _FIND_PROC_EXCL = re.compile(
     r"""|-(?:i?path|i?wholename)\s+['"]?/proc(?:/[^\s'"]*)?\*?['"]?\s+-prune)(?=\s|$)"""
 )
 _SHELL_CALL = r"\b(?:os\.(?:system|popen|exec\w*|spawn\w*)|subprocess\.\w+|Popen)\s*\("
+_PROC_EXEC_PY = re.compile(
+    r"\b(?:subprocess|Popen|os\.(?:system|popen|exec\w*|spawn\w*)|shutil\.which)\b"
+    r"|from[ \t]+os[ \t]+import[ \t]+[^\n;#]*\b(?:system|popen|exec\w*|spawn\w*)\b"
+    r"|from[ \t]+shutil[ \t]+import[ \t]+[^\n;#]*\bwhich\b"
+)
 
 
 def _mask_quoted_seps(chunk: str) -> str:
@@ -103,10 +108,10 @@ def _scan_py_body(body: str, allow_net: bool, hit: set[str]) -> None:
         hit.add("import -window")
 
     tools = _X11_CMDS | _PROC_CMDS | (set() if allow_net else _NET_CMDS)
-    tool_alt = "|".join(sorted(tools))
-    # Bắt lệnh trong list/tuple/call (vd ["ps", "aux"], Popen(["curl", ...])) mà không bắt dict key {"ps": 3} hay row["ps"]
-    argv_rx = re.compile(rf"""(?:(?<![\w\]\)])\[|\(|(?:^|[,=])\s*)["'](?:\S*/)?({tool_alt})["'](?!\s*:)""", re.M)
-    shell_rx = re.compile(rf"""{_SHELL_CALL}[^)\n]*\b({tool_alt})\b""")
+    shell_rx = re.compile(rf"""{_SHELL_CALL}[^)\n]*\b({"|".join(sorted(tools))})\b""")
+    argv_tools = _X11_CMDS | ((_PROC_CMDS | (set() if allow_net else _NET_CMDS)) if _PROC_EXEC_PY.search(cleaned) else set())
+    # Bắt lệnh trong list/tuple/call (vd ["xdotool", ...], subprocess.run(["ps", "aux"])) mà không bắt dữ liệu thường như row.get('ps') hay ['nc', 'ps']
+    argv_rx = re.compile(rf"""(?:(?<![\w\]\)])\[|\(|(?:^|[,=])\s*)["'](?:\S*/)?({"|".join(sorted(argv_tools))})["'](?!\s*:)""", re.M)
     for rx in (argv_rx, shell_rx):
         for m in rx.finditer(cleaned):
             hit.add(m[1])
